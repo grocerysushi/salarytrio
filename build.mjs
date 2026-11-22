@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +50,7 @@ try {
   const html = template.replace(wasmPlaceholder, wasm.toString('base64'))
     .replace(currencyPlaceholder, () => options.join('\n        '));
   writeFileSync(join(dist, 'index.html'), html);
+  copyFileSync(join(root, 'src', 'privacy.html'), join(dist, 'privacy.html'));
   console.log(`Embedded ${wasm.length} bytes of Rust WebAssembly and ${options.length} currencies.`);
 } finally {
   try {

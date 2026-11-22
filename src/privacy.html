@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How SalaryTrio handles calculator inputs and website visits.">
+  <meta name="theme-color" content="#f4f4ee">
+  <title>Privacy | SalaryTrio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .62rem;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .masthead a { font-size: .875rem; }
+    main { padding-block: clamp(2.5rem, 8vw, 5.5rem); }
+    article { max-width: 44rem; }
+    h1 {
+      margin: 0;
+      font-size: clamp(3.65rem, 9vw, 6rem);
+      font-weight: 750;
+      letter-spacing: -.085em;
+      line-height: .98;
+    }
+    .updated { margin: .85rem 0 1.8rem; color: var(--muted); font-size: .875rem; }
+    section { padding-block: 1.3rem; border-top: 1px solid var(--rule); }
+    h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+    section p { margin: .55rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="wordmark"><span class="mark" aria-hidden="true"></span>SalaryTrio</div>
+    <a href="index.html">Back to calculator</a>
+  </header>
+  <main class="shell">
+    <article aria-labelledby="privacy-title">
+      <h1 id="privacy-title">Privacy</h1>
+      <p class="updated">Updated <time datetime="2026-11-22">November 22, 2026</time></p>
+
+      <section aria-labelledby="calculator-data">
+        <h2 id="calculator-data">Amounts you enter</h2>
+        <p>SalaryTrio calculates hourly, monthly, and yearly pay in your browser. The amounts you enter and the results stay in the current tab.</p>
+      </section>
+
+      <section aria-labelledby="hosting">
+        <h2 id="hosting">Website hosting</h2>
+        <p>Vercel hosts SalaryTrio and may receive technical information when you load the site, including your IP address, browser information, and approximate location derived from your IP address. <a href="https://vercel.com/legal/privacy-notice">Vercel Privacy Notice</a></p>
+      </section>
+
+      <section aria-labelledby="cookies">
+        <h2 id="cookies">Cookies, analytics, and advertising</h2>
+        <p>The calculator runs without cookies, analytics scripts, or advertising scripts.</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>
