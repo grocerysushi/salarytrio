@@ -50,7 +50,7 @@ try {
   const html = template.replace(wasmPlaceholder, wasm.toString('base64'))
     .replace(currencyPlaceholder, () => options.join('\n        '));
   writeFileSync(join(dist, 'index.html'), html);
-  for (const file of ['privacy.html', 'favicon.ico', 'robots.txt', 'sitemap.xml']) {
+  for (const file of ['privacy.html', 'favicon.ico', 'favicon.png', 'robots.txt', 'sitemap.xml']) {
     copyFileSync(join(root, 'src', file), join(dist, file));
   }
   console.log(`Embedded ${wasm.length} bytes of Rust WebAssembly and ${options.length} currencies.`);
