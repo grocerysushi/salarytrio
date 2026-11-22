@@ -51,6 +51,7 @@ try {
     .replace(currencyPlaceholder, () => options.join('\n        '));
   writeFileSync(join(dist, 'index.html'), html);
   copyFileSync(join(root, 'src', 'privacy.html'), join(dist, 'privacy.html'));
+  copyFileSync(join(root, 'src', 'favicon.ico'), join(dist, 'favicon.ico'));
   console.log(`Embedded ${wasm.length} bytes of Rust WebAssembly and ${options.length} currencies.`);
 } finally {
   try {
