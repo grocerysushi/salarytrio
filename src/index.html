@@ -3,10 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Convert hourly, monthly, and yearly pay instantly in currencies from around the world.">
+  <meta name="description" content="Free salary calculator for hourly, monthly, and yearly pay. Adjust your work schedule to compare gross pay in 155 currencies.">
   <meta name="theme-color" content="#f4f4ee">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 96x96">
+  <link rel="canonical" href="https://salarytrio.com/">
   <title>Hourly, Monthly &amp; Yearly Salary Calculator | SalaryTrio</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "SalaryTrio",
+      "url": "https://salarytrio.com/"
+    }
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -239,6 +248,36 @@
       font: .73rem Georgia, serif;
     }
     .cal-footer p { margin: 0; }
+    .schedule {
+      margin-top: 1rem;
+      border-top: 1px solid #46493e;
+      padding-top: .85rem;
+      font-size: .875rem;
+    }
+    .schedule summary { width: fit-content; color: var(--panel-muted); cursor: pointer; }
+    .schedule summary:focus-visible, .schedule input:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 3px;
+    }
+    .schedule-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: .75rem;
+      margin-top: .8rem;
+    }
+    .schedule-fields label { display: grid; gap: .35rem; }
+    .schedule-fields input {
+      width: 100%;
+      min-height: 2.5rem;
+      border: 1px solid #62665a;
+      border-radius: .4rem;
+      padding: .4rem .55rem;
+      background: var(--panel-raised);
+      color: var(--paper);
+    }
+    #schedule-feedback { margin: .65rem 0 0; color: #ffdda2; line-height: 1.4; }
+    #schedule-feedback:empty { margin: 0; }
     .cal-footer strong { color: var(--paper); font-weight: 600; }
     #feedback { margin: .8rem 0 0; color: #ffdda2; font-size: .875rem; line-height: 1.4; }
     #feedback:empty { display: none; }
@@ -340,7 +379,7 @@
     <div class="stage">
       <div class="intro">
         <h1><span>Salary</span> <span>calculator.</span></h1>
-        <p>Edit any amount and the other two update instantly.</p>
+        <p>Enter hourly, monthly, or yearly pay to see the other two amounts before taxes.</p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
@@ -376,8 +415,20 @@
         <p id="feedback" role="alert"></p>
         <div class="cal-footer" id="assumptions">
           <span class="info" aria-hidden="true">i</span>
-          <p>Before-tax pay based on <strong>40 hours per week</strong> and <strong>52 weeks per year.</strong></p>
+          <p>Based on <strong><span id="hours-summary">40</span> hours per week</strong> and <strong><span id="weeks-summary">52</span> paid weeks per year.</strong></p>
         </div>
+        <details class="schedule" id="work-schedule">
+          <summary>Adjust work schedule</summary>
+          <div class="schedule-fields">
+            <label for="work-hours">Hours per week
+              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="0.01" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-weeks">Paid weeks per year
+              <input id="work-weeks" type="number" inputmode="numeric" value="52" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
+            </label>
+          </div>
+          <p id="schedule-feedback" role="status"></p>
+        </details>
         <p id="results-announcement" class="sr-only" role="status" aria-atomic="true"></p>
         <noscript><p>Enable JavaScript to calculate new amounts.</p></noscript>
       </form>
@@ -389,9 +440,11 @@
 
     <section class="guide" aria-labelledby="guide-title">
       <div>
-        <h2 id="guide-title">How pay is converted</h2>
-        <p>A 40-hour week over 52 weeks adds up to 2,080 hours per year. Multiply hourly pay by 2,080 to get yearly pay, or divide yearly pay by 2,080 to get hourly pay. Monthly pay is the yearly total divided by 12.</p>
-        <p>All three amounts use the currency you select. The monthly figure is an average across the year. Your paychecks can vary with your pay schedule, hours worked, and deductions.</p>
+        <h2 id="guide-title">How to convert your salary</h2>
+        <p><strong>Hourly to yearly.</strong> Multiply your hourly rate by your hours per week and paid weeks per year.</p>
+        <p><strong>Yearly to hourly.</strong> Divide your annual salary by the total paid hours you work in a year.</p>
+        <p><strong>Monthly to yearly.</strong> Multiply your monthly pay by 12. To go the other way, divide annual pay by 12 for an average month.</p>
+        <p>The full-time default is 2,080 paid hours per year. Adjust the schedule above for part-time hours or unpaid weeks. <a href="https://www.bls.gov/oes/methods_24.pdf">BLS wage methodology</a></p>
       </div>
       <div>
         <h3 class="examples-title">Examples in US dollars</h3>
@@ -403,6 +456,14 @@
           <div>
             <dt>What is $60,000 a year per hour?</dt>
             <dd>About $28.85 per hour, or $5,000 per month before tax.</dd>
+          </div>
+          <div>
+            <dt>What is $4,000 a month per year?</dt>
+            <dd>$48,000 a year, or about $23.08 an hour on the default schedule.</dd>
+          </div>
+          <div>
+            <dt>What is $25 an hour on a part-time schedule?</dt>
+            <dd>At 30 hours a week for 50 paid weeks, gross pay is $37,500 a year, or $3,125 per month on average.</dd>
           </div>
         </dl>
       </div>
@@ -426,6 +487,8 @@
     const announcement = document.getElementById('results-announcement');
     const reset = document.getElementById('reset');
     const currencySelect = document.getElementById('currency');
+    const hoursInput = document.getElementById('work-hours');
+    const weeksInput = document.getElementById('work-weeks');
 
     function resizeAmount(field) {
       const length = Math.max(2, field.value.length);
@@ -445,7 +508,14 @@
       const exampleHourly = fields[0].getAttribute('value');
       const symbols = document.querySelectorAll('[data-currency-symbol]');
       const defaultCurrency = readCurrency(currencySelect.querySelector('[selected]'));
+      const hoursDefault = hoursInput.getAttribute('value');
+      const weeksDefault = weeksInput.getAttribute('value');
+      const hoursSummary = document.getElementById('hours-summary');
+      const weeksSummary = document.getElementById('weeks-summary');
+      const scheduleFeedback = document.getElementById('schedule-feedback');
       let currency = readCurrency(currencySelect.selectedOptions[0]);
+      let hoursHundredths = Number(hoursDefault) * 100;
+      let paidWeeks = Number(weeksDefault);
       let source = 0;
       let announcementTimer;
 
@@ -474,10 +544,10 @@
         if (value.length > input.length) return -1;
         input.set(value);
         if (previous.precision !== currency.precision) {
-          const status = engine.rebase_currency(value.length, period, previous.precision, currency.precision);
+          const status = engine.rebase_currency(value.length, period, previous.precision, currency.precision, hoursHundredths, paidWeeks);
           if (status >= 0) return status;
         }
-        return engine.convert(value.length, period, currency.precision);
+        return engine.convert(value.length, period, currency.precision, hoursHundredths, paidWeeks);
       }
 
       function readResult(period) {
@@ -538,14 +608,44 @@
         for (const symbol of symbols) symbol.textContent = currency.symbol;
       }
 
+      function readSchedule() {
+        const hoursValid = hoursInput.validity.valid;
+        const weeksValid = weeksInput.validity.valid;
+        for (const [field, valid] of [[hoursInput, hoursValid], [weeksInput, weeksValid]]) {
+          if (valid) field.removeAttribute('aria-invalid');
+          else field.setAttribute('aria-invalid', 'true');
+        }
+        if (!hoursValid || !weeksValid) {
+          scheduleFeedback.textContent = 'Enter 0.01 to 168 hours per week and 1 to 52 whole paid weeks per year.';
+          return false;
+        }
+        scheduleFeedback.textContent = '';
+        hoursHundredths = Math.round(hoursInput.valueAsNumber * 100);
+        paidWeeks = weeksInput.valueAsNumber;
+        hoursSummary.textContent = String(hoursHundredths / 100);
+        weeksSummary.textContent = String(paidWeeks);
+        return true;
+      }
+
       currencySelect.addEventListener('change', () => {
         const previous = currency;
         currency = readCurrency(currencySelect.selectedOptions[0]);
         showCurrency();
         update(source, true, previous);
       });
-      reset.addEventListener('click', () => resetAmounts(true));
+      for (const input of [hoursInput, weeksInput]) {
+        input.addEventListener('input', () => {
+          if (readSchedule()) update(source);
+        });
+      }
+      reset.addEventListener('click', () => {
+        hoursInput.value = hoursDefault;
+        weeksInput.value = weeksDefault;
+        readSchedule();
+        resetAmounts(true);
+      });
       showCurrency();
+      readSchedule();
       resetAmounts(false);
     }
 
@@ -558,6 +658,8 @@
       for (const field of fields) field.readOnly = true;
       reset.disabled = true;
       currencySelect.disabled = true;
+      hoursInput.disabled = true;
+      weeksInput.disabled = true;
       feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
       console.error(error);
     }

@@ -1,6 +1,6 @@
 # SalaryTrio
 
-SalaryTrio converts hourly, monthly, and yearly gross pay in 155 currencies. The calculator assumes 40 hours per week and 52 weeks per year. All calculations run in the browser through Rust WebAssembly.
+SalaryTrio converts hourly, monthly, and yearly gross pay in 155 currencies. The work schedule defaults to 40 hours per week and 52 paid weeks per year. All calculations run in the browser through Rust WebAssembly.
 
 ## Run locally
 

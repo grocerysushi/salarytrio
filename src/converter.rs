@@ -4,12 +4,12 @@ use core::{panic::PanicInfo, slice};
 
 const INPUT_CAPACITY: usize = 64;
 const RESULT_CAPACITY: usize = 52;
-const RATES: [u128; 3] = [40 * 52, 12, 1];
+const PERIODS: usize = 3;
 const SCALES: [u128; 5] = [1, 10, 100, 1_000, 10_000];
 
 static mut INPUT: [u8; INPUT_CAPACITY] = [0; INPUT_CAPACITY];
-static mut RESULTS: [[u8; RESULT_CAPACITY]; RATES.len()] = [[0; RESULT_CAPACITY]; RATES.len()];
-static mut LENGTHS: [u32; RATES.len()] = [0; RATES.len()];
+static mut RESULTS: [[u8; RESULT_CAPACITY]; PERIODS] = [[0; RESULT_CAPACITY]; PERIODS];
+static mut LENGTHS: [u32; PERIODS] = [0; PERIODS];
 
 #[panic_handler]
 fn panic(_: &PanicInfo<'_>) -> ! {
@@ -23,7 +23,7 @@ pub extern "C" fn input_ptr() -> u32 {
 
 #[no_mangle]
 pub extern "C" fn result_ptr(period: u32) -> u32 {
-    if period as usize >= RATES.len() {
+    if period as usize >= PERIODS {
         return 0;
     }
     (&raw const RESULTS)
@@ -39,8 +39,21 @@ pub extern "C" fn result_len(period: u32) -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn convert(len: u32, source: u32, minor_units: u32) -> i32 {
-    calculate(len, source, minor_units as usize, minor_units as usize)
+pub extern "C" fn convert(
+    len: u32,
+    source: u32,
+    minor_units: u32,
+    hours_per_week_hundredths: u32,
+    weeks_per_year: u32,
+) -> i32 {
+    calculate(
+        len,
+        source,
+        minor_units as usize,
+        minor_units as usize,
+        hours_per_week_hundredths,
+        weeks_per_year,
+    )
 }
 
 #[no_mangle]
@@ -49,21 +62,41 @@ pub extern "C" fn rebase_currency(
     source: u32,
     from_minor_units: u32,
     to_minor_units: u32,
+    hours_per_week_hundredths: u32,
+    weeks_per_year: u32,
 ) -> i32 {
     calculate(
         len,
         source,
         from_minor_units as usize,
         to_minor_units as usize,
+        hours_per_week_hundredths,
+        weeks_per_year,
     )
 }
 
-fn calculate(len: u32, source: u32, from_minor_units: usize, to_minor_units: usize) -> i32 {
+fn calculate(
+    len: u32,
+    source: u32,
+    from_minor_units: usize,
+    to_minor_units: usize,
+    hours_per_week_hundredths: u32,
+    weeks_per_year: u32,
+) -> i32 {
     let lengths = unsafe { &mut *(&raw mut LENGTHS) };
     lengths.fill(0);
 
+    if !(1..=16_800).contains(&hours_per_week_hundredths) || !(1..=52).contains(&weeks_per_year) {
+        return -1;
+    }
+    // Each rate gives the number of periods per year in hundredths.
+    let rates = [
+        u128::from(hours_per_week_hundredths) * u128::from(weeks_per_year),
+        1_200,
+        100,
+    ];
     let (Some(&rate), Some(&from_scale), Some(&to_scale)) = (
-        RATES.get(source as usize),
+        rates.get(source as usize),
         SCALES.get(from_minor_units),
         SCALES.get(to_minor_units),
     ) else {
@@ -77,17 +110,29 @@ fn calculate(len: u32, source: u32, from_minor_units: usize, to_minor_units: usi
     if text.is_empty() || text == b"." {
         return 0;
     }
-    let Some(yearly) = read_amount(text, from_minor_units, from_scale)
+    let Some(amount) = read_amount(text, from_minor_units, from_scale)
         .and_then(|amount| rescale(amount, from_scale, to_scale))
-        .and_then(|amount| amount.checked_mul(rate))
     else {
         return -1;
     };
 
+    let mut converted = [0; PERIODS];
+    for (period, divisor) in rates.into_iter().enumerate() {
+        // Divide before multiplying so a large amount with a representable result stays valid.
+        let remainder = divide_rounded((amount % divisor) * rate, divisor);
+        let Some(value) = (amount / divisor)
+            .checked_mul(rate)
+            .and_then(|whole| whole.checked_add(remainder))
+        else {
+            return -1;
+        };
+        converted[period] = value;
+    }
+
     let results = unsafe { &mut *(&raw mut RESULTS) };
-    for (period, divisor) in RATES.into_iter().enumerate() {
+    for (period, amount) in converted.into_iter().enumerate() {
         lengths[period] = format_amount(
-            divide_rounded(yearly, divisor),
+            amount,
             to_minor_units,
             to_scale,
             &mut results[period],
