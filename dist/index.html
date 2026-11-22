@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free salary calculator for hourly, monthly, and yearly pay. Adjust your work schedule to compare gross pay in 155 currencies.">
+  <meta name="description" content="Free salary calculator for gross pay in 155 currencies. Convert hourly pay to annual salary or find your hourly rate from monthly or yearly pay.">
   <meta name="theme-color" content="#f4f4ee">
   <link rel="icon" type="image/png" href="favicon.png" sizes="96x96">
   <link rel="canonical" href="https://salarytrio.com/">
@@ -319,6 +319,8 @@
     }
     .guide h2 { font-size: clamp(1.55rem, 3vw, 2.4rem); }
     .guide p, .privacy p { margin: .85rem 0 0; line-height: 1.55; color: var(--muted); }
+    .conversion-guide h3 { margin: 1.1rem 0 0; font-size: 1rem; }
+    .conversion-guide h3 + p { margin-top: .3rem; }
     .examples-title { margin: 0 0 .65rem; color: var(--muted); font-size: .875rem; }
     .examples { margin: 0; }
     .examples > div { padding-block: 1rem; border-bottom: 1px solid var(--rule); }
@@ -533,7 +535,7 @@
     <div class="stage">
       <div class="intro">
         <h1><span>Salary</span> <span>calculator.</span></h1>
-        <p>Enter hourly, monthly, or yearly pay to see the other two amounts before taxes.</p>
+        <p>Convert hourly pay to an annual salary, or find your hourly rate from monthly or yearly pay. All amounts are before tax.</p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
@@ -593,12 +595,15 @@
     </div>
 
     <section class="guide" aria-labelledby="guide-title">
-      <div>
+      <div class="conversion-guide">
         <h2 id="guide-title">How to convert your salary</h2>
-        <p><strong>Hourly to yearly.</strong> Multiply your hourly rate by your hours per week and paid weeks per year.</p>
-        <p><strong>Yearly to hourly.</strong> Divide your annual salary by the total paid hours you work in a year.</p>
-        <p><strong>Monthly to yearly.</strong> Multiply your monthly pay by 12. To go the other way, divide annual pay by 12 for an average month.</p>
-        <p>The full-time default is 2,080 paid hours per year. Adjust the schedule above for part-time hours or unpaid weeks. <a href="https://www.bls.gov/oes/methods_24.pdf">BLS wage methodology</a></p>
+        <h3>Hourly pay to annual salary</h3>
+        <p>Multiply your hourly rate by your hours per week and paid weeks per year. Divide the annual result by 12 for average monthly pay.</p>
+        <h3>Annual salary to hourly rate</h3>
+        <p>Divide your annual salary by the total paid hours in your work year. The default schedule uses 40 hours a week for 52 weeks, or 2,080 hours a year. <a href="https://www.bls.gov/oes/methods_24.pdf">BLS wage methodology</a></p>
+        <h3>Monthly salary to hourly rate</h3>
+        <p>Multiply your monthly salary by 12 to get yearly pay, then divide by your annual paid hours.</p>
+        <p>For a custom schedule, count weeks of paid vacation and leave out full weeks you take unpaid.</p>
       </div>
       <div>
         <h3 class="examples-title">Examples in US dollars</h3>
@@ -612,8 +617,8 @@
             <dd>About $28.85 per hour, or $5,000 per month before tax.</dd>
           </div>
           <div>
-            <dt>What is $4,000 a month per year?</dt>
-            <dd>$48,000 a year, or about $23.08 an hour on the default schedule.</dd>
+            <dt>What is $4,000 a month per hour?</dt>
+            <dd>$4,000 × 12 = $48,000 a year. Divide by 2,080 hours on the default schedule to get about $23.08 an hour.</dd>
           </div>
           <div>
             <dt>What is $25 an hour on a part-time schedule?</dt>
