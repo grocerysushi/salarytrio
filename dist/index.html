@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Convert hourly, monthly, and yearly pay instantly in currencies from around the world.">
+  <meta name="theme-color" content="#f4f4ee">
+  <title>Hourly, Monthly &amp; Yearly Salary Calculator | SalaryTrio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --panel: #22241f;
+      --panel-raised: #30322c;
+      --panel-muted: #c0c4b4;
+      --mono: "Consolas", "Liberation Mono", monospace;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    button, input { font: inherit; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+
+    .masthead {
+      min-height: 5.25rem;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .63rem;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .currency { position: relative; min-width: 0; }
+    .currency::after {
+      position: absolute;
+      top: 50%;
+      right: .85rem;
+      width: .4rem;
+      height: .4rem;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+      content: "";
+    }
+    .currency select {
+      display: block;
+      width: clamp(8.4rem, 33vw, 15.5rem);
+      min-height: 2.6rem;
+      padding: .5rem 1.85rem .5rem .75rem;
+      border: 1px solid var(--rule);
+      border-radius: .46rem;
+      background: transparent;
+      color: var(--ink);
+      font: 600 .875rem Arial, Helvetica, sans-serif;
+      text-overflow: ellipsis;
+      appearance: none;
+      cursor: pointer;
+    }
+    .currency select:hover { border-color: var(--muted); }
+    .currency select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      grid-template-areas:
+        "intro calculator"
+        "art calculator";
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(2rem, 6vw, 6rem);
+      row-gap: clamp(1.8rem, 4vh, 2.9rem);
+      align-items: start;
+      padding-block: clamp(2.8rem, 8.3vh, 5.6rem) clamp(2.75rem, 7.3vh, 5rem);
+    }
+    .intro { grid-area: intro; }
+    h1 {
+      margin: -.085em 0 0 -.058em;
+      font-size: clamp(4.4rem, 7.4vw, 7.25rem);
+      line-height: .89;
+      font-weight: 750;
+      letter-spacing: -.09em;
+    }
+    h1 span { display: block; }
+    .intro p {
+      max-width: 25rem;
+      margin: 1.5rem 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.4vw, 1.18rem);
+      line-height: 1.52;
+    }
+
+    .art {
+      grid-area: art;
+      overflow: hidden;
+      min-width: 0;
+      height: clamp(12.75rem, 30vh, 18.7rem);
+      margin: 0;
+      border-radius: .9rem;
+      background: #d9f95a;
+    }
+    .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .calculator {
+      grid-area: calculator;
+      min-width: 0;
+      margin: 0;
+      padding: clamp(1.25rem, 3vw, 2.4rem);
+      border-radius: 1.35rem;
+      background: var(--panel);
+      color: var(--paper);
+      box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
+    }
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: clamp(1.15rem, 3vh, 1.65rem);
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.1vw, 1.7rem);
+      font-weight: 650;
+      letter-spacing: -.055em;
+    }
+    .reset {
+      min-height: 2.45rem;
+      padding: .4rem .85rem;
+      border: 1px solid #62665a;
+      border-radius: .38rem;
+      background: none;
+      color: var(--paper);
+      font-size: .875rem;
+      cursor: pointer;
+      transition: background-color 150ms, color 150ms, border-color 150ms;
+    }
+    .reset:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+    .reset:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+
+    .rates { display: grid; gap: .55rem; }
+    .rate {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: .85rem;
+      min-height: clamp(4.55rem, 11vh, 6.5rem);
+      padding: .65rem clamp(.85rem, 2vw, 1.5rem);
+      border: 1px solid transparent;
+      border-radius: .68rem;
+      background: var(--panel-raised);
+      color: var(--paper);
+      cursor: text;
+      transition: background-color 150ms, border-color 150ms, color 150ms;
+    }
+    .rate:hover { border-color: #929688; }
+    .rate[data-source] { background: var(--lime); color: var(--ink); }
+    .rate:focus-within { outline: 2px solid var(--lime); outline-offset: 3px; }
+    .rate[data-source]:focus-within { outline-color: var(--paper); }
+    .period { font-size: clamp(.94rem, 1.28vw, 1.08rem); font-weight: 650; }
+    .amount {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: .11em;
+      min-width: 0;
+      font: 400 clamp(1.7rem, 3.15vw, 3.12rem) / 1 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .amount > span { font-size: .64em; color: var(--panel-muted); }
+    .rate[data-source] .amount > span { color: #485225; }
+    .rate[data-compact] .amount { font-size: clamp(1rem, 2.1vw, 2.1rem); }
+    .rate[data-compact="tight"] .amount { font-size: clamp(1rem, 1.65vw, 1.6rem); }
+    .amount input {
+      width: calc(var(--digits, 9) * 1ch + .11em);
+      max-width: 100%;
+      min-width: 0;
+      margin: 0;
+      border: none;
+      padding: .12em 0;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      text-align: right;
+      border-radius: 0;
+      caret-color: currentColor;
+      letter-spacing: -.015em;
+    }
+    .amount input::placeholder { color: var(--panel-muted); opacity: 1; }
+    .rate[data-source] input::placeholder { color: #485225; }
+    .amount input::selection { background: var(--ink); color: var(--lime); }
+    .amount input:focus { min-width: min(3.2ch, 100%); }
+
+    .cal-footer {
+      display: flex;
+      align-items: flex-start;
+      gap: .6rem;
+      margin-top: 1.45rem;
+      color: var(--panel-muted);
+      font-size: .875rem;
+      line-height: 1.45;
+    }
+    .info {
+      display: grid;
+      place-items: center;
+      flex: 0 0 1rem;
+      height: 1rem;
+      margin-top: .12rem;
+      border: 1px solid #929688;
+      border-radius: 50%;
+      font: .73rem Georgia, serif;
+    }
+    .cal-footer p { margin: 0; }
+    .cal-footer strong { color: var(--paper); font-weight: 600; }
+    #feedback { margin: .8rem 0 0; color: #ffdda2; font-size: .875rem; line-height: 1.4; }
+    #feedback:empty { display: none; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .page-footer {
+      min-height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+      line-height: 1.45;
+    }
+    .page-footer p { margin: .8rem 0; }
+    .page-footer a, .privacy a { color: inherit; text-underline-offset: .18em; }
+    .page-footer a:focus-visible, .privacy a:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+    .guide {
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      gap: clamp(1.6rem, 6vw, 6rem);
+      padding-block: clamp(2rem, 5vw, 4rem);
+    }
+    .guide h2 { font-size: clamp(1.55rem, 3vw, 2.4rem); }
+    .guide p, .privacy p { margin: .85rem 0 0; line-height: 1.55; color: var(--muted); }
+    .examples-title { margin: 0 0 .65rem; color: var(--muted); font-size: .875rem; }
+    .examples { margin: 0; }
+    .examples > div { padding-block: 1rem; border-bottom: 1px solid var(--rule); }
+    .examples > div:first-child { padding-top: .2rem; }
+    .examples dt { font-weight: 700; }
+    .examples dd { margin: .35rem 0 0; line-height: 1.55; color: var(--muted); }
+    .privacy {
+      border-top: 1px solid var(--rule);
+      padding-block: clamp(1.8rem, 4vw, 3rem);
+    }
+    .privacy p { max-width: 43rem; }
+
+    @media (max-width: 56rem) {
+      .stage { column-gap: 1.6rem; }
+      h1 { font-size: clamp(3.65rem, 8.9vw, 5.45rem); }
+    }
+    @media (max-width: 50rem) {
+      .masthead { min-height: 4.25rem; }
+      .stage {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "intro" "calculator" "art";
+        gap: 1.55rem;
+        padding-block: 2.35rem;
+      }
+      h1 { font-size: clamp(3.05rem, 12.3vw, 5.3rem); }
+      h1 span { display: inline; }
+      .intro p { margin-top: 1rem; }
+      .art { height: clamp(11rem, 48vw, 18rem); }
+      .rate { min-height: 4.4rem; }
+      .amount { font-size: clamp(1.55rem, 6.4vw, 2.65rem); }
+      .calculator { border-radius: 1rem; }
+      .cal-footer { margin-top: 1.1rem; }
+      .guide { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 23rem) {
+      .calculator { padding: .95rem; }
+      .rate { column-gap: .5rem; padding-inline: .65rem; }
+      .amount { font-size: 1.45rem; }
+      .amount input { letter-spacing: -.04em; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rate, .reset { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="wordmark"><span class="mark" aria-hidden="true"></span>SalaryTrio</div>
+    <label class="currency">
+      <span class="sr-only">Currency</span>
+      <select id="currency" name="currency" autocomplete="off">
+        <option value="AED" data-precision="2">AED · UAE Dirham</option>
+        <option value="AFN" data-precision="2">AFN · Afghani</option>
+        <option value="ALL" data-precision="2">ALL · Lek</option>
+        <option value="AMD" data-precision="2">AMD · Armenian Dram</option>
+        <option value="AOA" data-precision="2">AOA · Kwanza</option>
+        <option value="ARS" data-precision="2">ARS · Argentine Peso</option>
+        <option value="AUD" data-precision="2">AUD · Australian Dollar</option>
+        <option value="AWG" data-precision="2">AWG · Aruban Florin</option>
+        <option value="AZN" data-precision="2">AZN · Azerbaijan Manat</option>
+        <option value="BAM" data-precision="2">BAM · Convertible Mark</option>
+        <option value="BBD" data-precision="2">BBD · Barbados Dollar</option>
+        <option value="BDT" data-precision="2">BDT · Taka</option>
+        <option value="BHD" data-precision="3">BHD · Bahraini Dinar</option>
+        <option value="BIF" data-precision="0">BIF · Burundi Franc</option>
+        <option value="BMD" data-precision="2">BMD · Bermudian Dollar</option>
+        <option value="BND" data-precision="2">BND · Brunei Dollar</option>
+        <option value="BOB" data-precision="2">BOB · Boliviano</option>
+        <option value="BRL" data-precision="2">BRL · Brazilian Real</option>
+        <option value="BSD" data-precision="2">BSD · Bahamian Dollar</option>
+        <option value="BTN" data-precision="2">BTN · Ngultrum</option>
+        <option value="BWP" data-precision="2">BWP · Pula</option>
+        <option value="BYN" data-precision="2">BYN · Belarusian Ruble</option>
+        <option value="BZD" data-precision="2">BZD · Belize Dollar</option>
+        <option value="CAD" data-precision="2">CAD · Canadian Dollar</option>
+        <option value="CDF" data-precision="2">CDF · Congolese Franc</option>
+        <option value="CHF" data-precision="2">CHF · Swiss Franc</option>
+        <option value="CLP" data-precision="0">CLP · Chilean Peso</option>
+        <option value="CNY" data-precision="2">CNY · Yuan Renminbi</option>
+        <option value="COP" data-precision="2">COP · Colombian Peso</option>
+        <option value="CRC" data-precision="2">CRC · Costa Rican Colon</option>
+        <option value="CUP" data-precision="2">CUP · Cuban Peso</option>
+        <option value="CVE" data-precision="2">CVE · Cabo Verde Escudo</option>
+        <option value="CZK" data-precision="2">CZK · Czech Koruna</option>
+        <option value="DJF" data-precision="0">DJF · Djibouti Franc</option>
+        <option value="DKK" data-precision="2">DKK · Danish Krone</option>
+        <option value="DOP" data-precision="2">DOP · Dominican Peso</option>
+        <option value="DZD" data-precision="2">DZD · Algerian Dinar</option>
+        <option value="EGP" data-precision="2">EGP · Egyptian Pound</option>
+        <option value="ERN" data-precision="2">ERN · Nakfa</option>
+        <option value="ETB" data-precision="2">ETB · Ethiopian Birr</option>
+        <option value="EUR" data-precision="2">EUR · Euro</option>
+        <option value="FJD" data-precision="2">FJD · Fiji Dollar</option>
+        <option value="FKP" data-precision="2">FKP · Falkland Islands Pound</option>
+        <option value="GBP" data-precision="2">GBP · Pound Sterling</option>
+        <option value="GEL" data-precision="2">GEL · Lari</option>
+        <option value="GHS" data-precision="2">GHS · Ghana Cedi</option>
+        <option value="GIP" data-precision="2">GIP · Gibraltar Pound</option>
+        <option value="GMD" data-precision="2">GMD · Dalasi</option>
+        <option value="GNF" data-precision="0">GNF · Guinean Franc</option>
+        <option value="GTQ" data-precision="2">GTQ · Quetzal</option>
+        <option value="GYD" data-precision="2">GYD · Guyana Dollar</option>
+        <option value="HKD" data-precision="2">HKD · Hong Kong Dollar</option>
+        <option value="HNL" data-precision="2">HNL · Lempira</option>
+        <option value="HTG" data-precision="2">HTG · Gourde</option>
+        <option value="HUF" data-precision="2">HUF · Forint</option>
+        <option value="IDR" data-precision="2">IDR · Rupiah</option>
+        <option value="ILS" data-precision="2">ILS · New Israeli Sheqel</option>
+        <option value="INR" data-precision="2">INR · Indian Rupee</option>
+        <option value="IQD" data-precision="3">IQD · Iraqi Dinar</option>
+        <option value="IRR" data-precision="2">IRR · Iranian Rial</option>
+        <option value="ISK" data-precision="0">ISK · Iceland Krona</option>
+        <option value="JMD" data-precision="2">JMD · Jamaican Dollar</option>
+        <option value="JOD" data-precision="3">JOD · Jordanian Dinar</option>
+        <option value="JPY" data-precision="0">JPY · Yen</option>
+        <option value="KES" data-precision="2">KES · Kenyan Shilling</option>
+        <option value="KGS" data-precision="2">KGS · Som</option>
+        <option value="KHR" data-precision="2">KHR · Riel</option>
+        <option value="KMF" data-precision="0">KMF · Comorian Franc </option>
+        <option value="KPW" data-precision="2">KPW · North Korean Won</option>
+        <option value="KRW" data-precision="0">KRW · Won</option>
+        <option value="KWD" data-precision="3">KWD · Kuwaiti Dinar</option>
+        <option value="KYD" data-precision="2">KYD · Cayman Islands Dollar</option>
+        <option value="KZT" data-precision="2">KZT · Tenge</option>
+        <option value="LAK" data-precision="2">LAK · Lao Kip</option>
+        <option value="LBP" data-precision="2">LBP · Lebanese Pound</option>
+        <option value="LKR" data-precision="2">LKR · Sri Lanka Rupee</option>
+        <option value="LRD" data-precision="2">LRD · Liberian Dollar</option>
+        <option value="LSL" data-precision="2">LSL · Loti</option>
+        <option value="LYD" data-precision="3">LYD · Libyan Dinar</option>
+        <option value="MAD" data-precision="2">MAD · Moroccan Dirham</option>
+        <option value="MDL" data-precision="2">MDL · Moldovan Leu</option>
+        <option value="MGA" data-precision="2">MGA · Malagasy Ariary</option>
+        <option value="MKD" data-precision="2">MKD · Denar</option>
+        <option value="MMK" data-precision="2">MMK · Kyat</option>
+        <option value="MNT" data-precision="2">MNT · Tugrik</option>
+        <option value="MOP" data-precision="2">MOP · Pataca</option>
+        <option value="MRU" data-precision="2">MRU · Ouguiya</option>
+        <option value="MUR" data-precision="2">MUR · Mauritius Rupee</option>
+        <option value="MVR" data-precision="2">MVR · Rufiyaa</option>
+        <option value="MWK" data-precision="2">MWK · Malawi Kwacha</option>
+        <option value="MXN" data-precision="2">MXN · Mexican Peso</option>
+        <option value="MYR" data-precision="2">MYR · Malaysian Ringgit</option>
+        <option value="MZN" data-precision="2">MZN · Mozambique Metical</option>
+        <option value="NAD" data-precision="2">NAD · Namibia Dollar</option>
+        <option value="NGN" data-precision="2">NGN · Naira</option>
+        <option value="NIO" data-precision="2">NIO · Cordoba Oro</option>
+        <option value="NOK" data-precision="2">NOK · Norwegian Krone</option>
+        <option value="NPR" data-precision="2">NPR · Nepalese Rupee</option>
+        <option value="NZD" data-precision="2">NZD · New Zealand Dollar</option>
+        <option value="OMR" data-precision="3">OMR · Rial Omani</option>
+        <option value="PAB" data-precision="2">PAB · Balboa</option>
+        <option value="PEN" data-precision="2">PEN · Sol</option>
+        <option value="PGK" data-precision="2">PGK · Kina</option>
+        <option value="PHP" data-precision="2">PHP · Philippine Peso</option>
+        <option value="PKR" data-precision="2">PKR · Pakistan Rupee</option>
+        <option value="PLN" data-precision="2">PLN · Zloty</option>
+        <option value="PYG" data-precision="0">PYG · Guarani</option>
+        <option value="QAR" data-precision="2">QAR · Qatari Rial</option>
+        <option value="RON" data-precision="2">RON · Romanian Leu</option>
+        <option value="RSD" data-precision="2">RSD · Serbian Dinar</option>
+        <option value="RUB" data-precision="2">RUB · Russian Ruble</option>
+        <option value="RWF" data-precision="0">RWF · Rwanda Franc</option>
+        <option value="SAR" data-precision="2">SAR · Saudi Riyal</option>
+        <option value="SBD" data-precision="2">SBD · Solomon Islands Dollar</option>
+        <option value="SCR" data-precision="2">SCR · Seychelles Rupee</option>
+        <option value="SDG" data-precision="2">SDG · Sudanese Pound</option>
+        <option value="SEK" data-precision="2">SEK · Swedish Krona</option>
+        <option value="SGD" data-precision="2">SGD · Singapore Dollar</option>
+        <option value="SHP" data-precision="2">SHP · Saint Helena Pound</option>
+        <option value="SLE" data-precision="2">SLE · Leone</option>
+        <option value="SOS" data-precision="2">SOS · Somali Shilling</option>
+        <option value="SRD" data-precision="2">SRD · Surinam Dollar</option>
+        <option value="SSP" data-precision="2">SSP · South Sudanese Pound</option>
+        <option value="STN" data-precision="2">STN · Dobra</option>
+        <option value="SVC" data-precision="2">SVC · El Salvador Colon</option>
+        <option value="SYP" data-precision="2">SYP · Syrian Pound</option>
+        <option value="SZL" data-precision="2">SZL · Lilangeni</option>
+        <option value="THB" data-precision="2">THB · Baht</option>
+        <option value="TJS" data-precision="2">TJS · Somoni</option>
+        <option value="TMT" data-precision="2">TMT · Turkmenistan New Manat</option>
+        <option value="TND" data-precision="3">TND · Tunisian Dinar</option>
+        <option value="TOP" data-precision="2">TOP · Pa’anga</option>
+        <option value="TRY" data-precision="2">TRY · Turkish Lira</option>
+        <option value="TTD" data-precision="2">TTD · Trinidad and Tobago Dollar</option>
+        <option value="TWD" data-precision="2">TWD · New Taiwan Dollar</option>
+        <option value="TZS" data-precision="2">TZS · Tanzanian Shilling</option>
+        <option value="UAH" data-precision="2">UAH · Hryvnia</option>
+        <option value="UGX" data-precision="0">UGX · Uganda Shilling</option>
+        <option value="USD" data-precision="2" selected>USD · US Dollar</option>
+        <option value="UYU" data-precision="2">UYU · Peso Uruguayo</option>
+        <option value="UZS" data-precision="2">UZS · Uzbekistan Sum</option>
+        <option value="VED" data-precision="2">VED · Bolívar Soberano</option>
+        <option value="VES" data-precision="2">VES · Bolívar Soberano</option>
+        <option value="VND" data-precision="0">VND · Dong</option>
+        <option value="VUV" data-precision="0">VUV · Vatu</option>
+        <option value="WST" data-precision="2">WST · Tala</option>
+        <option value="XAF" data-precision="0">XAF · CFA Franc BEAC</option>
+        <option value="XCD" data-precision="2">XCD · East Caribbean Dollar</option>
+        <option value="XCG" data-precision="2">XCG · Caribbean Guilder</option>
+        <option value="XOF" data-precision="0">XOF · CFA Franc BCEAO</option>
+        <option value="XPF" data-precision="0">XPF · CFP Franc</option>
+        <option value="YER" data-precision="2">YER · Yemeni Rial</option>
+        <option value="ZAR" data-precision="2">ZAR · Rand</option>
+        <option value="ZMW" data-precision="2">ZMW · Zambian Kwacha</option>
+        <option value="ZWG" data-precision="2">ZWG · Zimbabwe Gold</option>
+      </select>
+    </label>
+  </header>
+
+  <main class="shell">
+    <div class="stage">
+      <div class="intro">
+        <h1><span>Salary</span> <span>calculator.</span></h1>
+        <p>Edit any amount and the other two update instantly.</p>
+      </div>
+
+      <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
+        <div class="cal-header">
+          <h2 id="calculator-title">Convert your pay</h2>
+          <button class="reset" id="reset" type="button">Reset</button>
+        </div>
+
+        <div class="rates">
+          <label class="rate" data-source>
+            <span class="period">Hourly</span>
+            <span class="amount" style="--digits: 5">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="36.00" placeholder="—" spellcheck="false">
+            </span>
+          </label>
+          <label class="rate">
+            <span class="period">Monthly</span>
+            <span class="amount" style="--digits: 8">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="6,240.00" placeholder="—" spellcheck="false">
+            </span>
+          </label>
+          <label class="rate">
+            <span class="period">Yearly</span>
+            <span class="amount" style="--digits: 9">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="74,880.00" placeholder="—" spellcheck="false">
+            </span>
+          </label>
+        </div>
+
+        <p id="feedback" role="alert"></p>
+        <div class="cal-footer" id="assumptions">
+          <span class="info" aria-hidden="true">i</span>
+          <p>Before-tax pay based on <strong>40 hours per week</strong> and <strong>52 weeks per year.</strong></p>
+        </div>
+        <p id="results-announcement" class="sr-only" role="status" aria-atomic="true"></p>
+        <noscript><p>Enable JavaScript to calculate new amounts.</p></noscript>
+      </form>
+
+      <figure class="art" aria-hidden="true">
+        <img src="clock-and-calendar.jpg" alt="" width="900" height="600" decoding="async">
+      </figure>
+    </div>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <div>
+        <h2 id="guide-title">How pay is converted</h2>
+        <p>A 40-hour week over 52 weeks adds up to 2,080 hours per year. Multiply hourly pay by 2,080 to get yearly pay, or divide yearly pay by 2,080 to get hourly pay. Monthly pay is the yearly total divided by 12.</p>
+        <p>All three amounts use the currency you select. The monthly figure is an average across the year. Your paychecks can vary with your pay schedule, hours worked, and deductions.</p>
+      </div>
+      <div>
+        <h3 class="examples-title">Examples in US dollars</h3>
+        <dl class="examples">
+          <div>
+            <dt>What is $25 an hour per year?</dt>
+            <dd>$52,000 per year, or about $4,333.33 per month before tax.</dd>
+          </div>
+          <div>
+            <dt>What is $60,000 a year per hour?</dt>
+            <dd>About $28.85 per hour, or $5,000 per month before tax.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="privacy" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy</h2>
+      <p>SalaryTrio calculates in your browser. The calculator does not send or store the pay amounts you enter. SalaryTrio does not load advertising or analytics scripts.</p>
+      <p>ChatGPT Sites hosts SalaryTrio and handles sign-in. See <a href="https://openai.com/policies/privacy-policy/">OpenAI’s Privacy Policy</a> for information about the hosting service.</p>
+    </section>
+  </main>
+
+  <footer class="page-footer shell">
+    <p>Amounts are rounded to the selected currency’s smallest unit.</p>
+    <a href="#privacy">Privacy</a>
+  </footer>
+
+  <script>
+    const periods = ['hourly', 'monthly', 'yearly'];
+    const fields = periods.map((period) => document.getElementById(period));
+    const feedback = document.getElementById('feedback');
+    const announcement = document.getElementById('results-announcement');
+    const reset = document.getElementById('reset');
+    const currencySelect = document.getElementById('currency');
+
+    function resizeAmount(field) {
+      const length = Math.max(2, field.value.length);
+      const row = field.closest('.rate');
+      field.style.setProperty('--digits', length);
+      if (length > 9) {
+        row.setAttribute('data-compact', length > 15 ? 'tight' : '');
+      } else {
+        row.removeAttribute('data-compact');
+      }
+    }
+
+    function startCalculator(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), 64);
+      const exampleHourly = fields[0].getAttribute('value');
+      const symbols = document.querySelectorAll('[data-currency-symbol]');
+      const defaultCurrency = readCurrency(currencySelect.querySelector('[selected]'));
+      let currency = readCurrency(currencySelect.selectedOptions[0]);
+      let source = 0;
+      let announcementTimer;
+
+      function readCurrency(option) {
+        const code = option.getAttribute('value');
+        const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: code });
+        const symbol = formatter.formatToParts(0).find((part) => part.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(option.getAttribute('data-precision')) };
+      }
+
+      function stripCurrency(text, denomination) {
+        const upper = text.toUpperCase();
+        for (const token of [denomination.code, denomination.symbol]) {
+          const match = token.toUpperCase();
+          if (upper.startsWith(match)) return text.slice(token.length).trimStart();
+          if (upper.endsWith(match)) return text.slice(0, -token.length).trimEnd();
+        }
+        return text;
+      }
+
+      function calculate(period, previous = currency) {
+        const text = fields[period].value.trim();
+        const stripped = stripCurrency(text, previous);
+        const amount = stripped === text && previous !== currency ? stripCurrency(text, currency) : stripped;
+        const value = encoder.encode(amount);
+        if (value.length > input.length) return -1;
+        input.set(value);
+        if (previous.precision !== currency.precision) {
+          const status = engine.rebase_currency(value.length, period, previous.precision, currency.precision);
+          if (status >= 0) return status;
+        }
+        return engine.convert(value.length, period, currency.precision);
+      }
+
+      function readResult(period) {
+        const result = new Uint8Array(engine.memory.buffer, engine.result_ptr(period), engine.result_len(period));
+        return decoder.decode(result);
+      }
+
+      function update(period, announce = true, previousCurrency) {
+        source = period;
+        const status = calculate(period, previousCurrency);
+        const results = [];
+
+        for (const [index, field] of fields.entries()) {
+          const active = index === period;
+          field.closest('.rate').toggleAttribute('data-source', active);
+          if (!active || (previousCurrency && status >= 0)) {
+            field.value = status === 1 ? readResult(index) : '';
+          }
+          if (!active && status === 1) results.push(`${periods[index]}: ${field.value} ${currency.code}`);
+          if (active && status < 0) {
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', 'feedback');
+          } else {
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('aria-describedby');
+          }
+          resizeAmount(field);
+        }
+
+        const precision = currency.precision;
+        const amountHint = precision === 0 ? 'a whole amount' : `an amount with up to ${precision} decimal places`;
+        feedback.textContent = status < 0 ? `Enter ${amountHint} in ${currency.code}.` : '';
+        clearTimeout(announcementTimer);
+        if (announce) {
+          announcementTimer = setTimeout(() => {
+            announcement.textContent = results.join(', ') || (previousCurrency ? `Currency set to ${currency.code}.` : '');
+          }, 350);
+        }
+      }
+
+      for (const [period, field] of fields.entries()) {
+        field.addEventListener('input', () => update(period));
+        field.addEventListener('focus', () => field.select());
+        field.addEventListener('blur', () => {
+          if (period !== source) return;
+          const status = calculate(period);
+          if (status >= 0) field.value = status === 1 ? readResult(period) : '';
+          resizeAmount(field);
+        });
+      }
+
+      function resetAmounts(announce) {
+        fields[0].value = exampleHourly;
+        update(0, announce, defaultCurrency);
+      }
+
+      function showCurrency() {
+        for (const symbol of symbols) symbol.textContent = currency.symbol;
+      }
+
+      currencySelect.addEventListener('change', () => {
+        const previous = currency;
+        currency = readCurrency(currencySelect.selectedOptions[0]);
+        showCurrency();
+        update(source, true, previous);
+      });
+      reset.addEventListener('click', () => resetAmounts(true));
+      showCurrency();
+      resetAmounts(false);
+    }
+
+    document.getElementById('calculator').addEventListener('submit', (event) => event.preventDefault());
+    try {
+      const moduleBytes = Uint8Array.from(atob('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AgQhAkEAIQQCQANAIAMgBEYNAQJAIAIgBGotAABBLkYNACAEQQFqIQQMAQsLIAEgAyAEQQFqIgVrNgIIIAEgAiAFajYCBAwCCyABQQE6AAwgAyEEDAELQQAhAiABQQA2AgAgAS0ADA0AIAFBAToADCABKAIIIQQgASgCBCECCyAAIAQ2AgQgACACNgIAC3cBAn8jgICAgABBEGsiAiSAgICAACABKAIAIQMgAUEANgIAAkACQCADQQFHDQAgASgCCCEDIAEoAgQhAQwBCyACQQhqIAFBDGoQhoCAgAAgAigCDCEDIAIoAgghAQsgACABNgIAIAAgAzYCBCACQRBqJICAgIAAC4QBAQR/AkACQCABLQAIRQ0AQQAhAgwBCyABKAIEIQMgASgCACECQQAhBAJAA0AgAyAERg0BAkAgAiAEai0AAEEsRg0AIARBAWohBAwBCwsgASADIARBAWoiBWs2AgQgASACIAVqNgIADAELIAFBAToACCADIQQLIAAgBDYCBCAAIAI2AgALCQAQjYCAgAAACxAAIAAgASACIAIQg4CAgAALCABBgIGBgAALEAAgACABIAIgAxCDgICAAAsiAQF/QQAhAQJAIABBAksNACAAQQJ0KALAgYGAACEBCyABCxYAQQAgAEE0bEHMgYGAAGogAEECSxsLAwAAC04BAX4CQAJAIANBwABxDQAgA0UNASACIAOtIgSGIAFBACADa62IhCECIAEgBIYhAQwBCyABIAOthiECQgAhAQsgACABNwMAIAAgAjcDCAu6CAQBfwF+A38EfiOAgICAAEGwAWsiBSSAgICAAEIAIQYCQAJAAkACQAJAAkACQAJAIAR5IAN5QsAAfCAEQgBSG6ciByACeSABeULAAHwgAkIAUhunIghNDQAgCEE/Sw0BIAdB3wBLDQIgByAIa0EgSQ0DIAVBoAFqIAMgBEHgACAHayIJEJKAgIAAIAU1AqABQgF8IQpCACELQgAhBgwECyABIANUIgggAiAEVCACIARRG0UNBUIAIQwMBgsgASABIAOAIgwgA359IQFCACEGQgAhAgwFCyACIAIgA0L/////D4MiBIAiBiADfn1CIIYgAUIgiCIMhCAEgCICQiCGIAwgAiADfn1CIIYgAUL/////D4OEIgEgBIAiA4QhDCABIAMgBH59IQEgAkIgiCAGhCEGQgAhAgwECyAFQTBqIAEgAkHAACAIayIIEJKAgIAAIAVBIGogAyAEIAgQkoCAgABCACEGIAUgA0IAIAUpAzAgBSkDIIAiDEIAEJGAgIAAIAVBEGogBEIAIAxCABCRgICAACAFKQMAIQoCQCAFKQMYIAUpAwgiDSAFKQMQfCILIA1UrXxCAFINACABIApUIgggAiALVCACIAtRG0UNAgsgBCACfCADIAF8IgEgA1StfCALfSABIApUrX0hAiAMQn98IQwgASAKfSEBDAMLAkACQANAIAVBkAFqIAEgAkHAACAIayIIEJKAgIAAIAUpA5ABIQwCQCAIIAlPDQAgBUHQAGogAyAEIAgQkoCAgAAgBUHAAGogAyAEIAwgBSkDUIAiDUIAEJGAgIAAAkAgASAFKQNAIgpUIgggAiAFKQNIIgxUIAIgDFEbDQAgAiAMfSAIrX0hAiABIAp9IQEgBiALIA18IgwgC1StfCEGDAcLIAIgBHwgASADfCIEIAFUrXwgDH0gBCAKVK19IQIgBCAKfSEBIAYgDSALfEJ/fCIMIAtUrXwhBgwGCyAFQYABaiAMIAqAIgxCACAIIAlrIggQjoCAgAAgBUHwAGogAyAEIAxCABCRgICAACAFQeAAaiAFKQNwIAUpA3ggCBCOgICAACAFKQOIASAGfCAFKQOAASIGIAt8IgsgBlStfCEGAkAgByACIAUpA2h9IAEgBSkDYCIMVK19IgJ5IAEgDH0iAXlCwAB8IAJCAFIbpyIITQ0AIAhBP0sNAgwBCwsgASADVCIIIAIgBFQgAiAEURtFDQEgCyEMDAQLIAEgASADgCICIAN+fSEBIAYgCyACfCIMIAtUrXwhBkIAIQIMAwsgAiAEfSAIrX0hAiABIAN9IQEgBiALQgF8IgxQrXwhBgwCCyACIAt9IAitfSECIAEgCn0hAUIAIQYMAQsgAiAEfSAIrX0hAiABIAN9IQFCASEMCyAAIAE3AxAgACAMNwMAIAAgAjcDGCAAIAY3AwggBUGwAWokgICAgAALSAEBfyOAgICAAEEgayIFJICAgIAAIAUgASACIAMgBBCPgICAACAFKQMAIQQgACAFKQMINwMIIAAgBDcDACAFQSBqJICAgIAAC24BBn4gACADQv////8PgyIFIAFC/////w+DIgZ+IgcgA0IgiCIIIAZ+IgYgBSABQiCIIgl+fCIFQiCGfCIKNwMAIAAgCCAJfiAFIAZUrUIghiAFQiCIhHwgCiAHVK18IAQgAX4gAyACfnx8NwMIC04BAX4CQAJAIANBwABxDQAgA0UNASACQQAgA2uthiABIAOtIgSIhCEBIAIgBIghAgwBCyACIAOtiCEBQgAhAgsgACABNwMAIAAgAjcDCAsLiQEBAEGAgAELgAEBAAAAAAAAAAAAAAAAAAAACgAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAAAAAAAAAADoAwAAAAAAAAAAAAAAAAAAECcAAAAAAAAAAAAAAAAAACAIAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAA=='), (byte) => byte.charCodeAt(0));
+      const compiled = new WebAssembly.Module(moduleBytes);
+      startCalculator(new WebAssembly.Instance(compiled).exports);
+    } catch (error) {
+      for (const field of fields) field.readOnly = true;
+      reset.disabled = true;
+      currencySelect.disabled = true;
+      feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
+      console.error(error);
+    }
+  </script>
+</body>
+</html>
