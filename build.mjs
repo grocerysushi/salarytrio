@@ -30,13 +30,27 @@ const options = currencies.map(([code, rawName, precision]) => {
 if (!codes.has('USD')) throw new Error('The currency catalog must include USD.');
 const currencyOptionsHtml = options.join('\n        ');
 
+function hasWasmTarget(rustcBin) {
+  const res = spawnSync(rustcBin, ['--print', 'target-libdir', '--target', 'wasm32-unknown-unknown'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  if (res.status !== 0) return false;
+  const dir = (res.stdout || '').trim();
+  return Boolean(dir) && existsSync(dir);
+}
+
 function resolveRustc() {
-  if (process.env.RUSTC) return process.env.RUSTC;
+  const candidates = [];
+  if (process.env.RUSTC) candidates.push(process.env.RUSTC);
   const bin = process.platform === 'win32' ? 'rustc.exe' : 'rustc';
   const cargoRustc = join(homedir(), '.cargo', 'bin', bin);
-  if (existsSync(cargoRustc)) return cargoRustc;
-  const probe = spawnSync('rustc', ['--version'], { stdio: 'ignore' });
-  return probe.status === 0 ? 'rustc' : null;
+  if (existsSync(cargoRustc)) candidates.push(cargoRustc);
+  candidates.push('rustc');
+  for (const candidate of candidates) {
+    if (hasWasmTarget(candidate)) return candidate;
+  }
+  return null;
 }
 
 const wasmPath = join(root, 'src', 'converter.wasm');
