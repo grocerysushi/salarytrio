@@ -1,16 +1,20 @@
-#![no_std]
+#![cfg_attr(target_arch = "wasm32", no_std)]
 
-use core::{panic::PanicInfo, slice};
+#[cfg(target_arch = "wasm32")]
+use core::panic::PanicInfo;
+use core::slice;
 
 const INPUT_CAPACITY: usize = 64;
 const RESULT_CAPACITY: usize = 52;
-const PERIODS: usize = 3;
+// 0: hourly, 1: monthly, 2: yearly, 3: bi-weekly, 4: weekly, 5: daily, 6: semi-monthly
+const PERIODS: usize = 7;
 const SCALES: [u128; 5] = [1, 10, 100, 1_000, 10_000];
 
 static mut INPUT: [u8; INPUT_CAPACITY] = [0; INPUT_CAPACITY];
 static mut RESULTS: [[u8; RESULT_CAPACITY]; PERIODS] = [[0; RESULT_CAPACITY]; PERIODS];
 static mut LENGTHS: [u32; PERIODS] = [0; PERIODS];
 
+#[cfg(target_arch = "wasm32")]
 #[panic_handler]
 fn panic(_: &PanicInfo<'_>) -> ! {
     core::arch::wasm32::unreachable()
@@ -19,6 +23,11 @@ fn panic(_: &PanicInfo<'_>) -> ! {
 #[no_mangle]
 pub extern "C" fn input_ptr() -> u32 {
     (&raw mut INPUT).cast::<u8>() as u32
+}
+
+#[no_mangle]
+pub extern "C" fn input_capacity() -> u32 {
+    INPUT_CAPACITY as u32
 }
 
 #[no_mangle]
@@ -89,11 +98,16 @@ fn calculate(
     if !(1..=16_800).contains(&hours_per_week_hundredths) || !(1..=52).contains(&weeks_per_year) {
         return -1;
     }
+    let weeks = u128::from(weeks_per_year);
     // Each rate gives the number of periods per year in hundredths.
     let rates = [
-        u128::from(hours_per_week_hundredths) * u128::from(weeks_per_year),
-        1_200,
-        100,
+        u128::from(hours_per_week_hundredths) * weeks, // 0: hourly
+        1_200,                                         // 1: monthly (12/yr)
+        100,                                           // 2: yearly (1/yr)
+        weeks * 50,                                    // 3: bi-weekly (weeks/2 per yr = 2 weeks pay)
+        weeks * 100,                                   // 4: weekly (weeks/yr)
+        weeks * 500,                                   // 5: daily (5 workdays/week)
+        2_400,                                         // 6: semi-monthly (24/yr)
     ];
     let (Some(&rate), Some(&from_scale), Some(&to_scale)) = (
         rates.get(source as usize),
@@ -106,9 +120,11 @@ fn calculate(
         return -1;
     }
     let text = unsafe { slice::from_raw_parts((&raw const INPUT).cast::<u8>(), len as usize) };
-    let text = text.strip_prefix(b"$").unwrap_or(text);
-    if text.is_empty() || text == b"." {
+    if text.is_empty() {
         return 0;
+    }
+    if text == b"." {
+        return if from_minor_units == 0 { -1 } else { 0 };
     }
     let Some(amount) = read_amount(text, from_minor_units, from_scale)
         .and_then(|amount| rescale(amount, from_scale, to_scale))
@@ -156,31 +172,51 @@ fn rescale(amount: u128, from: u128, to: u128) -> Option<u128> {
 fn read_amount(text: &[u8], precision: usize, scale: u128) -> Option<u128> {
     let mut parts = text.splitn(2, |&byte| byte == b'.');
     let whole = parts.next()?;
-    let fraction = parts.next().unwrap_or_default();
+    let has_dot = parts.next();
+    if precision == 0 && has_dot.is_some() {
+        return None;
+    }
+    let fraction = has_dot.unwrap_or_default();
     let fraction_scale = SCALES[precision.checked_sub(fraction.len())?];
     let remainder = decimal_digits(0, fraction)? * fraction_scale;
-    read_whole(whole)?
-        .checked_mul(scale)?
-        .checked_add(remainder)
+    // Require at least one digit overall so bare commas like "," or ",," are rejected.
+    let whole_val = if whole.is_empty() {
+        if fraction.is_empty() {
+            return None;
+        }
+        0
+    } else {
+        read_whole(whole)?
+    };
+    whole_val.checked_mul(scale)?.checked_add(remainder)
 }
 
 fn read_whole(text: &[u8]) -> Option<u128> {
-    if text.is_empty() {
-        return Some(0);
-    }
-
-    let mut groups = text.split(|&byte| byte == b',').peekable();
-    let first = groups.next()?;
-    if first.is_empty() || (groups.peek().is_some() && first.len() > 3) {
-        return None;
-    }
-
-    let mut amount = decimal_digits(0, first)?;
-    for group in groups {
-        if group.len() != 3 {
+    // Allow commas anywhere within the integer part (excluding leading or consecutive commas)
+    // so live typing ("36,000"), mid-string edits ("1174,880"), and Indian grouping ("1,00,000")
+    // do not flash errors while the user types.
+    let mut amount: u128 = 0;
+    let mut saw_digit = false;
+    let mut prev_comma = false;
+    for &byte in text {
+        if byte == b',' {
+            if !saw_digit || prev_comma {
+                return None;
+            }
+            prev_comma = true;
+            continue;
+        }
+        if !byte.is_ascii_digit() {
             return None;
         }
-        amount = decimal_digits(amount, group)?;
+        saw_digit = true;
+        prev_comma = false;
+        amount = amount
+            .checked_mul(10)?
+            .checked_add(u128::from(byte - b'0'))?;
+    }
+    if !saw_digit {
+        return None;
     }
     Some(amount)
 }

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SalaryTrio Embeddable Salary Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --lime: #dcfa69;
+      --panel: #22241f;
+      --panel-raised: #30322c;
+      --panel-muted: #c0c4b4;
+      --mono: "Consolas", "Liberation Mono", monospace;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--panel); color: var(--paper); }
+    button, input, select { font: inherit; }
+    .widget {
+      padding: 1rem;
+      display: grid;
+      gap: .65rem;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .6rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: .32rem;
+      background: var(--panel-raised);
+    }
+    .mark::before {
+      width: .68rem;
+      height: .68rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.24rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    select {
+      max-width: 12.5rem;
+      min-height: 2.1rem;
+      padding: .25rem .55rem;
+      border: 1px solid #62665a;
+      border-radius: .38rem;
+      background: var(--panel-raised);
+      color: var(--paper);
+      font-size: .82rem;
+    }
+    .rates { display: grid; gap: .45rem; }
+    .rate {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: .65rem;
+      min-height: 3.35rem;
+      padding: .45rem .8rem;
+      border-radius: .55rem;
+      background: var(--panel-raised);
+      cursor: text;
+    }
+    .rate[data-source] { background: var(--lime); color: var(--ink); }
+    .period { font-size: .9rem; font-weight: 650; }
+    .amount {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: .1em;
+      min-width: 0;
+      font: 400 1.45rem / 1 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .amount > span { flex-shrink: 0; white-space: nowrap; font-size: .68em; color: var(--panel-muted); }
+    .rate[data-source] .amount > span { color: #485225; }
+    .amount input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      text-align: right;
+    }
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .4rem;
+      margin: 0;
+    }
+    .breakdown > div {
+      padding: .45rem .55rem;
+      border-radius: .42rem;
+      background: #2a2c26;
+      min-width: 0;
+    }
+    .breakdown dt { font-size: .7rem; color: var(--panel-muted); }
+    .breakdown dd {
+      margin: .2rem 0 0;
+      font: 500 .82rem / 1.2 var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem;
+      font-size: .78rem;
+      color: var(--panel-muted);
+    }
+    .meta a { color: var(--lime); text-underline-offset: .18em; }
+    #feedback { margin: 0; color: #ffdda2; font-size: .8rem; }
+    #feedback:empty { display: none; }
+    @media (max-width: 28rem) {
+      .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <form class="widget" id="widget" aria-label="SalaryTrio Salary Calculator">
+    <div class="top">
+      <a class="brand" href="https://salarytrio.com/" target="_blank" rel="noopener"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+      <label>
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden">Currency</span>
+        <select id="currency" autocomplete="off">
+          __SALARYTRIO_CURRENCY_OPTIONS__
+        </select>
+      </label>
+    </div>
+
+    <div class="rates">
+      <label class="rate" data-source>
+        <span class="period">Hourly</span>
+        <span class="amount">
+          <span aria-hidden="true" data-currency-symbol>$</span>
+          <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" value="36.00" placeholder="—" spellcheck="false">
+        </span>
+      </label>
+      <label class="rate">
+        <span class="period">Monthly</span>
+        <span class="amount">
+          <span aria-hidden="true" data-currency-symbol>$</span>
+          <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" value="6,240.00" placeholder="—" spellcheck="false">
+        </span>
+      </label>
+      <label class="rate">
+        <span class="period">Yearly</span>
+        <span class="amount">
+          <span aria-hidden="true" data-currency-symbol>$</span>
+          <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" value="74,880.00" placeholder="—" spellcheck="false">
+        </span>
+      </label>
+    </div>
+
+    <dl class="breakdown" aria-label="Additional pay periods">
+      <div><dt>Bi-weekly</dt><dd><span aria-hidden="true" data-currency-symbol>$</span><span id="biweekly">2,880.00</span></dd></div>
+      <div><dt>Semi-monthly</dt><dd><span aria-hidden="true" data-currency-symbol>$</span><span id="semimonthly">3,120.00</span></dd></div>
+      <div><dt>Weekly</dt><dd><span aria-hidden="true" data-currency-symbol>$</span><span id="weekly">1,440.00</span></dd></div>
+      <div><dt>Daily (5d)</dt><dd><span aria-hidden="true" data-currency-symbol>$</span><span id="daily">288.00</span></dd></div>
+    </dl>
+
+    <p id="feedback" role="alert"></p>
+    <div class="meta">
+      <span id="schedule-note">40 hrs/wk · 52 paid wks/yr · Gross pay</span>
+      <a href="https://salarytrio.com/" target="_blank" rel="noopener">Powered by SalaryTrio</a>
+    </div>
+  </form>
+
+  <script>
+    const periods = ['hourly', 'monthly', 'yearly'];
+    const fields = periods.map((p) => document.getElementById(p));
+    const secondary = [
+      [3, document.getElementById('biweekly')],
+      [4, document.getElementById('weekly')],
+      [5, document.getElementById('daily')],
+      [6, document.getElementById('semimonthly')],
+    ];
+    const currencySelect = document.getElementById('currency');
+    const feedback = document.getElementById('feedback');
+    const scheduleNote = document.getElementById('schedule-note');
+    document.getElementById('widget').addEventListener('submit', (e) => e.preventDefault());
+
+    function startWidget(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const capacity = typeof engine.input_capacity === 'function' ? engine.input_capacity() : 64;
+      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), capacity);
+      const symbols = document.querySelectorAll('[data-currency-symbol]');
+      let hoursHundredths = 4000;
+      let paidWeeks = 52;
+      let source = 0;
+
+      function readCurrency(option) {
+        const code = option.value;
+        const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+          .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(option.getAttribute('data-precision')) };
+      }
+
+      let currency = readCurrency(currencySelect.selectedOptions[0]);
+
+      function stripCurrency(raw, denom) {
+        let text = raw.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+        for (const token of [denom.code, denom.symbol.replace(/[\s\u00a0\u202f]+/g, ' ').trim()]) {
+          const upper = text.toUpperCase();
+          const match = token.toUpperCase();
+          if (upper.startsWith(match)) text = text.slice(token.length).trimStart();
+          else if (upper.endsWith(match)) text = text.slice(0, -token.length).trimEnd();
+        }
+        return text;
+      }
+
+      function calculate(period, previous = currency) {
+        const text = stripCurrency(fields[period].value, previous);
+        const bytes = encoder.encode(text);
+        if (bytes.length > input.length) return -1;
+        input.set(bytes);
+        if (previous.precision !== currency.precision) {
+          const s = engine.rebase_currency(bytes.length, period, previous.precision, currency.precision, hoursHundredths, paidWeeks);
+          if (s >= 0) return s;
+        }
+        return engine.convert(bytes.length, period, currency.precision, hoursHundredths, paidWeeks);
+      }
+
+      function readResult(period) {
+        return decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(period), engine.result_len(period)));
+      }
+
+      function update(period, previous) {
+        source = period;
+        const status = calculate(period, previous);
+        for (const [idx, field] of fields.entries()) {
+          const active = idx === period;
+          field.closest('.rate').toggleAttribute('data-source', active);
+          if (!active || (previous && status >= 0)) {
+            field.value = status === 1 ? readResult(idx) : '';
+          }
+        }
+        for (const [idx, node] of secondary) {
+          node.textContent = status === 1 ? readResult(idx) : '—';
+        }
+        feedback.textContent = status < 0 ? `Enter a valid ${currency.code} amount.` : '';
+      }
+
+      function showCurrency() {
+        for (const s of symbols) s.textContent = currency.symbol;
+      }
+
+      for (const [idx, field] of fields.entries()) {
+        field.addEventListener('input', () => update(idx));
+        field.addEventListener('focus', () => field.select());
+        field.addEventListener('blur', () => {
+          if (idx !== source) return;
+          const status = calculate(idx);
+          if (status >= 0) field.value = status === 1 ? readResult(idx) : '';
+        });
+      }
+      currencySelect.addEventListener('change', () => {
+        const prev = currency;
+        currency = readCurrency(currencySelect.selectedOptions[0]);
+        showCurrency();
+        update(source, prev);
+      });
+
+      const params = new URLSearchParams(location.search);
+      const reqCurrency = params.get('currency')?.toUpperCase();
+      if (reqCurrency) {
+        const opt = [...currencySelect.options].find((o) => o.value === reqCurrency);
+        if (opt) {
+          currencySelect.value = opt.value;
+          currency = readCurrency(opt);
+        }
+      }
+      const reqHours = Number(params.get('hours'));
+      if (Number.isFinite(reqHours) && reqHours >= 0.01 && reqHours <= 168) {
+        hoursHundredths = Math.round(reqHours * 100);
+      }
+      const reqWeeks = Number(params.get('weeks'));
+      if (Number.isInteger(reqWeeks) && reqWeeks >= 1 && reqWeeks <= 52) {
+        paidWeeks = reqWeeks;
+      }
+      scheduleNote.textContent = `${hoursHundredths / 100} hrs/wk · ${paidWeeks} paid wks/yr · Gross pay`;
+      showCurrency();
+      let applied = false;
+      for (const [idx, name] of periods.entries()) {
+        const v = params.get(name);
+        if (v) {
+          fields[idx].value = v;
+          update(idx);
+          applied = true;
+          break;
+        }
+      }
+      if (!applied) update(0);
+    }
+
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes)
+      .then(({ instance }) => startWidget(instance.exports))
+      .catch(() => { feedback.textContent = 'Unable to load calculator.'; });
+  </script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+{
+  "siteUrl": "https://salarytrio.com",
+  "siteName": "SalaryTrio",
+  "pages": [
+    {
+      "slug": "",
+      "filename": "index.html",
+      "group": "home",
+      "navLabel": "Salary calculator",
+      "title": "Hourly, Monthly & Yearly Salary Calculator | SalaryTrio",
+      "description": "Free salary calculator for gross pay in 155 currencies. Convert hourly, bi-weekly, monthly, and yearly pay with custom work schedules.",
+      "h1": ["Salary", "calculator."],
+      "intro": "Convert hourly pay to an annual salary, or find your hourly rate from monthly or yearly pay across 155 currencies. All amounts are before tax.",
+      "currency": "USD",
+      "source": 0,
+      "amount": "36.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "How to convert your salary",
+      "guideSections": [
+        {
+          "heading": "Hourly pay to annual salary",
+          "body": "Multiply your hourly rate by your hours per week and paid weeks per year. Divide the annual total by 12 for monthly pay or 26 for bi-weekly paychecks."
+        },
+        {
+          "heading": "Annual salary to hourly rate",
+          "body": "Divide your annual salary by total paid hours in the year. A standard full-time US schedule is 40 hours a week for 52 weeks, or 2,080 hours a year.",
+          "linkText": "BLS wage methodology",
+          "linkHref": "https://www.bls.gov/oes/methods_24.pdf"
+        },
+        {
+          "heading": "Monthly salary to hourly rate",
+          "body": "Multiply your monthly salary by 12 to get yearly gross pay, then divide by annual paid hours. Count paid vacation weeks and leave out unpaid weeks."
+        }
+      ],
+      "tableTitle": "Common US pay conversions (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["15", "20", "25", "30", "36", "50", "75", "100"],
+      "examplesTitle": "Examples in US dollars",
+      "examples": [
+        {
+          "q": "What is $25 an hour per year?",
+          "a": "$52,000 per year, $4,333.33 per month, or $2,000 bi-weekly before tax."
+        },
+        {
+          "q": "What is $60,000 a year per hour?",
+          "a": "About $28.85 per hour, $5,000 per month, or $2,307.69 bi-weekly before tax."
+        },
+        {
+          "q": "What is $4,000 a month per hour?",
+          "a": "$4,000 × 12 = $48,000 a year. Divide by 2,080 hours to get about $23.08 an hour."
+        },
+        {
+          "q": "What is $25 an hour on a part-time schedule?",
+          "a": "At 30 hours a week for 50 paid weeks, gross pay is $37,500 a year, or $3,125 per month."
+        }
+      ]
+    },
+    {
+      "slug": "hourly-to-salary",
+      "filename": "hourly-to-salary.html",
+      "group": "intent",
+      "navLabel": "Hourly to salary",
+      "title": "Hourly to Salary Calculator — Convert Hourly Wage to Annual Pay | SalaryTrio",
+      "description": "Convert any hourly wage to yearly, monthly, bi-weekly, weekly, and daily gross pay. Customize hours per week and paid weeks per year.",
+      "h1": ["Hourly to", "salary."],
+      "intro": "Enter your hourly wage to see exact yearly, monthly, bi-weekly, weekly, and daily gross pay before tax.",
+      "currency": "USD",
+      "source": 0,
+      "amount": "25.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Hourly to annual salary formula",
+      "guideSections": [
+        {
+          "heading": "The 2,080-hour rule",
+          "body": "For a standard 40-hour week across 52 paid weeks, multiply your hourly wage by 2,080 to get annual gross salary. A quick mental shortcut is doubling your hourly rate and multiplying by 1,000 (which approximates 50 paid weeks)."
+        },
+        {
+          "heading": "Accounting for unpaid time off",
+          "body": "Hourly workers who take unpaid holidays or vacation should reduce paid weeks per year under Adjust work schedule—for example, 50 paid weeks instead of 52 lowers annual pay on $25/hour from $52,000 to $50,000."
+        },
+        {
+          "heading": "Bi-weekly vs. semi-monthly paychecks",
+          "body": "Bi-weekly pay covers two workweeks (26 paychecks over 52 weeks). Semi-monthly pay splits annual salary into 24 equal checks—twice per month—so each check is slightly larger."
+        }
+      ],
+      "tableTitle": "Hourly to annual salary chart (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["15", "18", "20", "25", "30", "40", "50", "60", "75", "100"],
+      "examplesTitle": "Hourly wage examples",
+      "examples": [
+        {
+          "q": "How much is $20 an hour annually?",
+          "a": "$20 × 2,080 hours = $41,600 per year, $3,466.67 per month, or $1,600 bi-weekly."
+        },
+        {
+          "q": "How much is $30 an hour per year?",
+          "a": "$30 × 2,080 hours = $62,400 per year, $5,200 per month, or $2,400 bi-weekly."
+        },
+        {
+          "q": "How much is $50 an hour per year?",
+          "a": "$50 × 2,080 hours = $104,000 per year, $8,666.67 per month, or $4,000 bi-weekly."
+        },
+        {
+          "q": "Does this include overtime or taxes?",
+          "a": "All results show straight-time gross pay before income tax, payroll deductions, or overtime multipliers."
+        }
+      ]
+    },
+    {
+      "slug": "salary-to-hourly",
+      "filename": "salary-to-hourly.html",
+      "group": "intent",
+      "navLabel": "Salary to hourly",
+      "title": "Salary to Hourly Calculator — Convert Annual Pay to Hourly Rate | SalaryTrio",
+      "description": "Convert an annual salary into your equivalent hourly, daily, weekly, bi-weekly, and monthly gross rate for any workweek schedule.",
+      "h1": ["Salary to", "hourly."],
+      "intro": "Enter an annual salary to find your equivalent hourly rate, monthly pay, and bi-weekly paycheck before tax.",
+      "currency": "USD",
+      "source": 2,
+      "amount": "60,000.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "How to calculate hourly rate from salary",
+      "guideSections": [
+        {
+          "heading": "Divide by total annual paid hours",
+          "body": "Take your annual gross salary and divide by (hours per week × paid weeks per year). On a standard 40-hour, 52-week schedule, divide by 2,080."
+        },
+        {
+          "heading": "Check your effective hourly rate",
+          "body": "Salaried roles often require more than 40 hours per week. Raise Hours per week under Adjust work schedule (for example, to 45 or 50 hours) to see your true effective hourly rate."
+        },
+        {
+          "heading": "Comparing salaried offers with hourly contracts",
+          "body": "Remember that W-2 salaries typically include paid time off and employer benefits, whereas independent contractors must price unpaid weeks, health insurance, and self-employment tax into their hourly rate."
+        }
+      ],
+      "tableTitle": "Annual salary to hourly rate chart (40 hrs/week, 52 weeks)",
+      "tableSource": 2,
+      "tableAmounts": ["35000", "45000", "50000", "60000", "75000", "90000", "100000", "125000", "150000", "200000"],
+      "examplesTitle": "Annual salary examples",
+      "examples": [
+        {
+          "q": "How much is $50,000 a year per hour?",
+          "a": "$50,000 ÷ 2,080 hours = $24.04 per hour, or $4,166.67 per month before tax."
+        },
+        {
+          "q": "How much is $75,000 a year per hour?",
+          "a": "$75,000 ÷ 2,080 hours = $36.06 per hour, or $6,250 per month before tax."
+        },
+        {
+          "q": "How much is $100,000 a year per hour?",
+          "a": "$100,000 ÷ 2,080 hours = $48.08 per hour, or $8,333.33 per month before tax."
+        },
+        {
+          "q": "What if I work 45 hours a week on $90,000?",
+          "a": "At 45 hours/week across 52 weeks (2,340 hours), $90,000 equals $38.46 per hour instead of $43.27."
+        }
+      ]
+    },
+    {
+      "slug": "monthly-to-hourly",
+      "filename": "monthly-to-hourly.html",
+      "group": "intent",
+      "navLabel": "Monthly to hourly",
+      "title": "Monthly to Hourly & Yearly Salary Calculator | SalaryTrio",
+      "description": "Convert monthly gross salary into hourly, weekly, bi-weekly, and annual pay. Adjust weekly hours and paid weeks in 155 currencies.",
+      "h1": ["Monthly to", "hourly."],
+      "intro": "Enter your monthly gross salary to convert it into an equivalent hourly rate, annual salary, and weekly breakdown.",
+      "currency": "USD",
+      "source": 1,
+      "amount": "4,000.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Converting monthly pay accurately",
+      "guideSections": [
+        {
+          "heading": "Why months aren't exactly four weeks",
+          "body": "A 52-week year averages 4.333 weeks per month, not 4. Multiplying monthly pay by 12 first and then dividing by annual hours (2,080 on a 40-hour schedule) avoids overstating your hourly rate by ~8%."
+        },
+        {
+          "heading": "Formula for monthly to hourly",
+          "body": "Hourly rate = (Monthly salary × 12) ÷ (Hours per week × Paid weeks per year). On 40 hours/week and 52 weeks, dividing monthly pay by 173.33 gives the same result."
+        },
+        {
+          "heading": "Gross vs. take-home monthly pay",
+          "body": "Job offers and loan applications usually reference gross monthly pay before tax. If you enter your net paycheck instead, the hourly and annual outputs will reflect approximate net figures."
+        }
+      ],
+      "tableTitle": "Monthly salary conversion chart (40 hrs/week, 52 weeks)",
+      "tableSource": 1,
+      "tableAmounts": ["2000", "3000", "4000", "5000", "6000", "7500", "10000", "15000"],
+      "examplesTitle": "Monthly salary examples",
+      "examples": [
+        {
+          "q": "What is $3,000 a month per hour?",
+          "a": "$3,000 × 12 = $36,000 per year, which equals $17.31 per hour on a 2,080-hour year."
+        },
+        {
+          "q": "What is $5,000 a month per hour?",
+          "a": "$5,000 × 12 = $60,000 per year, which equals $28.85 per hour before tax."
+        },
+        {
+          "q": "What is $8,000 a month per year?",
+          "a": "$8,000 × 12 = $96,000 per year, or $46.15 per hour on a 40-hour schedule."
+        },
+        {
+          "q": "How many work hours are in an average month?",
+          "a": "On a 40-hour, 52-week schedule, there are 2,080 ÷ 12 = 173.33 average paid hours per month."
+        }
+      ]
+    },
+    {
+      "slug": "part-time-salary-calculator",
+      "filename": "part-time-salary-calculator.html",
+      "group": "intent",
+      "navLabel": "Part-time salary",
+      "title": "Part-Time Salary Calculator — Custom Hours & Unpaid Weeks | SalaryTrio",
+      "description": "Calculate annual, monthly, bi-weekly, and weekly pay for part-time, freelance, or reduced-hour schedules. Adjust weekly hours and paid weeks.",
+      "h1": ["Part-time", "calculator."],
+      "intro": "Calculate gross pay for part-time, flexible, or seasonal work by adjusting weekly hours and paid weeks per year.",
+      "currency": "USD",
+      "source": 0,
+      "amount": "22.00",
+      "hours": 25,
+      "weeks": 50,
+      "scheduleOpen": true,
+      "guideTitle": "Calculating part-time and flexible pay",
+      "guideSections": [
+        {
+          "heading": "Adjust both weekly hours and paid weeks",
+          "body": "Part-time roles rarely include 52 paid weeks. Enter your typical hours per week (such as 20, 25, or 30) and subtract any full unpaid weeks from 52 to get realistic yearly and monthly averages."
+        },
+        {
+          "heading": "Pro-rata salaried roles",
+          "body": "If you are offered a pro-rata annual salary (for instance, 3 days a week at 60% FTE), enter the pro-rata annual figure in Yearly and set your actual weekly hours to verify the equivalent hourly rate."
+        },
+        {
+          "heading": "Budgeting on irregular hours",
+          "body": "If your hours vary each week, use your conservative average weekly hours so your monthly gross estimate stays reliable for rent and recurring bills."
+        }
+      ],
+      "tableTitle": "Part-time pay chart (25 hrs/week, 50 paid weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["15", "18", "20", "22", "25", "30", "40", "50"],
+      "examplesTitle": "Part-time schedule examples",
+      "examples": [
+        {
+          "q": "How much is $20 an hour for 20 hours a week?",
+          "a": "Over 52 weeks that is $20,800/year ($1,733.33/month); over 50 paid weeks it is $20,000/year ($1,666.67/month)."
+        },
+        {
+          "q": "How much is $22 an hour for 25 hours a week?",
+          "a": "At 50 paid weeks (1,250 hours/year), gross pay is $27,500 per year or $2,291.67 per month."
+        },
+        {
+          "q": "How much is $25 an hour at 30 hours a week?",
+          "a": "At 52 paid weeks (1,560 hours/year), gross pay is $39,000 per year or $3,250 per month."
+        },
+        {
+          "q": "How is daily pay calculated for part-time?",
+          "a": "Daily pay divides your weekly gross pay across 5 days as a standard benchmark; multiply hourly pay by your shift length for per-shift earnings."
+        }
+      ]
+    },
+    {
+      "slug": "uk-salary-calculator",
+      "filename": "uk-salary-calculator.html",
+      "group": "country",
+      "navLabel": "UK (GBP)",
+      "title": "UK Salary Calculator (GBP £) — Hourly, Monthly & Yearly | SalaryTrio",
+      "description": "Free UK gross salary calculator in GBP (£). Pre-set to a 37.5-hour UK full-time week—convert hourly, daily, weekly, monthly, and annual pay.",
+      "h1": ["UK salary", "calculator."],
+      "intro": "Convert hourly, monthly, and yearly gross pay in British pounds (GBP). Pre-configured for a standard 37.5-hour UK working week.",
+      "currency": "GBP",
+      "source": 0,
+      "amount": "20.00",
+      "hours": 37.5,
+      "weeks": 52,
+      "guideTitle": "UK salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "Standard 37.5-hour UK workweek",
+          "body": "Many UK salaried contracts specify 37.5 paid hours per week (7.5 hours a day excluding an unpaid lunch break), totalling 1,950 paid hours across 52 weeks. Adjust Hours per week to 35 or 40 if your contract differs."
+        },
+        {
+          "heading": "Statutory paid holiday",
+          "body": "Full-time UK employees receive 5.6 weeks (28 days) of statutory paid annual leave, which is included in a 52-week annual salary. Keep Paid weeks at 52 for salaried roles, or lower it for unpaid contractor breaks."
+        },
+        {
+          "heading": "Gross pay before PAYE & National Insurance",
+          "body": "All figures show gross pay before UK Income Tax (PAYE), National Insurance contributions, pension auto-enrolment, and student loan deductions."
+        }
+      ],
+      "tableTitle": "UK hourly to annual salary chart (37.5 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["12.50", "15", "20", "25", "30", "40", "50", "75"],
+      "examplesTitle": "Examples in British pounds (GBP)",
+      "examples": [
+        {
+          "q": "What is £20 an hour per year in the UK?",
+          "a": "On a 37.5-hour week across 52 weeks (1,950 hours), £20/hour equals £39,000 per year or £3,250 per month gross."
+        },
+        {
+          "q": "What is £40,000 a year per hour in the UK?",
+          "a": "At 37.5 hours/week, £40,000/year equals £20.51 per hour (£3,333.33/month). At 40 hours/week, it is £19.23/hour."
+        },
+        {
+          "q": "What is £50,000 a year per month gross?",
+          "a": "£50,000 ÷ 12 = £4,166.67 per month before PAYE and National Insurance."
+        }
+      ]
+    },
+    {
+      "slug": "canada-salary-calculator",
+      "filename": "canada-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Canada (CAD)",
+      "title": "Canada Salary Calculator (CAD) — Hourly, Bi-Weekly & Annual | SalaryTrio",
+      "description": "Free Canadian gross salary calculator in CAD. Convert hourly wage, bi-weekly paychecks, monthly pay, and annual salary across 37.5 or 40-hour weeks.",
+      "h1": ["Canada salary", "calculator."],
+      "intro": "Convert hourly, bi-weekly, monthly, and annual gross pay in Canadian dollars (CAD). Adjust weekly hours for 37.5-hour or 40-hour Canadian schedules.",
+      "currency": "CAD",
+      "source": 0,
+      "amount": "30.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Canadian salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "40-hour vs. 37.5-hour schedules in Canada",
+          "body": "Private-sector full-time roles in Canada commonly use 40 hours/week (2,080 hours/year), while many public-sector and office roles use 37.5 hours/week (1,950 hours/year). Open Adjust work schedule to switch instantly."
+        },
+        {
+          "heading": "Bi-weekly pay is the Canadian standard",
+          "body": "Most Canadian employers pay bi-weekly (26 pay periods per year). Multiply your hourly wage by 80 (for a 40-hour week) or divide your annual salary by 26 for gross bi-weekly pay."
+        },
+        {
+          "heading": "Before federal/provincial tax, CPP, and EI",
+          "body": "Results show gross pay before federal and provincial income taxes, CPP/QPP contributions, and Employment Insurance premiums."
+        }
+      ],
+      "tableTitle": "Canada hourly to salary chart (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["18", "22", "25", "30", "35", "45", "60", "80"],
+      "examplesTitle": "Examples in Canadian dollars (CAD)",
+      "examples": [
+        {
+          "q": "What is CA$30 an hour per year in Canada?",
+          "a": "At 40 hours/week for 52 weeks, CA$30/hour equals CA$62,400 per year, CA$5,200/month, or CA$2,400 bi-weekly."
+        },
+        {
+          "q": "What is CA$80,000 a year per hour?",
+          "a": "At 40 hours/week, CA$80,000/year equals CA$38.46/hour and CA$3,076.92 bi-weekly gross."
+        },
+        {
+          "q": "How does 37.5 hours/week change CA$75,000/year?",
+          "a": "CA$75,000 ÷ 1,950 hours = CA$38.46/hour, compared to CA$36.06/hour on a 40-hour schedule."
+        }
+      ]
+    },
+    {
+      "slug": "australia-salary-calculator",
+      "filename": "australia-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Australia (AUD)",
+      "title": "Australia Salary Calculator (AUD) — 38-Hour Week & Annual Pay | SalaryTrio",
+      "description": "Free Australian gross salary calculator in AUD. Defaults to the 38-hour National Employment Standards week to convert hourly, fortnightly, monthly, and yearly pay.",
+      "h1": ["Australia", "salary."],
+      "intro": "Convert hourly, fortnightly (bi-weekly), monthly, and annual gross pay in Australian dollars (AUD), pre-set to Australia’s standard 38-hour week.",
+      "currency": "AUD",
+      "source": 0,
+      "amount": "35.00",
+      "hours": 38,
+      "weeks": 52,
+      "guideTitle": "Australian salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "38-hour National Employment Standards week",
+          "body": "Full-time employment in Australia is defined as 38 ordinary hours per week under the National Employment Standards (1,976 hours across 52 weeks). If your contract specifies 37.5 or 40 hours, update Hours per week."
+        },
+        {
+          "heading": "Fortnightly pay and base salary vs. super",
+          "body": "Bi-weekly in the breakdown corresponds to Australian fortnightly pay (26 pay periods per year). Figures represent gross base pay excluding superannuation unless your contract quotes a total package."
+        },
+        {
+          "heading": "Casual loading note",
+          "body": "Casual employees in Australia typically earn a 25% casual loading in lieu of paid annual leave. Reduce Paid weeks per year if you plan unpaid time off."
+        }
+      ],
+      "tableTitle": "Australia hourly to annual chart (38 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["25", "30", "35", "40", "50", "60", "75", "100"],
+      "examplesTitle": "Examples in Australian dollars (AUD)",
+      "examples": [
+        {
+          "q": "What is A$35 an hour per year in Australia?",
+          "a": "On a 38-hour week for 52 weeks (1,976 hours), A$35/hour equals A$69,160 per year or A$2,660 per fortnight gross."
+        },
+        {
+          "q": "What is A$100,000 a year per hour in Australia?",
+          "a": "At 38 hours/week, A$100,000/year equals A$50.61 per hour, A$8,333.33/month, or A$3,846.15 per fortnight."
+        },
+        {
+          "q": "Does this include superannuation?",
+          "a": "No—calculations convert gross base pay directly before PAYG tax and employer super contributions."
+        }
+      ]
+    },
+    {
+      "slug": "eu-salary-calculator",
+      "filename": "eu-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Europe (EUR)",
+      "title": "Europe Salary Calculator (EUR €) — Hourly, Monthly & Annual | SalaryTrio",
+      "description": "Free Eurozone gross salary calculator in EUR (€). Convert hourly, monthly, and yearly pay for 35h, 38h, or 40h European workweeks.",
+      "h1": ["Europe salary", "calculator."],
+      "intro": "Convert hourly, monthly, and yearly gross pay in euros (EUR). Customize weekly hours for 35h, 38h, or 40h European schedules.",
+      "currency": "EUR",
+      "source": 0,
+      "amount": "25.00",
+      "hours": 40,
+      "weeks": 52,
+      "decimalComma": true,
+      "guideTitle": "Eurozone salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "European workweek norms (35h to 40h)",
+          "body": "Standard full-time hours vary across the Eurozone: 35 hours in France, 38 hours in Belgium, and 38–40 hours in Germany, the Netherlands, Spain, and Ireland. Open Adjust work schedule to match your contract."
+        },
+        {
+          "heading": "12-month vs. 13th/14th-month salary",
+          "body": "Monthly pay in this calculator divides annual salary by 12. If your country or collective agreement pays a 13th or 14th month (e.g., Austria, Germany, Spain), enter your total annual gross in Yearly to find the true average monthly and hourly rate."
+        },
+        {
+          "heading": "European decimal input supported",
+          "body": "You can type amounts using either a dot (25.50) or European comma notation (25,50 or 1.250,50) on this page."
+        }
+      ],
+      "tableTitle": "Euro hourly to annual salary chart (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["15", "20", "25", "30", "35", "45", "60", "80"],
+      "examplesTitle": "Examples in euros (EUR)",
+      "examples": [
+        {
+          "q": "What is €25 an hour per year?",
+          "a": "At 40 hours/week for 52 weeks, €25/hour equals €52,000 per year or €4,333.33 per month gross."
+        },
+        {
+          "q": "What is €50,000 a year per hour at 35 hours/week?",
+          "a": "Over 1,820 hours/year (35h × 52), €50,000 equals €27.47 per hour and €4,166.67 per month."
+        },
+        {
+          "q": "What is €4,000 a month per year?",
+          "a": "€4,000 × 12 = €48,000 per year, or €23.08/hour on a 40-hour schedule."
+        }
+      ]
+    },
+    {
+      "slug": "india-salary-calculator",
+      "filename": "india-salary-calculator.html",
+      "group": "country",
+      "navLabel": "India (INR)",
+      "title": "India Salary Calculator (INR ₹) — Monthly, Annual & Hourly | SalaryTrio",
+      "description": "Free Indian gross salary calculator in INR (₹). Convert monthly salary or annual CTC into hourly, daily, weekly, and monthly figures.",
+      "h1": ["India salary", "calculator."],
+      "intro": "Convert monthly gross pay, annual package, and hourly rates in Indian rupees (INR). Supports 40-hour, 45-hour, or 48-hour workweeks.",
+      "currency": "INR",
+      "source": 1,
+      "amount": "50,000.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Indian salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "Monthly gross vs. annual CTC",
+          "body": "Indian job offers are commonly quoted as annual Cost to Company (CTC) in lakhs per annum (LPA), which may include employer PF, gratuity, and variable bonus. Enter fixed gross pay in Yearly or Monthly to see exact per-hour and per-day equivalents."
+        },
+        {
+          "heading": "40-hour vs. 45–48-hour workweeks",
+          "body": "Many IT and corporate teams work 40–45 hours across 5 days, while statutory factory/shop schedules can reach 48 hours across 6 days. Adjust Hours per week to reflect your actual working hours."
+        },
+        {
+          "heading": "Comparing freelance rates with salaried packages",
+          "body": "Enter your target annual salary in Yearly and set paid weeks to 48–50 to estimate the hourly consulting rate you need to match a salaried role."
+        }
+      ],
+      "tableTitle": "India monthly to annual & hourly chart (40 hrs/week, 52 weeks)",
+      "tableSource": 1,
+      "tableAmounts": ["25000", "40000", "50000", "75000", "100000", "150000", "200000", "300000"],
+      "examplesTitle": "Examples in Indian rupees (INR)",
+      "examples": [
+        {
+          "q": "What is ₹50,000 per month annually?",
+          "a": "₹50,000 × 12 = ₹600,000 (₹6 LPA) per year, or ₹288.46 per hour on a 40-hour week."
+        },
+        {
+          "q": "What is ₹12,00,000 (12 LPA) per month and per hour?",
+          "a": "₹100,000 per month, or ₹576.92 per hour on a 40-hour, 52-week schedule."
+        },
+        {
+          "q": "Can I type Indian comma grouping like 1,00,000?",
+          "a": "Yes—the calculator accepts Indian comma placement as input and converts cleanly without errors."
+        }
+      ]
+    },
+    {
+      "slug": "philippines-salary-calculator",
+      "filename": "philippines-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Philippines (PHP)",
+      "title": "Philippines Salary Calculator (PHP ₱) — Monthly, Daily & Hourly | SalaryTrio",
+      "description": "Free Philippines gross salary calculator in PHP (₱). Convert monthly pay, semi-monthly kinsenas, daily rate, and hourly wage for 40h or 48h schedules.",
+      "h1": ["Philippines", "salary."],
+      "intro": "Convert monthly, semi-monthly, daily, and hourly gross pay in Philippine pesos (PHP). Adjust weekly hours for 5-day (40h) or 6-day (48h) schedules.",
+      "currency": "PHP",
+      "source": 1,
+      "amount": "25,000.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Philippines salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "Monthly & semi-monthly (kinsenas) pay",
+          "body": "Most salaried employees in the Philippines are paid semi-monthly (24 paydays per year). The Semi-monthly breakdown shows half of monthly gross pay before SSS, PhilHealth, Pag-IBIG, and withholding tax."
+        },
+        {
+          "heading": "40-hour (5-day) vs. 48-hour (6-day) weeks",
+          "body": "Office and BPO roles typically run 40 hours/week (5 days × 8 hours), while retail and manufacturing schedules often run 48 hours/week (6 days × 8 hours). Update Hours per week to match your contract."
+        },
+        {
+          "heading": "13th-month pay note",
+          "body": "Mandatory 13th-month pay in the Philippines equals 1/12 of basic annual salary and is paid separately from base monthly pay, so base annual gross here equals Monthly × 12."
+        }
+      ],
+      "tableTitle": "Philippines monthly to hourly chart (40 hrs/week, 52 weeks)",
+      "tableSource": 1,
+      "tableAmounts": ["15000", "20000", "25000", "35000", "50000", "75000", "100000", "150000"],
+      "examplesTitle": "Examples in Philippine pesos (PHP)",
+      "examples": [
+        {
+          "q": "What is ₱25,000 a month per hour?",
+          "a": "₱25,000 × 12 = ₱300,000 per year, which equals ₱144.23 per hour or ₱12,500 semi-monthly on a 40-hour week."
+        },
+        {
+          "q": "What is ₱50,000 a month per day and per hour?",
+          "a": "₱600,000 per year, ₱2,307.69 per workday (5-day week), or ₱288.46 per hour."
+        },
+        {
+          "q": "What is ₱500 an hour per month?",
+          "a": "At 40 hours/week and 52 weeks, ₱500/hour equals ₱1,040,000/year or ₱86,666.67 per month."
+        }
+      ]
+    },
+    {
+      "slug": "new-zealand-salary-calculator",
+      "filename": "new-zealand-salary-calculator.html",
+      "group": "country",
+      "navLabel": "New Zealand (NZD)",
+      "title": "New Zealand Salary Calculator (NZD) — Hourly, Fortnightly & Yearly | SalaryTrio",
+      "description": "Free New Zealand gross salary calculator in NZD. Convert hourly wage, fortnightly pay, monthly pay, and annual salary for 40-hour or custom weeks.",
+      "h1": ["New Zealand", "salary."],
+      "intro": "Convert hourly, fortnightly (bi-weekly), monthly, and annual gross pay in New Zealand dollars (NZD) before PAYE and KiwiSaver.",
+      "currency": "NZD",
+      "source": 0,
+      "amount": "32.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "New Zealand salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "Standard 40-hour NZ workweek",
+          "body": "Full-time roles in New Zealand typically specify 40 hours per week (2,080 hours per year) or 37.5 hours in parts of the public sector. Open Adjust work schedule to switch hours."
+        },
+        {
+          "heading": "Weekly and fortnightly pay cycles",
+          "body": "New Zealand employers commonly pay weekly (52 pay periods) or fortnightly (Bi-weekly, 26 pay periods). Both appear directly in the breakdown below the main fields."
+        },
+        {
+          "heading": "Before PAYE, ACC, and KiwiSaver",
+          "body": "All amounts are gross before IRD PAYE income tax, ACC earners’ levy, student loan repayments, and KiwiSaver deductions."
+        }
+      ],
+      "tableTitle": "New Zealand hourly to salary chart (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["24", "28", "32", "38", "45", "55", "70", "90"],
+      "examplesTitle": "Examples in New Zealand dollars (NZD)",
+      "examples": [
+        {
+          "q": "What is NZ$32 an hour per year?",
+          "a": "NZ$32 × 2,080 hours = NZ$66,560 per year, NZ$5,546.67 per month, or NZ$2,560 per fortnight gross."
+        },
+        {
+          "q": "What is NZ$80,000 a year per hour?",
+          "a": "NZ$80,000 ÷ 2,080 hours = NZ$38.46 per hour or NZ$3,076.92 per fortnight."
+        },
+        {
+          "q": "What is NZ$100,000 a year per week?",
+          "a": "NZ$100,000 ÷ 52 = NZ$1,923.08 per week before tax."
+        }
+      ]
+    },
+    {
+      "slug": "singapore-salary-calculator",
+      "filename": "singapore-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Singapore (SGD)",
+      "title": "Singapore Salary Calculator (SGD S$) — Monthly, Yearly & Hourly | SalaryTrio",
+      "description": "Free Singapore gross salary calculator in SGD. Convert monthly salary, annual pay, and hourly rates across 40-hour or 44-hour Singapore schedules.",
+      "h1": ["Singapore", "salary."],
+      "intro": "Convert monthly, annual, and hourly gross pay in Singapore dollars (SGD) before CPF and income tax. Adjust weekly hours for 40h or 44h schedules.",
+      "currency": "SGD",
+      "source": 1,
+      "amount": "5,000.00",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Singapore salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "40-hour office vs. 44-hour statutory week",
+          "body": "Many Singapore office jobs run 40 hours per week (5 days × 8 hours), while the Ministry of Manpower (MOM) Employment Act sets normal contractual hours up to 44 hours per week. Adjust Hours per week to match your contract."
+        },
+        {
+          "heading": "Base monthly pay vs. AWS (13th-month bonus)",
+          "body": "Yearly pay here equals Monthly × 12. If your offer includes an Annual Wage Supplement (13th month) or variable bonus, enter your total annual package in Yearly to see the blended monthly and hourly equivalent."
+        },
+        {
+          "heading": "Before CPF contributions and IRAS tax",
+          "body": "Figures represent gross pay before employee CPF deductions and resident/non-resident income tax."
+        }
+      ],
+      "tableTitle": "Singapore monthly to annual & hourly chart (40 hrs/week, 52 weeks)",
+      "tableSource": 1,
+      "tableAmounts": ["3000", "4000", "5000", "6500", "8000", "10000", "12500", "15000"],
+      "examplesTitle": "Examples in Singapore dollars (SGD)",
+      "examples": [
+        {
+          "q": "What is S$5,000 a month per year and per hour?",
+          "a": "S$60,000 per year, or S$28.85 per hour on a 40-hour week (S$26.22/hour on a 44-hour week)."
+        },
+        {
+          "q": "What is S$100,000 a year per month?",
+          "a": "S$100,000 ÷ 12 = S$8,333.33 per month, or S$48.08 per hour at 40 hours/week."
+        },
+        {
+          "q": "What is S$25 an hour per month?",
+          "a": "At 40 hours/week for 52 weeks, S$25/hour equals S$52,000/year or S$4,333.33 per month."
+        }
+      ]
+    },
+    {
+      "slug": "japan-salary-calculator",
+      "filename": "japan-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Japan (JPY)",
+      "title": "Japan Salary Calculator (JPY ¥) — Hourly, Monthly & Yearly | SalaryTrio",
+      "description": "Free Japan gross salary calculator in Japanese yen (JPY ¥) with whole-yen rounding. Convert hourly jikyū, monthly gekkyū, and annual nenshū.",
+      "h1": ["Japan salary", "calculator."],
+      "intro": "Convert hourly, monthly, and yearly gross pay in Japanese yen (JPY). Rounds cleanly to whole yen on a standard 40-hour Japanese workweek.",
+      "currency": "JPY",
+      "source": 0,
+      "amount": "2,000",
+      "hours": 40,
+      "weeks": 52,
+      "guideTitle": "Japan salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "40-hour statutory workweek",
+          "body": "Japan’s Labor Standards Act sets standard working hours at 8 hours per day and 40 hours per week (2,080 hours across 52 weeks). Adjust Hours per week for part-time shifts or shorter 37.5-hour contracts."
+        },
+        {
+          "heading": "Whole-yen precision",
+          "body": "Japanese yen (JPY) uses zero decimal places under ISO 4217. Every converted rate rounds automatically to the nearest whole yen."
+        },
+        {
+          "heading": "Base salary vs. biannual bonuses",
+          "body": "Many salaried roles in Japan pay seasonal bonuses (shōyo) on top of 12 monthly payments. Enter your total annual compensation (nenshū) in Yearly to see your true monthly average and hourly equivalent."
+        }
+      ],
+      "tableTitle": "Japan hourly to annual yen chart (40 hrs/week, 52 weeks)",
+      "tableSource": 0,
+      "tableAmounts": ["1200", "1500", "2000", "2500", "3000", "4000", "5000", "7500"],
+      "examplesTitle": "Examples in Japanese yen (JPY)",
+      "examples": [
+        {
+          "q": "What is ¥2,000 an hour per year?",
+          "a": "¥2,000 × 2,080 hours = ¥4,160,000 per year, or ¥346,667 per month gross."
+        },
+        {
+          "q": "What is ¥6,000,000 a year per hour?",
+          "a": "¥6,000,000 ÷ 2,080 hours = ¥2,885 per hour, or ¥500,000 per month before tax and social insurance."
+        },
+        {
+          "q": "What is ¥350,000 a month per year?",
+          "a": "¥350,000 × 12 = ¥4,200,000 per year, or ¥2,019 per hour on a 40-hour schedule."
+        }
+      ]
+    },
+    {
+      "slug": "switzerland-salary-calculator",
+      "filename": "switzerland-salary-calculator.html",
+      "group": "country",
+      "navLabel": "Switzerland (CHF)",
+      "title": "Switzerland Salary Calculator (CHF) — 42-Hour Week & Annual Pay | SalaryTrio",
+      "description": "Free Swiss gross salary calculator in CHF. Pre-set to a typical 42-hour Swiss full-time week—convert monthly, annual, and hourly pay.",
+      "h1": ["Switzerland", "salary."],
+      "intro": "Convert monthly, yearly, and hourly gross pay in Swiss francs (CHF). Pre-set to a typical 42-hour Swiss full-time working week.",
+      "currency": "CHF",
+      "source": 1,
+      "amount": "7,500.00",
+      "hours": 42,
+      "weeks": 52,
+      "guideTitle": "Swiss salary conversion guide",
+      "guideSections": [
+        {
+          "heading": "42-hour typical Swiss full-time week",
+          "body": "Full-time employment contracts in Switzerland commonly specify 40 to 42 hours per week (2,184 hours across 52 weeks at 42h). Adjust Hours per week to 40, 41, or 45 if your canton or sector differs."
+        },
+        {
+          "heading": "13th-month salary in Switzerland",
+          "body": "Many Swiss contracts pay a 13th monthly salary. Enter your total annual gross (13 × monthly pay) in Yearly to compare offers on an equal 12-month and hourly basis."
+        },
+        {
+          "heading": "Before AHV/IV/EO, ALV, and BVG",
+          "body": "Amounts are gross before Swiss social security (AHV/IV/EO), unemployment insurance (ALV), occupational pension (BVG/Pillar 2), and cantonal/federal tax."
+        }
+      ],
+      "tableTitle": "Switzerland monthly to annual & hourly chart (42 hrs/week, 52 weeks)",
+      "tableSource": 1,
+      "tableAmounts": ["5000", "6500", "7500", "9000", "10000", "12000", "15000", "20000"],
+      "examplesTitle": "Examples in Swiss francs (CHF)",
+      "examples": [
+        {
+          "q": "What is CHF 7,500 a month per year and per hour?",
+          "a": "CHF 90,000 per year, or CHF 41.21 per hour on a 42-hour week (CHF 43.27/hour at 40 hours/week)."
+        },
+        {
+          "q": "What is CHF 120,000 a year per hour?",
+          "a": "At 42 hours/week (2,184 hours), CHF 120,000 equals CHF 54.95 per hour and CHF 10,000 per month."
+        },
+        {
+          "q": "What is CHF 50 an hour per year?",
+          "a": "At 42 hours/week for 52 weeks, CHF 50/hour equals CHF 109,200 per year or CHF 9,100 per month."
+        }
+      ]
+    }
+  ]
+}

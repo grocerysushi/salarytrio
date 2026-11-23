@@ -3,17 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free salary calculator for gross pay in 155 currencies. Convert hourly pay to annual salary or find your hourly rate from monthly or yearly pay.">
+  <meta name="description" content="Free salary calculator for gross pay in 155 currencies. Convert hourly, bi-weekly, monthly, and yearly pay with custom work schedules.">
   <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="Hourly, Monthly &amp; Yearly Salary Calculator | SalaryTrio">
+  <meta property="og:description" content="Free salary calculator for gross pay in 155 currencies. Convert hourly, bi-weekly, monthly, and yearly pay with custom work schedules.">
+  <meta property="og:url" content="https://salarytrio.com/">
+  <meta property="og:image" content="https://salarytrio.com/clock-and-calendar.jpg">
+  <meta property="og:image:width" content="900">
+  <meta property="og:image:height" content="600">
+  <meta property="og:image:alt" content="Clock and calendar illustration for SalaryTrio salary calculator">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hourly, Monthly &amp; Yearly Salary Calculator | SalaryTrio">
+  <meta name="twitter:description" content="Free salary calculator for gross pay in 155 currencies. Convert hourly, bi-weekly, monthly, and yearly pay with custom work schedules.">
+  <meta name="twitter:image" content="https://salarytrio.com/clock-and-calendar.jpg">
   <link rel="icon" type="image/png" href="favicon.png" sizes="96x96">
   <link rel="canonical" href="https://salarytrio.com/">
   <title>Hourly, Monthly &amp; Yearly Salary Calculator | SalaryTrio</title>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "SalaryTrio",
-      "url": "https://salarytrio.com/"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "SalaryTrio",
+          "url": "https://salarytrio.com/"
+        },
+        {
+          "@type": "WebApplication",
+          "name": "Hourly, Monthly & Yearly Salary Calculator",
+          "url": "https://salarytrio.com/",
+          "description": "Free salary calculator for gross pay in 155 currencies. Convert hourly, bi-weekly, monthly, and yearly pay with custom work schedules.",
+          "applicationCategory": "FinanceApplication",
+          "operatingSystem": "Any",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        }
+      ]
     }
   </script>
   <style>
@@ -48,10 +79,13 @@
       display: inline-flex;
       align-items: center;
       gap: .63rem;
+      color: var(--ink);
+      text-decoration: none;
       font-size: 1.44rem;
       font-weight: 750;
       letter-spacing: -.075em;
     }
+    .wordmark:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: .35rem; }
     .mark {
       display: grid;
       place-items: center;
@@ -113,8 +147,8 @@
     .intro { grid-area: intro; }
     h1 {
       margin: -.085em 0 0 -.058em;
-      font-size: clamp(4.4rem, 7.4vw, 7.25rem);
-      line-height: .89;
+      font-size: clamp(4.1rem, 7vw, 6.9rem);
+      line-height: .9;
       font-weight: 750;
       letter-spacing: -.09em;
     }
@@ -152,8 +186,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: .75rem 1rem;
       margin-bottom: clamp(1.15rem, 3vh, 1.65rem);
+    }
+    .cal-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
     }
     h2 {
       margin: 0;
@@ -161,7 +201,7 @@
       font-weight: 650;
       letter-spacing: -.055em;
     }
-    .reset {
+    .reset, .copy-link {
       min-height: 2.45rem;
       padding: .4rem .85rem;
       border: 1px solid #62665a;
@@ -172,8 +212,9 @@
       cursor: pointer;
       transition: background-color 150ms, color 150ms, border-color 150ms;
     }
-    .reset:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-    .reset:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    .reset:hover, .copy-link:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+    .reset:focus-visible, .copy-link:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    .copy-link[data-copied] { border-color: var(--lime); color: var(--lime); }
 
     .rates { display: grid; gap: .55rem; }
     .rate {
@@ -204,7 +245,7 @@
       font: 400 clamp(1.7rem, 3.15vw, 3.12rem) / 1 var(--mono);
       font-variant-numeric: tabular-nums;
     }
-    .amount > span { font-size: .64em; color: var(--panel-muted); }
+    .amount > span { flex-shrink: 0; white-space: nowrap; font-size: .64em; color: var(--panel-muted); }
     .rate[data-source] .amount > span { color: #485225; }
     .rate[data-compact] .amount { font-size: clamp(1rem, 2.1vw, 2.1rem); }
     .rate[data-compact="tight"] .amount { font-size: clamp(1rem, 1.65vw, 1.6rem); }
@@ -228,11 +269,45 @@
     .amount input::selection { background: var(--ink); color: var(--lime); }
     .amount input:focus { min-width: min(3.2ch, 100%); }
 
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .5rem;
+      margin: .7rem 0 0;
+    }
+    .breakdown > div {
+      padding: .65rem .75rem;
+      border-radius: .55rem;
+      background: #2a2c26;
+      min-width: 0;
+    }
+    .breakdown dt {
+      font-size: .75rem;
+      color: var(--panel-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .breakdown dd {
+      margin: .28rem 0 0;
+      font: 500 .95rem / 1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--paper);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .breakdown dd [data-currency-symbol] {
+      color: var(--panel-muted);
+      margin-right: .08em;
+      font-size: .88em;
+    }
+
     .cal-footer {
       display: flex;
       align-items: flex-start;
       gap: .6rem;
-      margin-top: 1.45rem;
+      margin-top: 1.25rem;
       color: var(--panel-muted);
       font-size: .875rem;
       line-height: 1.45;
@@ -298,6 +373,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 1rem;
       border-top: 1px solid var(--rule);
       color: var(--muted);
@@ -305,8 +381,8 @@
       line-height: 1.45;
     }
     .page-footer p { margin: .8rem 0; }
-    .page-footer a, .privacy a { color: inherit; text-underline-offset: .18em; }
-    .page-footer a:focus-visible, .privacy a:focus-visible {
+    .page-footer a, .privacy a, .guide a, .directory a { color: inherit; text-underline-offset: .18em; }
+    .page-footer a:focus-visible, .privacy a:focus-visible, .guide a:focus-visible, .directory a:focus-visible {
       outline: 2px solid var(--ink);
       outline-offset: 3px;
     }
@@ -327,15 +403,101 @@
     .examples > div:first-child { padding-top: .2rem; }
     .examples dt { font-weight: 700; }
     .examples dd { margin: .35rem 0 0; line-height: 1.55; color: var(--muted); }
+
+    .ref-section {
+      border-top: 1px solid var(--rule);
+      padding-block: clamp(2rem, 4.5vw, 3.5rem);
+    }
+    .ref-section h2 { font-size: clamp(1.35rem, 2.4vw, 1.9rem); }
+    .table-wrap { overflow-x: auto; margin-top: 1.15rem; }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: .94rem;
+    }
+    .ref-table th, .ref-table td {
+      padding: .68rem .85rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .ref-table th:first-child, .ref-table td:first-child { text-align: left; }
+    .ref-table th {
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .ref-table td { font-family: var(--mono); }
+    .ref-table tbody tr:hover { background: #ecece3; }
+
+    .directory {
+      border-top: 1px solid var(--rule);
+      padding-block: clamp(1.8rem, 4vw, 3rem);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem clamp(1.6rem, 6vw, 6rem);
+    }
+    .directory h2 { font-size: 1rem; letter-spacing: -.02em; margin-bottom: .75rem; }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .45rem .85rem;
+      font-size: .92rem;
+      color: var(--muted);
+    }
+    .nav-list a[aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: none; }
+
     .privacy {
       border-top: 1px solid var(--rule);
       padding-block: clamp(1.8rem, 4vw, 3rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1.8rem clamp(1.6rem, 6vw, 6rem);
+      align-items: start;
     }
     .privacy p { max-width: 43rem; }
+    .embed-details { margin-top: .8rem; }
+    .embed-details summary {
+      width: fit-content;
+      color: var(--ink);
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .embed-details summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .embed-code-wrap { margin-top: .7rem; display: grid; gap: .5rem; }
+    .embed-code {
+      width: 100%;
+      padding: .65rem .75rem;
+      border: 1px solid var(--rule);
+      border-radius: .45rem;
+      background: #ecece3;
+      color: var(--ink);
+      font: .78rem / 1.45 var(--mono);
+      resize: none;
+    }
+    .embed-copy {
+      justify-self: start;
+      min-height: 2.2rem;
+      padding: .35rem .8rem;
+      border: 1px solid var(--ink);
+      border-radius: .38rem;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: .84rem;
+      cursor: pointer;
+    }
+    .embed-copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
     @media (max-width: 56rem) {
       .stage { column-gap: 1.6rem; }
-      h1 { font-size: clamp(3.65rem, 8.9vw, 5.45rem); }
+      h1 { font-size: clamp(3.5rem, 8.5vw, 5.2rem); }
     }
     @media (max-width: 50rem) {
       .masthead { min-height: 4.25rem; }
@@ -345,15 +507,16 @@
         gap: 1.55rem;
         padding-block: 2.35rem;
       }
-      h1 { font-size: clamp(3.05rem, 12.3vw, 5.3rem); }
+      h1 { font-size: clamp(2.95rem, 11.8vw, 5.1rem); }
       h1 span { display: inline; }
       .intro p { margin-top: 1rem; }
       .art { height: clamp(11rem, 48vw, 18rem); }
       .rate { min-height: 4.4rem; }
       .amount { font-size: clamp(1.55rem, 6.4vw, 2.65rem); }
+      .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .calculator { border-radius: 1rem; }
       .cal-footer { margin-top: 1.1rem; }
-      .guide { grid-template-columns: minmax(0, 1fr); }
+      .guide, .directory, .privacy { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 23rem) {
       .calculator { padding: .95rem; }
@@ -362,13 +525,13 @@
       .amount input { letter-spacing: -.04em; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .rate, .reset { transition: none; }
+      .rate, .reset, .copy-link { transition: none; }
     }
   </style>
 </head>
 <body>
   <header class="masthead shell">
-    <div class="wordmark"><span class="mark" aria-hidden="true"></span>SalaryTrio</div>
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
     <label class="currency">
       <span class="sr-only">Currency</span>
       <select id="currency" name="currency" autocomplete="off">
@@ -439,7 +602,7 @@
         <option value="KES" data-precision="2">KES · Kenyan Shilling</option>
         <option value="KGS" data-precision="2">KGS · Som</option>
         <option value="KHR" data-precision="2">KHR · Riel</option>
-        <option value="KMF" data-precision="0">KMF · Comorian Franc </option>
+        <option value="KMF" data-precision="0">KMF · Comorian Franc</option>
         <option value="KPW" data-precision="2">KPW · North Korean Won</option>
         <option value="KRW" data-precision="0">KRW · Won</option>
         <option value="KWD" data-precision="3">KWD · Kuwaiti Dinar</option>
@@ -535,49 +698,71 @@
     <div class="stage">
       <div class="intro">
         <h1><span>Salary</span> <span>calculator.</span></h1>
-        <p>Convert hourly pay to an annual salary, or find your hourly rate from monthly or yearly pay. All amounts are before tax.</p>
+        <p>Convert hourly pay to an annual salary, or find your hourly rate from monthly or yearly pay across 155 currencies. All amounts are before tax.</p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
         <div class="cal-header">
           <h2 id="calculator-title">Convert your pay</h2>
-          <button class="reset" id="reset" type="button">Reset</button>
+          <div class="cal-actions">
+            <button class="copy-link" id="copy-link" type="button">Copy link</button>
+            <button class="reset" id="reset" type="button">Reset</button>
+          </div>
         </div>
 
         <div class="rates">
           <label class="rate" data-source>
             <span class="period">Hourly</span>
-            <span class="amount" style="--digits: 5">
+            <span class="amount">
               <span aria-hidden="true" data-currency-symbol>$</span>
-              <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="36.00" placeholder="—" spellcheck="false">
+              <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 5" value="36.00" placeholder="—" spellcheck="false">
             </span>
           </label>
           <label class="rate">
             <span class="period">Monthly</span>
-            <span class="amount" style="--digits: 8">
+            <span class="amount">
               <span aria-hidden="true" data-currency-symbol>$</span>
-              <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="6,240.00" placeholder="—" spellcheck="false">
+              <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 8" value="6,240.00" placeholder="—" spellcheck="false">
             </span>
           </label>
           <label class="rate">
             <span class="period">Yearly</span>
-            <span class="amount" style="--digits: 9">
+            <span class="amount">
               <span aria-hidden="true" data-currency-symbol>$</span>
-              <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="26" value="74,880.00" placeholder="—" spellcheck="false">
+              <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 9" value="74,880.00" placeholder="—" spellcheck="false">
             </span>
           </label>
         </div>
 
+        <dl class="breakdown" aria-label="Additional pay periods">
+          <div>
+            <dt>Bi-weekly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="biweekly">2,880.00</span></dd>
+          </div>
+          <div>
+            <dt>Semi-monthly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="semimonthly">3,120.00</span></dd>
+          </div>
+          <div>
+            <dt>Weekly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="weekly">1,440.00</span></dd>
+          </div>
+          <div>
+            <dt>Daily (5d)</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="daily">288.00</span></dd>
+          </div>
+        </dl>
+
         <p id="feedback" role="alert"></p>
         <div class="cal-footer" id="assumptions">
           <span class="info" aria-hidden="true">i</span>
-          <p>Based on <strong><span id="hours-summary">40</span> hours per week</strong> and <strong><span id="weeks-summary">52</span> paid weeks per year.</strong></p>
+          <p>Based on <strong><span id="hours-summary">40</span> hours per week</strong> and <strong><span id="weeks-summary">52</span> paid weeks per year.</strong> Daily assumes 5 workdays/week.</p>
         </div>
         <details class="schedule" id="work-schedule">
           <summary>Adjust work schedule</summary>
           <div class="schedule-fields">
             <label for="work-hours">Hours per week
-              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="0.01" required aria-describedby="schedule-feedback">
+              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
             </label>
             <label for="work-weeks">Paid weeks per year
               <input id="work-weeks" type="number" inputmode="numeric" value="52" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
@@ -598,85 +783,191 @@
       <div class="conversion-guide">
         <h2 id="guide-title">How to convert your salary</h2>
         <h3>Hourly pay to annual salary</h3>
-        <p>Multiply your hourly rate by your hours per week and paid weeks per year. Divide the annual result by 12 for average monthly pay.</p>
+        <p>Multiply your hourly rate by your hours per week and paid weeks per year. Divide the annual total by 12 for monthly pay or 26 for bi-weekly paychecks.</p>
         <h3>Annual salary to hourly rate</h3>
-        <p>Divide your annual salary by the total paid hours in your work year. The default schedule uses 40 hours a week for 52 weeks, or 2,080 hours a year. <a href="https://www.bls.gov/oes/methods_24.pdf">BLS wage methodology</a></p>
+        <p>Divide your annual salary by total paid hours in the year. A standard full-time US schedule is 40 hours a week for 52 weeks, or 2,080 hours a year. <a href="https://www.bls.gov/oes/methods_24.pdf">BLS wage methodology</a></p>
         <h3>Monthly salary to hourly rate</h3>
-        <p>Multiply your monthly salary by 12 to get yearly pay, then divide by your annual paid hours.</p>
-        <p>For a custom schedule, count weeks of paid vacation and leave out full weeks you take unpaid.</p>
+        <p>Multiply your monthly salary by 12 to get yearly gross pay, then divide by annual paid hours. Count paid vacation weeks and leave out unpaid weeks.</p>
       </div>
       <div>
         <h3 class="examples-title">Examples in US dollars</h3>
         <dl class="examples">
           <div>
             <dt>What is $25 an hour per year?</dt>
-            <dd>$52,000 per year, or about $4,333.33 per month before tax.</dd>
+            <dd>$52,000 per year, $4,333.33 per month, or $2,000 bi-weekly before tax.</dd>
           </div>
           <div>
             <dt>What is $60,000 a year per hour?</dt>
-            <dd>About $28.85 per hour, or $5,000 per month before tax.</dd>
+            <dd>About $28.85 per hour, $5,000 per month, or $2,307.69 bi-weekly before tax.</dd>
           </div>
           <div>
             <dt>What is $4,000 a month per hour?</dt>
-            <dd>$4,000 × 12 = $48,000 a year. Divide by 2,080 hours on the default schedule to get about $23.08 an hour.</dd>
+            <dd>$4,000 × 12 = $48,000 a year. Divide by 2,080 hours to get about $23.08 an hour.</dd>
           </div>
           <div>
             <dt>What is $25 an hour on a part-time schedule?</dt>
-            <dd>At 30 hours a week for 50 paid weeks, gross pay is $37,500 a year, or $3,125 per month on average.</dd>
+            <dd>At 30 hours a week for 50 paid weeks, gross pay is $37,500 a year, or $3,125 per month.</dd>
           </div>
         </dl>
       </div>
     </section>
 
+    <section class="ref-section" aria-labelledby="ref-table-title">
+      <h2 id="ref-table-title">Common US pay conversions (40 hrs/week, 52 weeks)</h2>
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th scope="col">Hourly</th>
+              <th scope="col">Daily (5d)</th>
+              <th scope="col">Weekly</th>
+              <th scope="col">Bi-weekly</th>
+              <th scope="col">Monthly</th>
+              <th scope="col">Yearly</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>$15.00</td><td>$120.00</td><td>$600.00</td><td>$1,200.00</td><td>$2,600.00</td><td>$31,200.00</td></tr>
+            <tr><td>$20.00</td><td>$160.00</td><td>$800.00</td><td>$1,600.00</td><td>$3,466.67</td><td>$41,600.00</td></tr>
+            <tr><td>$25.00</td><td>$200.00</td><td>$1,000.00</td><td>$2,000.00</td><td>$4,333.33</td><td>$52,000.00</td></tr>
+            <tr><td>$30.00</td><td>$240.00</td><td>$1,200.00</td><td>$2,400.00</td><td>$5,200.00</td><td>$62,400.00</td></tr>
+            <tr><td>$36.00</td><td>$288.00</td><td>$1,440.00</td><td>$2,880.00</td><td>$6,240.00</td><td>$74,880.00</td></tr>
+            <tr><td>$50.00</td><td>$400.00</td><td>$2,000.00</td><td>$4,000.00</td><td>$8,666.67</td><td>$104,000.00</td></tr>
+            <tr><td>$75.00</td><td>$600.00</td><td>$3,000.00</td><td>$6,000.00</td><td>$13,000.00</td><td>$156,000.00</td></tr>
+            <tr><td>$100.00</td><td>$800.00</td><td>$4,000.00</td><td>$8,000.00</td><td>$17,333.33</td><td>$208,000.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <nav class="directory" aria-label="Salary calculators">
+      <div>
+        <h2>Conversion calculators</h2>
+        <ul class="nav-list">
+          <li><a href="/" aria-current="page">Salary calculator</a></li>
+          <li><a href="/hourly-to-salary">Hourly to salary</a></li>
+          <li><a href="/salary-to-hourly">Salary to hourly</a></li>
+          <li><a href="/monthly-to-hourly">Monthly to hourly</a></li>
+          <li><a href="/part-time-salary-calculator">Part-time salary</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Country &amp; currency calculators</h2>
+        <ul class="nav-list">
+          <li><a href="/uk-salary-calculator">UK (GBP)</a></li>
+          <li><a href="/canada-salary-calculator">Canada (CAD)</a></li>
+          <li><a href="/australia-salary-calculator">Australia (AUD)</a></li>
+          <li><a href="/eu-salary-calculator">Europe (EUR)</a></li>
+          <li><a href="/india-salary-calculator">India (INR)</a></li>
+          <li><a href="/philippines-salary-calculator">Philippines (PHP)</a></li>
+          <li><a href="/new-zealand-salary-calculator">New Zealand (NZD)</a></li>
+          <li><a href="/singapore-salary-calculator">Singapore (SGD)</a></li>
+          <li><a href="/japan-salary-calculator">Japan (JPY)</a></li>
+          <li><a href="/switzerland-salary-calculator">Switzerland (CHF)</a></li>
+        </ul>
+      </div>
+    </nav>
+
     <section class="privacy" id="privacy" aria-labelledby="privacy-title">
-      <h2 id="privacy-title">Privacy</h2>
-      <p>Your pay amounts and results stay in your browser. <a href="privacy.html">Read the privacy notice.</a></p>
+      <div>
+        <h2 id="privacy-title">Privacy</h2>
+        <p>Your pay amounts and results stay in your browser—calculations run locally via Rust WebAssembly with no tracking scripts. <a href="/privacy">Read the privacy notice.</a></p>
+      </div>
+      <div>
+        <h2 id="embed-title">Embed this calculator</h2>
+        <p>Add SalaryTrio to a career guide, blog post, or resource page with a lightweight, zero-tracker iframe.</p>
+        <details class="embed-details">
+          <summary>Get embed code</summary>
+          <div class="embed-code-wrap">
+            <textarea class="embed-code" id="embed-code" rows="3" readonly aria-label="Embed HTML snippet">&lt;iframe src=&quot;https://salarytrio.com/embed?currency=USD&amp;hourly=36.00&quot; title=&quot;SalaryTrio Salary Calculator&quot; width=&quot;100%&quot; height=&quot;430&quot; style=&quot;border:0;max-width:560px;border-radius:16px&quot; loading=&quot;lazy&quot;&gt;&lt;/iframe&gt;</textarea>
+            <button class="embed-copy" id="embed-copy" type="button">Copy embed code</button>
+          </div>
+        </details>
+      </div>
     </section>
   </main>
 
   <footer class="page-footer shell">
     <p>Amounts are rounded to the selected currency’s smallest unit.</p>
-    <a href="privacy.html">Privacy</a>
+    <a href="/privacy">Privacy</a>
   </footer>
 
   <script>
+    const PAGE_CONFIG = {"source":0,"amount":"36.00","hours":40,"weeks":52,"decimalComma":false};
     const periods = ['hourly', 'monthly', 'yearly'];
     const fields = periods.map((period) => document.getElementById(period));
+    const secondary = [
+      [3, document.getElementById('biweekly')],
+      [4, document.getElementById('weekly')],
+      [5, document.getElementById('daily')],
+      [6, document.getElementById('semimonthly')],
+    ];
     const feedback = document.getElementById('feedback');
     const announcement = document.getElementById('results-announcement');
     const reset = document.getElementById('reset');
+    const copyLinkBtn = document.getElementById('copy-link');
+    const embedCode = document.getElementById('embed-code');
+    const embedCopyBtn = document.getElementById('embed-copy');
     const currencySelect = document.getElementById('currency');
     const hoursInput = document.getElementById('work-hours');
     const weeksInput = document.getElementById('work-weeks');
 
-    function resizeAmount(field) {
+    function resizeAmount(field, symbolLength = 1) {
       const length = Math.max(2, field.value.length);
+      const effective = length + Math.max(0, symbolLength - 1);
       const row = field.closest('.rate');
       field.style.setProperty('--digits', length);
-      if (length > 9) {
-        row.setAttribute('data-compact', length > 15 ? 'tight' : '');
+      if (effective > 9) {
+        row.setAttribute('data-compact', effective > 15 ? 'tight' : '');
       } else {
         row.removeAttribute('data-compact');
       }
     }
 
+    function normalizeSpaces(text) {
+      return text.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+    }
+
+    function normalizeLocaleDecimal(text, precision, preferComma) {
+      const lastDot = text.lastIndexOf('.');
+      const lastComma = text.lastIndexOf(',');
+      // Unambiguous European format such as "1.234,56"
+      if (lastDot !== -1 && lastComma > lastDot) {
+        return text.replaceAll('.', '').replace(',', '.');
+      }
+      // On comma-decimal pages (e.g. EU), treat a single comma with 1..precision trailing digits
+      // (unless 3 digits when precision !== 3) as a decimal separator.
+      if (preferComma && precision > 0 && lastDot === -1 && lastComma !== -1 && text.indexOf(',') === lastComma) {
+        const after = text.slice(lastComma + 1);
+        if (after.length > 0 && after.length <= precision && /^\d+$/.test(after) && !(after.length === 3 && precision !== 3)) {
+          return text.slice(0, lastComma) + '.' + after;
+        }
+      }
+      return text;
+    }
+
     function startCalculator(engine) {
       const encoder = new TextEncoder();
       const decoder = new TextDecoder();
-      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), 64);
-      const exampleHourly = fields[0].getAttribute('value');
+      const capacity = typeof engine.input_capacity === 'function' ? engine.input_capacity() : 64;
+      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), capacity);
+      const defaultSource = PAGE_CONFIG.source;
+      const defaultAmount = PAGE_CONFIG.amount;
       const symbols = document.querySelectorAll('[data-currency-symbol]');
-      const defaultCurrency = readCurrency(currencySelect.querySelector('[selected]'));
-      const hoursDefault = hoursInput.getAttribute('value');
-      const weeksDefault = weeksInput.getAttribute('value');
+      const defaultOption = currencySelect.querySelector('[selected]') || currencySelect.options[0];
+      const defaultCurrency = readCurrency(defaultOption);
+      const hoursDefault = String(PAGE_CONFIG.hours);
+      const weeksDefault = String(PAGE_CONFIG.weeks);
       const hoursSummary = document.getElementById('hours-summary');
       const weeksSummary = document.getElementById('weeks-summary');
       const scheduleFeedback = document.getElementById('schedule-feedback');
       let currency = readCurrency(currencySelect.selectedOptions[0]);
-      let hoursHundredths = Number(hoursDefault) * 100;
+      let hoursHundredths = Math.round(Number(hoursDefault) * 100);
       let paidWeeks = Number(weeksDefault);
-      let source = 0;
+      let scheduleValid = true;
+      let source = defaultSource;
       let announcementTimer;
+      let copyTimer;
 
       function readCurrency(option) {
         const code = option.getAttribute('value');
@@ -685,21 +976,45 @@
         return { code, symbol, precision: Number(option.getAttribute('data-precision')) };
       }
 
-      function stripCurrency(text, denomination) {
-        const upper = text.toUpperCase();
-        for (const token of [denomination.code, denomination.symbol]) {
-          const match = token.toUpperCase();
-          if (upper.startsWith(match)) return text.slice(token.length).trimStart();
-          if (upper.endsWith(match)) return text.slice(0, -token.length).trimEnd();
+      function stripCurrency(raw, denomination) {
+        let text = normalizeSpaces(raw);
+        const tokens = [denomination.code, normalizeSpaces(denomination.symbol)].filter(Boolean);
+        let changed = true;
+        let passes = 0;
+        while (changed && passes < 2) {
+          changed = false;
+          passes += 1;
+          const upper = text.toUpperCase();
+          for (const token of tokens) {
+            const match = token.toUpperCase();
+            if (upper.startsWith(match)) {
+              text = text.slice(token.length).trimStart();
+              changed = true;
+              break;
+            }
+            if (upper.endsWith(match)) {
+              text = text.slice(0, -token.length).trimEnd();
+              changed = true;
+              break;
+            }
+          }
         }
         return text;
       }
 
       function calculate(period, previous = currency) {
+        if (!scheduleValid) return -2;
         const text = fields[period].value.trim();
         const stripped = stripCurrency(text, previous);
-        const amount = stripped === text && previous !== currency ? stripCurrency(text, currency) : stripped;
-        const value = encoder.encode(amount);
+        const uncurrencied = stripped === normalizeSpaces(text) && previous !== currency
+          ? stripCurrency(text, currency)
+          : stripped;
+        const normalized = normalizeLocaleDecimal(
+          uncurrencied,
+          previous.precision !== currency.precision ? previous.precision : currency.precision,
+          Boolean(PAGE_CONFIG.decimalComma),
+        );
+        const value = encoder.encode(normalized);
         if (value.length > input.length) return -1;
         input.set(value);
         if (previous.precision !== currency.precision) {
@@ -714,7 +1029,38 @@
         return decoder.decode(result);
       }
 
-      function update(period, announce = true, previousCurrency) {
+      function buildShareUrl() {
+        const url = new URL(location.href);
+        url.search = '';
+        const raw = fields[source].value.replaceAll(',', '').trim();
+        url.searchParams.set('currency', currency.code);
+        if (raw) url.searchParams.set(periods[source], raw);
+        url.searchParams.set('hours', String(hoursHundredths / 100));
+        url.searchParams.set('weeks', String(paidWeeks));
+        return url;
+      }
+
+      function syncUrl() {
+        if (!scheduleValid || !location.protocol.startsWith('http')) return;
+        const url = buildShareUrl();
+        try {
+          history.replaceState(null, '', url.pathname + url.search);
+        } catch {}
+      }
+
+      function updateEmbedSnippet() {
+        if (!embedCode) return;
+        const params = new URLSearchParams();
+        params.set('currency', currency.code);
+        const raw = fields[source].value.replaceAll(',', '').trim();
+        if (raw) params.set(periods[source], raw);
+        if (hoursHundredths !== 4000) params.set('hours', String(hoursHundredths / 100));
+        if (paidWeeks !== 52) params.set('weeks', String(paidWeeks));
+        const src = `https://salarytrio.com/embed?${params.toString()}`;
+        embedCode.value = `<iframe src="${src}" title="SalaryTrio Salary Calculator" width="100%" height="430" style="border:0;max-width:560px;border-radius:16px" loading="lazy"></iframe>`;
+      }
+
+      function update(period, announce = true, previousCurrency, shouldSyncUrl = true) {
         source = period;
         const status = calculate(period, previousCurrency);
         const results = [];
@@ -726,24 +1072,32 @@
             field.value = status === 1 ? readResult(index) : '';
           }
           if (!active && status === 1) results.push(`${periods[index]}: ${field.value} ${currency.code}`);
-          if (active && status < 0) {
+          if (active && status === -1) {
             field.setAttribute('aria-invalid', 'true');
             field.setAttribute('aria-describedby', 'feedback');
           } else {
             field.removeAttribute('aria-invalid');
             field.removeAttribute('aria-describedby');
           }
-          resizeAmount(field);
+          resizeAmount(field, currency.symbol.length);
+        }
+
+        for (const [periodIndex, node] of secondary) {
+          node.textContent = status === 1 ? readResult(periodIndex) : '—';
         }
 
         const precision = currency.precision;
         const amountHint = precision === 0 ? 'a whole amount' : `an amount with up to ${precision} decimal places`;
-        feedback.textContent = status < 0 ? `Enter ${amountHint} in ${currency.code}.` : '';
+        feedback.textContent = status === -1 ? `Enter ${amountHint} in ${currency.code}.` : '';
         clearTimeout(announcementTimer);
         if (announce) {
           announcementTimer = setTimeout(() => {
             announcement.textContent = results.join(', ') || (previousCurrency ? `Currency set to ${currency.code}.` : '');
           }, 350);
+        }
+        if (status === 1) {
+          updateEmbedSnippet();
+          if (shouldSyncUrl) syncUrl();
         }
       }
 
@@ -754,13 +1108,22 @@
           if (period !== source) return;
           const status = calculate(period);
           if (status >= 0) field.value = status === 1 ? readResult(period) : '';
-          resizeAmount(field);
+          resizeAmount(field, currency.symbol.length);
+          if (status === 1) syncUrl();
         });
       }
 
       function resetAmounts(announce) {
-        fields[0].value = exampleHourly;
-        update(0, announce, defaultCurrency);
+        currencySelect.value = defaultCurrency.code;
+        currency = defaultCurrency;
+        showCurrency();
+        fields[defaultSource].value = defaultAmount;
+        update(defaultSource, announce, defaultCurrency, false);
+        if (location.protocol.startsWith('http') && location.search) {
+          try {
+            history.replaceState(null, '', location.pathname);
+          } catch {}
+        }
       }
 
       function showCurrency() {
@@ -768,21 +1131,58 @@
       }
 
       function readSchedule() {
-        const hoursValid = hoursInput.validity.valid;
-        const weeksValid = weeksInput.validity.valid;
+        const hoursRaw = hoursInput.value.trim();
+        const hoursNum = hoursInput.valueAsNumber;
+        const hoursDecimalsOk = /^\d+(\.\d{1,2})?$/.test(hoursRaw);
+        const hoursValid = hoursDecimalsOk && Number.isFinite(hoursNum) && hoursNum >= 0.01 && hoursNum <= 168;
+        const weeksRaw = weeksInput.value.trim();
+        const weeksNum = weeksInput.valueAsNumber;
+        const weeksValid = /^\d+$/.test(weeksRaw) && Number.isInteger(weeksNum) && weeksNum >= 1 && weeksNum <= 52;
         for (const [field, valid] of [[hoursInput, hoursValid], [weeksInput, weeksValid]]) {
           if (valid) field.removeAttribute('aria-invalid');
           else field.setAttribute('aria-invalid', 'true');
         }
-        if (!hoursValid || !weeksValid) {
-          scheduleFeedback.textContent = 'Enter 0.01 to 168 hours per week and 1 to 52 whole paid weeks per year.';
+        scheduleValid = hoursValid && weeksValid;
+        if (!scheduleValid) {
+          scheduleFeedback.textContent = 'Enter 0.01 to 168 hours per week (up to 2 decimals) and 1 to 52 whole paid weeks per year.';
           return false;
         }
         scheduleFeedback.textContent = '';
-        hoursHundredths = Math.round(hoursInput.valueAsNumber * 100);
-        paidWeeks = weeksInput.valueAsNumber;
+        hoursHundredths = Math.round(hoursNum * 100);
+        paidWeeks = weeksNum;
         hoursSummary.textContent = String(hoursHundredths / 100);
         weeksSummary.textContent = String(paidWeeks);
+        return true;
+      }
+
+      function applyUrlParams() {
+        const params = new URLSearchParams(location.search);
+        if (![...params.keys()].length) return false;
+        const reqCurrency = params.get('currency')?.toUpperCase();
+        if (reqCurrency) {
+          const opt = [...currencySelect.options].find((o) => o.value === reqCurrency);
+          if (opt) {
+            currencySelect.value = opt.value;
+            currency = readCurrency(opt);
+          }
+        }
+        const reqHours = params.get('hours');
+        if (reqHours !== null) hoursInput.value = reqHours;
+        const reqWeeks = params.get('weeks');
+        if (reqWeeks !== null) weeksInput.value = reqWeeks;
+        readSchedule();
+        showCurrency();
+
+        for (const [idx, name] of periods.entries()) {
+          const val = params.get(name);
+          if (val !== null && val.trim() !== '') {
+            fields[idx].value = val.trim();
+            update(idx, false, undefined, false);
+            return true;
+          }
+        }
+        fields[defaultSource].value = defaultAmount;
+        update(defaultSource, false, defaultCurrency, false);
         return true;
       }
 
@@ -792,9 +1192,10 @@
         showCurrency();
         update(source, true, previous);
       });
-      for (const input of [hoursInput, weeksInput]) {
-        input.addEventListener('input', () => {
-          if (readSchedule()) update(source);
+      for (const inputEl of [hoursInput, weeksInput]) {
+        inputEl.addEventListener('input', () => {
+          readSchedule();
+          update(source);
         });
       }
       reset.addEventListener('click', () => {
@@ -803,25 +1204,63 @@
         readSchedule();
         resetAmounts(true);
       });
+      copyLinkBtn.addEventListener('click', async () => {
+        const url = buildShareUrl().toString();
+        syncUrl();
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch {
+          const tmp = document.createElement('input');
+          tmp.value = url;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          tmp.remove();
+        }
+        copyLinkBtn.textContent = 'Copied';
+        copyLinkBtn.setAttribute('data-copied', '');
+        announcement.textContent = 'Shareable calculator link copied.';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyLinkBtn.textContent = 'Copy link';
+          copyLinkBtn.removeAttribute('data-copied');
+        }, 1800);
+      });
+      if (embedCopyBtn && embedCode) {
+        embedCopyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(embedCode.value);
+          } catch {
+            embedCode.select();
+            document.execCommand('copy');
+          }
+          embedCopyBtn.textContent = 'Copied';
+          setTimeout(() => { embedCopyBtn.textContent = 'Copy embed code'; }, 1800);
+        });
+      }
+
       showCurrency();
       readSchedule();
-      resetAmounts(false);
+      if (!applyUrlParams()) {
+        fields[defaultSource].value = defaultAmount;
+        update(defaultSource, false, defaultCurrency, false);
+      }
     }
 
     document.getElementById('calculator').addEventListener('submit', (event) => event.preventDefault());
-    try {
-      const moduleBytes = Uint8Array.from(atob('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ASIOIAogCRCTgICAACAIQTRsIhVBtIGBgABqIgQgA2ohACALIAYpA4ABfachBSADIQcgBCEBA0AgB0UNAiABIAUgBUH//wNxQQpuIgJBCmxrQTByOgAAIAdBf2ohByABQQFqIQEgAiEFDAALC0EBIQcMCAtBACEFQQAhAQJAIANFDQAgAEEuOgAAIBQhAQsDQAJAAkAgBUEDRg0AIAEhBwwBCyABQTNLDQYgBCABakEsOgAAIAFBAWohB0EAIQULIAdBM0sNBiAGQfAAaiANIA5CCkIAEJKAgIAAIAZB4ABqIAYpA3AiCyAGKQN4IgxCCkIAEJOAgIAAIAQgB2ogDSAGKQNgfadBMHI6AAAgDUIKVCECIA5QIQAgBUEBaiEFIAdBAWohASALIQ0gDCEOIAJBACAAG0UNAAsgAUEBdiEFIBUgB2pBtIGBgABqIQcCQANAIAVFDQEgBC0AACECIAQgBy0AADoAACAHIAI6AAAgBUF/aiEFIARBAWohBCAHQX9qIQcMAAsLIAhBAnQgATYCqIGBgAAMAAsLIAhBAxCJgICAAAALEIOAgIAAAAsgBEEDEImAgIAAAAtBNEE0EImAgIAAAAtBNEE0EImAgIAAAAtBfyEHCyAGQeAFaiSAgICAACAHC8MBAQR/QQAhAgJAAkACQCABKAIAIgMOAgIBAAsgASADQX9qNgIAIAEtAAwNASABKAIIIQMgASgCBCECQQAhBAJAA0AgAyAERg0BAkAgAiAEai0AAEEuRg0AIARBAWohBAwBCwsgASADIARBAWoiBWs2AgggASACIAVqNgIEDAILIAFBAToADCADIQQMAQtBACECIAFBADYCACABLQAMDQAgAUEBOgAMIAEoAgghBCABKAIEIQILIAAgBDYCBCAAIAI2AgALdwECfyOAgICAAEEQayICJICAgIAAIAEoAgAhAyABQQA2AgACQAJAIANBAUcNACABKAIIIQMgASgCBCEBDAELIAJBCGogAUEMahCHgICAACACKAIMIQMgAigCCCEBCyAAIAE2AgAgACADNgIEIAJBEGokgICAgAALhAEBBH8CQAJAIAEtAAhFDQBBACECDAELIAEoAgQhAyABKAIAIQJBACEEAkADQCADIARGDQECQCACIARqLQAAQSxGDQAgBEEBaiEEDAELCyABIAMgBEEBaiIFazYCBCABIAIgBWo2AgAMAQsgAUEBOgAIIAMhBAsgACAENgIEIAAgAjYCAAtqAgF+An9CACECAkAgASgCBCABKAIAIgNGDQAgASADQQFqNgIAIAAgASgCQCIENgIQIAAgASADQQR0aiIDKQMYNwMoIAAgAykDEDcDICABIARBAWo2AkBCASECCyAAQgA3AwggACACNwMACwkAEI+AgIAAAAsUACAAIAEgAiACIAMgBBCEgICAAAsIAEHogIGAAAsUACAAIAEgAiADIAQgBRCEgICAAAsiAQF/QQAhAQJAIABBAksNACAAQQJ0KAKogYGAACEBCyABCxYAQQAgAEE0bEG0gYGAAGogAEECSxsLAwAAC04BAX4CQAJAIANBwABxDQAgA0UNASACIAOtIgSGIAFBACADa62IhCECIAEgBIYhAQwBCyABIAOthiECQgAhAQsgACABNwMAIAAgAjcDCAu6CAQBfwF+A38EfiOAgICAAEGwAWsiBSSAgICAAEIAIQYCQAJAAkACQAJAAkACQAJAIAR5IAN5QsAAfCAEQgBSG6ciByACeSABeULAAHwgAkIAUhunIghNDQAgCEE/Sw0BIAdB3wBLDQIgByAIa0EgSQ0DIAVBoAFqIAMgBEHgACAHayIJEJSAgIAAIAU1AqABQgF8IQpCACELQgAhBgwECyABIANUIgggAiAEVCACIARRG0UNBUIAIQwMBgsgASABIAOAIgwgA359IQFCACEGQgAhAgwFCyACIAIgA0L/////D4MiBIAiBiADfn1CIIYgAUIgiCIMhCAEgCICQiCGIAwgAiADfn1CIIYgAUL/////D4OEIgEgBIAiA4QhDCABIAMgBH59IQEgAkIgiCAGhCEGQgAhAgwECyAFQTBqIAEgAkHAACAIayIIEJSAgIAAIAVBIGogAyAEIAgQlICAgABCACEGIAUgA0IAIAUpAzAgBSkDIIAiDEIAEJOAgIAAIAVBEGogBEIAIAxCABCTgICAACAFKQMAIQoCQCAFKQMYIAUpAwgiDSAFKQMQfCILIA1UrXxCAFINACABIApUIgggAiALVCACIAtRG0UNAgsgBCACfCADIAF8IgEgA1StfCALfSABIApUrX0hAiAMQn98IQwgASAKfSEBDAMLAkACQANAIAVBkAFqIAEgAkHAACAIayIIEJSAgIAAIAUpA5ABIQwCQCAIIAlPDQAgBUHQAGogAyAEIAgQlICAgAAgBUHAAGogAyAEIAwgBSkDUIAiDUIAEJOAgIAAAkAgASAFKQNAIgpUIgggAiAFKQNIIgxUIAIgDFEbDQAgAiAMfSAIrX0hAiABIAp9IQEgBiALIA18IgwgC1StfCEGDAcLIAIgBHwgASADfCIEIAFUrXwgDH0gBCAKVK19IQIgBCAKfSEBIAYgDSALfEJ/fCIMIAtUrXwhBgwGCyAFQYABaiAMIAqAIgxCACAIIAlrIggQkICAgAAgBUHwAGogAyAEIAxCABCTgICAACAFQeAAaiAFKQNwIAUpA3ggCBCQgICAACAFKQOIASAGfCAFKQOAASIGIAt8IgsgBlStfCEGAkAgByACIAUpA2h9IAEgBSkDYCIMVK19IgJ5IAEgDH0iAXlCwAB8IAJCAFIbpyIITQ0AIAhBP0sNAgwBCwsgASADVCIIIAIgBFQgAiAEURtFDQEgCyEMDAQLIAEgASADgCICIAN+fSEBIAYgCyACfCIMIAtUrXwhBkIAIQIMAwsgAiAEfSAIrX0hAiABIAN9IQEgBiALQgF8IgxQrXwhBgwCCyACIAt9IAitfSECIAEgCn0hAUIAIQYMAQsgAiAEfSAIrX0hAiABIAN9IQFCASEMCyAAIAE3AxAgACAMNwMAIAAgAjcDGCAAIAY3AwggBUGwAWokgICAgAALSAEBfyOAgICAAEEgayIFJICAgIAAIAUgASACIAMgBBCRgICAACAFKQMAIQQgACAFKQMINwMIIAAgBDcDACAFQSBqJICAgIAAC24BBn4gACADQv////8PgyIFIAFC/////w+DIgZ+IgcgA0IgiCIIIAZ+IgYgBSABQiCIIgl+fCIFQiCGfCIKNwMAIAAgCCAJfiAFIAZUrUIghiAFQiCIhHwgCiAHVK18IAQgAX4gAyACfnx8NwMIC04BAX4CQAJAIANBwABxDQAgA0UNASACQQAgA2uthiABIAOtIgSIhCEBIAIgBIghAgwBCyACIAOtiCEBQgAhAgsgACABNwMAIAAgAjcDCAsLcAEAQYCAAQtoAQAAAAAAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAAAAABkAAAAAAAAAAAAAAAAAAAA6AMAAAAAAAAAAAAAAAAAABAnAAAAAAAAAAAAAAAAAAABAAAAoEEAAAAAAAABAAAANAAAAAAAAAA='), (byte) => byte.charCodeAt(0));
-      const compiled = new WebAssembly.Module(moduleBytes);
-      startCalculator(new WebAssembly.Instance(compiled).exports);
-    } catch (error) {
-      for (const field of fields) field.readOnly = true;
-      reset.disabled = true;
-      currencySelect.disabled = true;
-      hoursInput.disabled = true;
-      weeksInput.disabled = true;
-      feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
-      console.error(error);
-    }
+    const moduleBytes = Uint8Array.from(atob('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'), (byte) => byte.charCodeAt(0));
+    WebAssembly.instantiate(moduleBytes)
+      .then(({ instance }) => startCalculator(instance.exports))
+      .catch((error) => {
+        for (const field of fields) field.readOnly = true;
+        reset.disabled = true;
+        copyLinkBtn.disabled = true;
+        currencySelect.disabled = true;
+        hoursInput.disabled = true;
+        weeksInput.disabled = true;
+        feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
+        console.error(error);
+      });
   </script>
 </body>
 </html>
