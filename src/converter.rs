@@ -6,13 +6,16 @@ use core::slice;
 
 const INPUT_CAPACITY: usize = 64;
 const RESULT_CAPACITY: usize = 52;
-// 0: hourly, 1: monthly, 2: yearly, 3: bi-weekly, 4: weekly, 5: daily, 6: semi-monthly
 const PERIODS: usize = 7;
+const RESULT_SLOTS: usize = 20;
 const SCALES: [u128; 5] = [1, 10, 100, 1_000, 10_000];
 
 static mut INPUT: [u8; INPUT_CAPACITY] = [0; INPUT_CAPACITY];
-static mut RESULTS: [[u8; RESULT_CAPACITY]; PERIODS] = [[0; RESULT_CAPACITY]; PERIODS];
-static mut LENGTHS: [u32; PERIODS] = [0; PERIODS];
+static mut INPUT2: [u8; INPUT_CAPACITY] = [0; INPUT_CAPACITY];
+static mut RESULTS: [[u8; RESULT_CAPACITY]; RESULT_SLOTS] = [[0; RESULT_CAPACITY]; RESULT_SLOTS];
+static mut LENGTHS: [u32; RESULT_SLOTS] = [0; RESULT_SLOTS];
+// [total_annual, effective_hourly, monthly] for Offer A (0) and Offer B (1)
+static mut OFFER_TOTALS: [[u128; 3]; 2] = [[0; 3]; 2];
 
 #[cfg(target_arch = "wasm32")]
 #[panic_handler]
@@ -26,25 +29,29 @@ pub extern "C" fn input_ptr() -> u32 {
 }
 
 #[no_mangle]
+pub extern "C" fn input2_ptr() -> u32 {
+    (&raw mut INPUT2).cast::<u8>() as u32
+}
+
+#[no_mangle]
 pub extern "C" fn input_capacity() -> u32 {
     INPUT_CAPACITY as u32
 }
 
 #[no_mangle]
-pub extern "C" fn result_ptr(period: u32) -> u32 {
-    if period as usize >= PERIODS {
+pub extern "C" fn result_ptr(slot: u32) -> u32 {
+    if slot as usize >= RESULT_SLOTS {
         return 0;
     }
     (&raw const RESULTS)
         .cast::<u8>()
-        .wrapping_add(period as usize * RESULT_CAPACITY) as u32
+        .wrapping_add(slot as usize * RESULT_CAPACITY) as u32
 }
 
 #[no_mangle]
-pub extern "C" fn result_len(period: u32) -> u32 {
-    // The browser makes synchronous calls into a single-threaded module.
+pub extern "C" fn result_len(slot: u32) -> u32 {
     let lengths = unsafe { &*(&raw const LENGTHS) };
-    lengths.get(period as usize).copied().unwrap_or(0)
+    lengths.get(slot as usize).copied().unwrap_or(0)
 }
 
 #[no_mangle]
@@ -107,15 +114,14 @@ pub extern "C" fn convert_adjusted(
     let worked_days = total_days - off;
 
     let weeks = u128::from(weeks_per_year);
-    // Rates scaled by 500 so total_days = weeks * 5 is exact.
     let base_rates = [
-        u128::from(hours_per_week_hundredths) * total_days, // 0: hourly
-        6_000,                                              // 1: monthly
-        500,                                                // 2: yearly
-        weeks * 250,                                        // 3: bi-weekly
-        weeks * 500,                                        // 4: weekly
-        weeks * 2_500,                                      // 5: daily
-        12_000,                                             // 6: semi-monthly
+        u128::from(hours_per_week_hundredths) * total_days,
+        6_000,
+        500,
+        weeks * 250,
+        weeks * 500,
+        weeks * 2_500,
+        12_000,
     ];
     let (Some(&source_rate), Some(&scale)) = (
         base_rates.get(source as usize),
@@ -123,62 +129,376 @@ pub extern "C" fn convert_adjusted(
     ) else {
         return -1;
     };
-    if len as usize > INPUT_CAPACITY {
-        return -1;
-    }
-    let text = unsafe { slice::from_raw_parts((&raw const INPUT).cast::<u8>(), len as usize) };
-    if text.is_empty() {
-        return 0;
-    }
-    if text == b"." {
-        return if minor_units == 0 { -1 } else { 0 };
-    }
-    let Some(amount) = read_amount(text, minor_units as usize, scale) else {
+    let Some(amount) = read_input_slot(false, len, minor_units as usize, scale) else {
         return -1;
     };
+    let Some(amount) = amount else {
+        return 0;
+    };
 
-    // Output 0: effective hourly rate per worked hour (assuming days off are paid).
-    // Outputs 1..6: adjusted monthly, yearly, bi-weekly, weekly, daily, semi-monthly (assuming days off are unpaid).
     let worked_hourly_divisor = u128::from(hours_per_week_hundredths) * worked_days;
     let mut converted = [0u128; PERIODS];
 
-    // Period 0: amount * source_rate / worked_hourly_divisor
-    {
-        let divisor = worked_hourly_divisor;
-        let remainder = divide_rounded((amount % divisor) * source_rate, divisor);
-        let Some(value) = (amount / divisor)
-            .checked_mul(source_rate)
-            .and_then(|whole| whole.checked_add(remainder))
-        else {
-            return -1;
-        };
-        converted[0] = value;
-    }
+    let Some(eff_hourly) = mul_div_rounded(amount, source_rate, worked_hourly_divisor) else {
+        return -1;
+    };
+    converted[0] = eff_hourly;
 
-    // Periods 1..6: unadjusted_period * worked_days / total_days
     for period in 1..PERIODS {
-        let divisor = base_rates[period] * total_days;
-        let multiplier = source_rate * worked_days;
-        let remainder = divide_rounded((amount % divisor) * multiplier, divisor);
-        let Some(value) = (amount / divisor)
-            .checked_mul(multiplier)
-            .and_then(|whole| whole.checked_add(remainder))
-        else {
+        let Some(val) = mul_div_rounded(
+            amount,
+            source_rate * worked_days,
+            base_rates[period] * total_days,
+        ) else {
             return -1;
         };
-        converted[period] = value;
+        converted[period] = val;
     }
 
-    let results = unsafe { &mut *(&raw mut RESULTS) };
-    for (period, value) in converted.into_iter().enumerate() {
-        lengths[period] = format_amount(
-            value,
-            minor_units as usize,
-            scale,
-            &mut results[period],
-        ) as u32;
-    }
+    write_results(&converted, minor_units as usize, scale, 0);
     1
+}
+
+/// Pay raise calculator:
+/// Slots 0..6:  before [hourly, daily, weekly, biweekly, monthly, yearly]
+/// Slots 6..12: after  [hourly, daily, weekly, biweekly, monthly, yearly]
+/// Slots 12..18: delta [hourly, daily, weekly, biweekly, monthly, yearly]
+/// Slot 18: percent increase (2 decimals, e.g. "5.00")
+#[no_mangle]
+pub extern "C" fn calc_raise(
+    len: u32,
+    flat_len: u32,
+    source: u32,
+    minor_units: u32,
+    hours_per_week_hundredths: u32,
+    weeks_per_year: u32,
+    raise_mode: u32,
+    raise_bp: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if !(1..=16_800).contains(&hours_per_week_hundredths) || !(1..=52).contains(&weeks_per_year) {
+        return -1;
+    }
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let weeks = u128::from(weeks_per_year);
+    let source_rates = [
+        u128::from(hours_per_week_hundredths) * weeks, // 0: hourly
+        1_200,                                         // 1: monthly
+        100,                                           // 2: yearly
+    ];
+    let Some(&src_rate) = source_rates.get(source as usize) else {
+        return -1;
+    };
+    let Some(base_opt) = read_input_slot(false, len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let before_src = base_opt.unwrap_or(0);
+    let Some(before_annual) = mul_div_rounded(before_src, src_rate, 100) else {
+        return -1;
+    };
+
+    let after_annual = if raise_mode == 0 {
+        let Some(val) = mul_div_rounded(before_annual, 10_000 + u128::from(raise_bp), 10_000) else {
+            return -1;
+        };
+        val
+    } else {
+        let Some(flat_opt) = read_input_slot(true, flat_len, minor_units as usize, scale) else {
+            return -1;
+        };
+        let flat_src = flat_opt.unwrap_or(0);
+        let Some(flat_annual) = mul_div_rounded(flat_src, src_rate, 100) else {
+            return -1;
+        };
+        let Some(sum) = before_annual.checked_add(flat_annual) else {
+            return -1;
+        };
+        sum
+    };
+
+    // Output order: [hourly, daily, weekly, biweekly, monthly, yearly]
+    let out_rates = [
+        u128::from(hours_per_week_hundredths) * weeks,
+        weeks * 500,
+        weeks * 100,
+        weeks * 50,
+        1_200,
+        100,
+    ];
+
+    let mut before_arr = [0u128; 6];
+    let mut after_arr = [0u128; 6];
+    let mut delta_arr = [0u128; 6];
+    for i in 0..6 {
+        let Some(b) = mul_div_rounded(before_annual, 100, out_rates[i]) else {
+            return -1;
+        };
+        let Some(a) = mul_div_rounded(after_annual, 100, out_rates[i]) else {
+            return -1;
+        };
+        before_arr[i] = b;
+        after_arr[i] = a;
+        delta_arr[i] = a.saturating_sub(b);
+    }
+
+    let pct_bp = if before_annual > 0 {
+        let diff = after_annual.saturating_sub(before_annual);
+        mul_div_rounded(diff, 10_000, before_annual).unwrap_or(0)
+    } else {
+        0
+    };
+
+    write_results(&before_arr, minor_units as usize, scale, 0);
+    write_results(&after_arr, minor_units as usize, scale, 6);
+    write_results(&delta_arr, minor_units as usize, scale, 12);
+    write_single(18, pct_bp, 2, 100);
+    1
+}
+
+/// Overtime pay calculator:
+/// Slots 0..8: [ot_rate, reg_weekly, ot_weekly, weekly_total, biweekly, monthly, yearly, blended_hourly]
+#[no_mangle]
+pub extern "C" fn calc_overtime(
+    len: u32,
+    minor_units: u32,
+    reg_hrs100: u32,
+    ot_hrs100: u32,
+    ot_mult100: u32,
+    dt_hrs100: u32,
+    weeks_per_year: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if !(1..=52).contains(&weeks_per_year) || ot_mult100 < 100 || ot_mult100 > 1_000 {
+        return -1;
+    }
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let Some(rate_opt) = read_input_slot(false, len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let rate = rate_opt.unwrap_or(0);
+
+    let Some(ot_rate) = mul_div_rounded(rate, u128::from(ot_mult100), 100) else {
+        return -1;
+    };
+    let Some(reg_weekly) = mul_div_rounded(rate, u128::from(reg_hrs100), 100) else {
+        return -1;
+    };
+    let Some(ot_part) = mul_div_rounded(
+        rate,
+        u128::from(ot_hrs100) * u128::from(ot_mult100),
+        10_000,
+    ) else {
+        return -1;
+    };
+    let Some(dt_part) = mul_div_rounded(rate, u128::from(dt_hrs100) * 2, 100) else {
+        return -1;
+    };
+    let Some(ot_weekly) = ot_part.checked_add(dt_part) else {
+        return -1;
+    };
+    let Some(weekly_total) = reg_weekly.checked_add(ot_weekly) else {
+        return -1;
+    };
+    let Some(biweekly) = weekly_total.checked_mul(2) else {
+        return -1;
+    };
+    let Some(yearly) = weekly_total.checked_mul(u128::from(weeks_per_year)) else {
+        return -1;
+    };
+    let monthly = divide_rounded(yearly, 12);
+    let total_hrs100 = u128::from(reg_hrs100) + u128::from(ot_hrs100) + u128::from(dt_hrs100);
+    let blended = if total_hrs100 > 0 {
+        mul_div_rounded(weekly_total, 100, total_hrs100).unwrap_or(0)
+    } else {
+        0
+    };
+
+    let out = [
+        ot_rate,
+        reg_weekly,
+        ot_weekly,
+        weekly_total,
+        biweekly,
+        monthly,
+        yearly,
+        blended,
+    ];
+    write_results(&out, minor_units as usize, scale, 0);
+    1
+}
+
+/// Freelance rate calculator:
+/// Slots 0..6: [hourly_rate, day_rate, week_rev, month_rev, annual_rev, w2_hourly]
+/// Slot 6: contractor multiplier (2 decimals, e.g. "1.81")
+/// Slot 7: billable hours per year (0 decimals, e.g. "1,410")
+#[no_mangle]
+pub extern "C" fn calc_freelance(
+    len: u32,
+    exp_len: u32,
+    minor_units: u32,
+    se_tax_bp: u32,
+    weeks_off: u32,
+    hours100: u32,
+    util_pct: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if weeks_off >= 52 || !(1..=16_800).contains(&hours100) || !(1..=100).contains(&util_pct) || se_tax_bp > 10_000 {
+        return -1;
+    }
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let Some(target_opt) = read_input_slot(false, len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let Some(exp_opt) = read_input_slot(true, exp_len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let target = target_opt.unwrap_or(0);
+    let expenses = exp_opt.unwrap_or(0);
+
+    let working_weeks = u128::from(52 - weeks_off);
+    let billable_x10000 = working_weeks * u128::from(hours100) * u128::from(util_pct);
+    if billable_x10000 == 0 {
+        return -1;
+    }
+
+    let Some(taxed_target) = mul_div_rounded(target, 10_000 + u128::from(se_tax_bp), 10_000) else {
+        return -1;
+    };
+    let Some(annual_rev) = taxed_target.checked_add(expenses) else {
+        return -1;
+    };
+    let Some(hourly_rate) = mul_div_rounded(annual_rev, 10_000, billable_x10000) else {
+        return -1;
+    };
+    let Some(day_rate) = hourly_rate.checked_mul(8) else {
+        return -1;
+    };
+    let week_rev = divide_rounded(annual_rev, working_weeks);
+    let month_rev = divide_rounded(annual_rev, 12);
+    let Some(w2_hourly) = mul_div_rounded(target, 100, u128::from(hours100) * 52) else {
+        return -1;
+    };
+    let mult100 = if w2_hourly > 0 {
+        mul_div_rounded(hourly_rate, 100, w2_hourly).unwrap_or(0)
+    } else {
+        0
+    };
+    let billable_hrs = divide_rounded(billable_x10000, 10_000);
+
+    let money = [hourly_rate, day_rate, week_rev, month_rev, annual_rev, w2_hourly];
+    write_results(&money, minor_units as usize, scale, 0);
+    write_single(6, mult100, 2, 100);
+    write_single(7, billable_hrs, 0, 1);
+    1
+}
+
+/// Job offer calculator (call with slot 0 for Offer A, slot 1 for Offer B):
+/// Slots 0..5: [total_annual, monthly, biweekly, nominal_hourly, effective_hourly]
+/// Slot 5: actual worked hours per year (0 decimals)
+#[no_mangle]
+pub extern "C" fn calc_offer(
+    slot: u32,
+    len: u32,
+    bonus_len: u32,
+    source: u32,
+    minor_units: u32,
+    hours100: u32,
+    weeks_per_year: u32,
+    days_off: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if slot > 1 || !(1..=16_800).contains(&hours100) || !(1..=52).contains(&weeks_per_year) {
+        return -1;
+    }
+    let total_days = u128::from(weeks_per_year) * 5;
+    let off = u128::from(days_off);
+    if off >= total_days {
+        return -1;
+    }
+    let worked_days = total_days - off;
+
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let weeks = u128::from(weeks_per_year);
+    let source_rates = [u128::from(hours100) * weeks, 1_200, 100];
+    let Some(&src_rate) = source_rates.get(source as usize) else {
+        return -1;
+    };
+    let Some(base_opt) = read_input_slot(false, len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let Some(bonus_opt) = read_input_slot(true, bonus_len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let base_src = base_opt.unwrap_or(0);
+    let bonus_annual = bonus_opt.unwrap_or(0);
+
+    let Some(base_annual) = mul_div_rounded(base_src, src_rate, 100) else {
+        return -1;
+    };
+    let Some(total_annual) = base_annual.checked_add(bonus_annual) else {
+        return -1;
+    };
+    let monthly = divide_rounded(total_annual, 12);
+    let Some(biweekly) = mul_div_rounded(total_annual, 2, weeks) else {
+        return -1;
+    };
+    let Some(nominal_hourly) = mul_div_rounded(total_annual, 100, u128::from(hours100) * weeks) else {
+        return -1;
+    };
+    let Some(effective_hourly) = mul_div_rounded(total_annual, 500, u128::from(hours100) * worked_days) else {
+        return -1;
+    };
+    let worked_hours = divide_rounded(u128::from(hours100) * worked_days, 500);
+
+    let totals = unsafe { &mut *(&raw mut OFFER_TOTALS) };
+    totals[slot as usize] = [total_annual, effective_hourly, monthly];
+
+    let money = [total_annual, monthly, biweekly, nominal_hourly, effective_hourly];
+    write_results(&money, minor_units as usize, scale, 0);
+    write_single(5, worked_hours, 0, 1);
+    1
+}
+
+/// Compare Offer A (slot 0) vs Offer B (slot 1):
+/// Slots 0..3: [|B_annual - A_annual|, |B_eff_hourly - A_eff_hourly|, |B_monthly - A_monthly|]
+/// Returns bit-packed comparison: low 2 bits = annual (0=tie, 1=B>A, 2=A>B), bits 2..4 = effective hourly (0=tie, 1=B>A, 2=A>B)
+#[no_mangle]
+pub extern "C" fn diff_offers(minor_units: u32) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let totals = unsafe { &*(&raw const OFFER_TOTALS) };
+    let a = totals[0];
+    let b = totals[1];
+
+    let annual_diff = a[0].abs_diff(b[0]);
+    let eff_diff = a[1].abs_diff(b[1]);
+    let monthly_diff = a[2].abs_diff(b[2]);
+
+    write_results(&[annual_diff, eff_diff, monthly_diff], minor_units as usize, scale, 0);
+
+    let cmp_annual = if b[0] > a[0] { 1 } else if a[0] > b[0] { 2 } else { 0 };
+    let cmp_eff = if b[1] > a[1] { 1 } else if a[1] > b[1] { 2 } else { 0 };
+    cmp_annual | (cmp_eff << 2)
 }
 
 fn calculate(
@@ -196,15 +516,14 @@ fn calculate(
         return -1;
     }
     let weeks = u128::from(weeks_per_year);
-    // Each rate gives the number of periods per year in hundredths.
     let rates = [
-        u128::from(hours_per_week_hundredths) * weeks, // 0: hourly
-        1_200,                                         // 1: monthly (12/yr)
-        100,                                           // 2: yearly (1/yr)
-        weeks * 50,                                    // 3: bi-weekly (weeks/2 per yr = 2 weeks pay)
-        weeks * 100,                                   // 4: weekly (weeks/yr)
-        weeks * 500,                                   // 5: daily (5 workdays/week)
-        2_400,                                         // 6: semi-monthly (24/yr)
+        u128::from(hours_per_week_hundredths) * weeks,
+        1_200,
+        100,
+        weeks * 50,
+        weeks * 100,
+        weeks * 500,
+        2_400,
     ];
     let (Some(&rate), Some(&from_scale), Some(&to_scale)) = (
         rates.get(source as usize),
@@ -213,45 +532,66 @@ fn calculate(
     ) else {
         return -1;
     };
-    if len as usize > INPUT_CAPACITY {
+    let Some(parsed) = read_input_slot(false, len, from_minor_units, from_scale) else {
         return -1;
-    }
-    let text = unsafe { slice::from_raw_parts((&raw const INPUT).cast::<u8>(), len as usize) };
-    if text.is_empty() {
+    };
+    let Some(raw_amount) = parsed else {
         return 0;
-    }
-    if text == b"." {
-        return if from_minor_units == 0 { -1 } else { 0 };
-    }
-    let Some(amount) = read_amount(text, from_minor_units, from_scale)
-        .and_then(|amount| rescale(amount, from_scale, to_scale))
-    else {
+    };
+    let Some(amount) = rescale(raw_amount, from_scale, to_scale) else {
         return -1;
     };
 
     let mut converted = [0; PERIODS];
     for (period, divisor) in rates.into_iter().enumerate() {
-        // Divide before multiplying so a large amount with a representable result stays valid.
-        let remainder = divide_rounded((amount % divisor) * rate, divisor);
-        let Some(value) = (amount / divisor)
-            .checked_mul(rate)
-            .and_then(|whole| whole.checked_add(remainder))
-        else {
+        let Some(value) = mul_div_rounded(amount, rate, divisor) else {
             return -1;
         };
         converted[period] = value;
     }
 
-    let results = unsafe { &mut *(&raw mut RESULTS) };
-    for (period, amount) in converted.into_iter().enumerate() {
-        lengths[period] = format_amount(
-            amount,
-            to_minor_units,
-            to_scale,
-            &mut results[period],
-        ) as u32;
-    }
+    write_results(&converted, to_minor_units, to_scale, 0);
     1
+}
+
+fn read_input_slot(second: bool, len: u32, precision: usize, scale: u128) -> Option<Option<u128>> {
+    if len as usize > INPUT_CAPACITY {
+        return None;
+    }
+    let ptr = if second {
+        (&raw const INPUT2).cast::<u8>()
+    } else {
+        (&raw const INPUT).cast::<u8>()
+    };
+    let text = unsafe { slice::from_raw_parts(ptr, len as usize) };
+    if text.is_empty() {
+        return Some(None);
+    }
+    if text == b"." {
+        return if precision == 0 { None } else { Some(None) };
+    }
+    read_amount(text, precision, scale).map(Some)
+}
+
+fn mul_div_rounded(amount: u128, multiplier: u128, divisor: u128) -> Option<u128> {
+    let remainder = divide_rounded((amount % divisor).checked_mul(multiplier)?, divisor);
+    (amount / divisor)
+        .checked_mul(multiplier)?
+        .checked_add(remainder)
+}
+
+fn write_results(values: &[u128], precision: usize, scale: u128, offset: usize) {
+    let results = unsafe { &mut *(&raw mut RESULTS) };
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    for (i, &val) in values.iter().enumerate() {
+        lengths[offset + i] = format_amount(val, precision, scale, &mut results[offset + i]) as u32;
+    }
+}
+
+fn write_single(slot: usize, val: u128, precision: usize, scale: u128) {
+    let results = unsafe { &mut *(&raw mut RESULTS) };
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths[slot] = format_amount(val, precision, scale, &mut results[slot]) as u32;
 }
 
 fn divide_rounded(amount: u128, divisor: u128) -> u128 {
@@ -276,7 +616,6 @@ fn read_amount(text: &[u8], precision: usize, scale: u128) -> Option<u128> {
     let fraction = has_dot.unwrap_or_default();
     let fraction_scale = SCALES[precision.checked_sub(fraction.len())?];
     let remainder = decimal_digits(0, fraction)? * fraction_scale;
-    // Require at least one digit overall so bare commas like "," or ",," are rejected.
     let whole_val = if whole.is_empty() {
         if fraction.is_empty() {
             return None;
@@ -289,9 +628,6 @@ fn read_amount(text: &[u8], precision: usize, scale: u128) -> Option<u128> {
 }
 
 fn read_whole(text: &[u8]) -> Option<u128> {
-    // Allow commas anywhere within the integer part (excluding leading or consecutive commas)
-    // so live typing ("36,000"), mid-string edits ("1174,880"), and Indian grouping ("1,00,000")
-    // do not flash errors while the user types.
     let mut amount: u128 = 0;
     let mut saw_digit = false;
     let mut prev_comma = false;

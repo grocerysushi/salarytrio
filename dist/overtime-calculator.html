@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free overtime pay calculator across 155 currencies. Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay.">
+  <meta name="description" content="Free overtime pay calculator across 155 currencies. Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay via Rust WebAssembly.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
@@ -18,6 +18,7 @@
   <meta name="twitter:description" content="Calculate regular pay, 1.5× overtime, and 2× double-time across weekly, bi-weekly, monthly, and annual gross totals.">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="canonical" href="https://salarytrio.com/overtime-calculator">
   <title>Overtime Pay Calculator (1.5× &amp; 2× Time-and-a-Half) | SalaryTrio</title>
   <script type="application/ld+json">
@@ -62,7 +63,7 @@
     body { margin: 0; color: var(--ink); background: var(--paper); }
     button, input, select { font: inherit; }
     a { color: inherit; text-underline-offset: .18em; }
-    a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
     .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
     .masthead {
       min-height: 5.25rem;
@@ -129,7 +130,19 @@
       color: var(--paper);
       box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
     }
-    .panel h2 { margin: 0 0 1.2rem; font-size: 1.45rem; letter-spacing: -.04em; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+    .panel h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.04em; }
+    .print-btn {
+      min-height: 2.2rem;
+      padding: .35rem .75rem;
+      border: 1px solid #62665a;
+      border-radius: .38rem;
+      background: none;
+      color: var(--paper);
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: var(--paper); color: var(--ink); }
     .field-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -203,6 +216,14 @@
     }
     @media (max-width: 50rem) {
       .stage, .guide, .field-grid, .cards { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .masthead .currency, .print-btn, .nav-strip, .page-footer a { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-block: 1rem; }
+      .panel { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .field input, .card { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
+      .hero-out { background: #f2f2ea; border: 1px solid #999; }
     }
   </style>
 </head>
@@ -374,14 +395,17 @@
     <div class="stage">
       <div class="intro">
         <h1>Overtime calculator.</h1>
-        <p>Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay across 155 currencies.</p>
+        <p>Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay in fixed-point Rust WebAssembly.</p>
       </div>
 
       <form class="panel" id="ot-form">
-        <h2>Weekly regular &amp; overtime pay</h2>
+        <div class="panel-head">
+          <h2>Weekly regular &amp; overtime pay</h2>
+          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
+        </div>
         <div class="field-grid">
           <label class="field">Base hourly rate
-            <input id="rate" type="number" step="any" min="0" value="25">
+            <input id="rate" type="text" inputmode="decimal" value="25">
           </label>
           <label class="field">Regular hours / week
             <input id="reg-hrs" type="number" step="any" min="0" max="168" value="40">
@@ -390,7 +414,7 @@
             <input id="ot-hrs" type="number" step="any" min="0" max="168" value="8">
           </label>
           <label class="field">Overtime multiplier
-            <input id="ot-mult" type="number" step="0.1" min="1" max="5" value="1.5">
+            <input id="ot-mult" type="number" step="0.1" min="1" max="10" value="1.5">
           </label>
           <label class="field">Double-time hours / week
             <input id="dt-hrs" type="number" step="any" min="0" max="168" value="0">
@@ -403,7 +427,7 @@
         <div class="hero-out" aria-live="polite">
           <div>
             <div class="lbl">Combined weekly gross pay</div>
-            <div class="delta" id="ot-summary">OT rate: $37.50/hr · Blended: $27.08/hr</div>
+            <div class="delta" id="ot-summary">OT rate: $37.50/hr · Total hours: 48/wk</div>
           </div>
           <div class="val" id="weekly-total">$1,300.00</div>
         </div>
@@ -431,13 +455,14 @@
         <h2>Blended effective hourly rate</h2>
         <h3>Why blended rate matters</h3>
         <p>Working 40 regular hours plus 8 overtime hours at $25/hr yields $1,300 across 48 hours—a blended rate of $27.08/hr and $67,600/yr if sustained all year.</p>
-        <h3>No overtime?</h3>
-        <p>Use the <a href="/hourly-to-salary">hourly to salary calculator</a> for straight-time conversions or <a href="/part-time-salary-calculator">part-time calculator</a> for reduced hours.</p>
+        <h3>Compare with a salaried offer</h3>
+        <p>Weighing an hourly role with overtime against a fixed salary? Compare both on our <a href="/compare-job-offers">job offer comparison calculator</a>.</p>
       </div>
     </section>
 
     <nav class="nav-strip" aria-label="Related calculators">
       <a href="/">Salary calculator</a>
+      <a href="/compare-job-offers">Compare job offers</a>
       <a href="/hourly-to-salary">Hourly to salary</a>
       <a href="/pay-raise-calculator">Pay raise calculator</a>
       <a href="/freelance-rate-calculator">Freelance rate calculator</a>
@@ -446,7 +471,7 @@
   </main>
 
   <footer class="page-footer shell">
-    <p>All calculations stay in your browser. Gross pay before taxes and deductions.</p>
+    <p>All calculations run locally in Rust WebAssembly. Gross pay before taxes and deductions.</p>
     <a href="/privacy">Privacy</a>
   </footer>
 
@@ -459,43 +484,61 @@
     const dtEl = document.getElementById('dt-hrs');
     const weeksEl = document.getElementById('weeks');
     document.getElementById('ot-form').addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('print-btn').addEventListener('click', () => window.print());
 
-    function compute() {
-      const opt = currencyEl.selectedOptions[0];
-      const code = opt.value;
-      const precision = Number(opt.getAttribute('data-precision'));
-      const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: code, minimumFractionDigits: precision, maximumFractionDigits: precision });
+    function startOvertime(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const cap = engine.input_capacity();
+      const in1 = new Uint8Array(engine.memory.buffer, engine.input_ptr(), cap);
 
-      const rate = Math.max(0, Number(rateEl.value) || 0);
-      const regHrs = Math.max(0, Number(regEl.value) || 0);
-      const otHrs = Math.max(0, Number(otEl.value) || 0);
-      const mult = Math.max(1, Number(multEl.value) || 1.5);
-      const dtHrs = Math.max(0, Number(dtEl.value) || 0);
-      const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
+      function readSlot(slot) {
+        return decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
+      }
+      function getCurrency() {
+        const opt = currencyEl.selectedOptions[0];
+        const code = opt.value;
+        const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+          .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(opt.getAttribute('data-precision')) };
+      }
+      function compute() {
+        const curr = getCurrency();
+        const rateBytes = encoder.encode(rateEl.value.replace(/[^\d.,]/g, '').trim());
+        if (rateBytes.length > cap) return;
+        in1.set(rateBytes);
+        const reg100 = Math.round(Math.max(0, Number(regEl.value) || 0) * 100);
+        const ot100 = Math.round(Math.max(0, Number(otEl.value) || 0) * 100);
+        const mult100 = Math.round(Math.min(10, Math.max(1, Number(multEl.value) || 1.5)) * 100);
+        const dt100 = Math.round(Math.max(0, Number(dtEl.value) || 0) * 100);
+        const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
 
-      const otRate = rate * mult;
-      const regPay = rate * regHrs;
-      const otPay = otRate * otHrs + rate * 2 * dtHrs;
-      const weeklyTotal = regPay + otPay;
-      const yearlyTotal = weeklyTotal * weeks;
-      const totalHrs = regHrs + otHrs + dtHrs;
-      const blended = totalHrs > 0 ? weeklyTotal / totalHrs : 0;
+        const status = engine.calc_overtime(rateBytes.length, curr.precision, reg100, ot100, mult100, dt100, weeks);
+        if (status !== 1) return;
+        const s = curr.symbol;
+        const totalHrs = (reg100 + ot100 + dt100) / 100;
+        document.getElementById('ot-summary').textContent = `OT rate (${mult100 / 100}×): ${s}${readSlot(0)}/hr · Total hours: ${totalHrs}/wk`;
+        document.getElementById('reg-pay').textContent = `${s}${readSlot(1)}`;
+        document.getElementById('ot-pay').textContent = `${s}${readSlot(2)}`;
+        document.getElementById('weekly-total').textContent = `${s}${readSlot(3)}`;
+        document.getElementById('biweekly-pay').textContent = `${s}${readSlot(4)}`;
+        document.getElementById('monthly-pay').textContent = `${s}${readSlot(5)}`;
+        document.getElementById('yearly-pay').textContent = `${s}${readSlot(6)}`;
+        document.getElementById('blended-rate').textContent = `${s}${readSlot(7)}`;
+      }
 
-      document.getElementById('weekly-total').textContent = fmt.format(weeklyTotal);
-      document.getElementById('ot-summary').textContent = `OT rate (${mult}×): ${fmt.format(otRate)}/hr · Total hours: ${totalHrs}/wk`;
-      document.getElementById('reg-pay').textContent = fmt.format(regPay);
-      document.getElementById('ot-pay').textContent = fmt.format(otPay);
-      document.getElementById('biweekly-pay').textContent = fmt.format(weeklyTotal * 2);
-      document.getElementById('monthly-pay').textContent = fmt.format(yearlyTotal / 12);
-      document.getElementById('yearly-pay').textContent = fmt.format(yearlyTotal);
-      document.getElementById('blended-rate').textContent = fmt.format(blended);
+      for (const el of [currencyEl, rateEl, regEl, otEl, multEl, dtEl, weeksEl]) {
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      compute();
     }
 
-    for (const el of [currencyEl, rateEl, regEl, otEl, multEl, dtEl, weeksEl]) {
-      el.addEventListener('input', compute);
-      el.addEventListener('change', compute);
+    const bytes = Uint8Array.from(atob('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DAELCyABIANUIgggAiAEVCACIARRG0UNASALIQwMBAsgASABIAOAIgIgA359IQEgBiALIAJ8IgwgC1StfCEGQgAhAgwDCyACIAR9IAitfSECIAEgA30hASAGIAtCAXwiDFCtfCEGDAILIAIgC30gCK19IQIgASAKfSEBQgAhBgwBCyACIAR9IAitfSECIAEgA30hAUIBIQwLIAAgATcDECAAIAw3AwAgACACNwMYIAAgBjcDCCAFQbABaiSAgICAAAtIAQF/I4CAgIAAQSBrIgUkgICAgAAgBSABIAIgAyAEEJqAgIAAIAUpAwAhBCAAIAUpAwg3AwggACAENwMAIAVBIGokgICAgAALbgEGfiAAIANC/////w+DIgUgAUL/////D4MiBn4iByADQiCIIgggBn4iBiAFIAFCIIgiCX58IgVCIIZ8Igo3AwAgACAIIAl+IAUgBlStQiCGIAVCIIiEfCAKIAdUrXwgBCABfiADIAJ+fHw3AwgLTgEBfgJAAkAgA0HAAHENACADRQ0BIAJBACADa62GIAEgA60iBIiEIQEgAiAEiCECDAELIAIgA62IIQFCACECCyAAIAE3AwAgACACNwMICwt8AQBBgIABC3QBAAAAAAAAAAAAAAAAAAAACgAAAAAAAAAAAAAAAAAAAGQAAAAAAAAAAAAAAAAAAADoAwAAAAAAAAAAAAAAAAAAECcAAAAAAAAAAAAAAAAAAAEAAACgQQAAAAAAAAEAAAA0AAAAAAAAAAEAAABkAAAAAAAAAA=='), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startOvertime(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    compute();
   </script>
 </body>
 </html>

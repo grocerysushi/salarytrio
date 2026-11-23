@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -382,6 +383,7 @@ try {
 
   const intentLinksList = [
     ...pages.filter((p) => p.group === 'home' || p.group === 'intent').map((p) => ({ slug: p.slug, navLabel: p.navLabel })),
+    { slug: 'compare-job-offers', navLabel: 'Compare job offers' },
     { slug: 'pay-raise-calculator', navLabel: 'Pay raise calculator' },
     { slug: 'overtime-calculator', navLabel: 'Overtime calculator' },
     { slug: 'freelance-rate-calculator', navLabel: 'Freelance rate calculator' },
@@ -476,13 +478,19 @@ try {
     writeFileSync(join(dist, page.filename), html);
   }
 
-  // Specialty calculator pages
-  const specialtySlugs = ['pay-raise-calculator', 'overtime-calculator', 'freelance-rate-calculator'];
+  // Specialty calculator pages (all powered by the same Rust Wasm engine)
+  const specialtySlugs = [
+    'compare-job-offers',
+    'pay-raise-calculator',
+    'overtime-calculator',
+    'freelance-rate-calculator',
+  ];
   const usdOptions = buildCurrencyOptions('USD');
   for (const slug of specialtySlugs) {
     const tpl = readFileSync(join(root, 'src', `${slug}.html`), 'utf8');
     const html = renderTemplate(tpl, {
       __SALARYTRIO_CURRENCY_OPTIONS__: usdOptions,
+      __SALARYTRIO_WASM_BASE64__: wasmBase64,
     });
     writeFileSync(join(dist, `${slug}.html`), html);
   }
@@ -494,7 +502,19 @@ try {
   });
   writeFileSync(join(dist, 'embed.html'), embedHtml);
 
-  // Sitemap (all indexable pages: 15 core/country + 24 amount + 3 specialty + 1 country hours guide = 43)
+  // Offline service worker with build-versioned cache key
+  const buildHash = createHash('sha256')
+    .update(wasm)
+    .update(pageTemplate)
+    .digest('hex')
+    .slice(0, 10);
+  const swTemplate = readFileSync(join(root, 'src', 'sw.js'), 'utf8');
+  const swJs = renderTemplate(swTemplate, {
+    __SALARYTRIO_BUILD_HASH__: buildHash,
+  });
+  writeFileSync(join(dist, 'sw.js'), swJs);
+
+  // Sitemap (all indexable pages: 15 core/country + 24 amount + 4 specialty + 1 country hours guide = 44)
   const indexableSlugs = [
     ...pages.map((p) => p.slug),
     ...specialtySlugs,
@@ -514,6 +534,10 @@ try {
     'work-hours-by-country.html',
     'clock-and-calendar.jpg',
     'og-image.png',
+    'icon-192.png',
+    'icon-512.png',
+    'manifest.webmanifest',
+    '7f3a9c4e2b81d605a4e9f1c3b728d506.txt',
     'favicon.ico',
     'favicon.png',
     'robots.txt',
@@ -522,7 +546,7 @@ try {
     copyFileSync(join(root, 'src', file), join(dist, file));
   }
 
-  console.log(`Embedded ${wasm.length} bytes of Rust WebAssembly across ${indexableSlugs.length} indexable pages + embed & 404 (${normalizedCurrencies.length} currencies).`);
+  console.log(`Embedded ${wasm.length} bytes of Rust WebAssembly across ${indexableSlugs.length} indexable pages + embed, 404 & PWA (${normalizedCurrencies.length} currencies).`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

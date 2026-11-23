@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free overtime pay calculator across 155 currencies. Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay.">
+  <meta name="description" content="Free overtime pay calculator across 155 currencies. Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay via Rust WebAssembly.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
@@ -18,6 +18,7 @@
   <meta name="twitter:description" content="Calculate regular pay, 1.5× overtime, and 2× double-time across weekly, bi-weekly, monthly, and annual gross totals.">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="canonical" href="https://salarytrio.com/overtime-calculator">
   <title>Overtime Pay Calculator (1.5× &amp; 2× Time-and-a-Half) | SalaryTrio</title>
   <script type="application/ld+json">
@@ -62,7 +63,7 @@
     body { margin: 0; color: var(--ink); background: var(--paper); }
     button, input, select { font: inherit; }
     a { color: inherit; text-underline-offset: .18em; }
-    a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
     .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
     .masthead {
       min-height: 5.25rem;
@@ -129,7 +130,19 @@
       color: var(--paper);
       box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
     }
-    .panel h2 { margin: 0 0 1.2rem; font-size: 1.45rem; letter-spacing: -.04em; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+    .panel h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.04em; }
+    .print-btn {
+      min-height: 2.2rem;
+      padding: .35rem .75rem;
+      border: 1px solid #62665a;
+      border-radius: .38rem;
+      background: none;
+      color: var(--paper);
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: var(--paper); color: var(--ink); }
     .field-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -204,6 +217,14 @@
     @media (max-width: 50rem) {
       .stage, .guide, .field-grid, .cards { grid-template-columns: minmax(0, 1fr); }
     }
+    @media print {
+      body { background: #fff; color: #000; }
+      .masthead .currency, .print-btn, .nav-strip, .page-footer a { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-block: 1rem; }
+      .panel { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .field input, .card { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
+      .hero-out { background: #f2f2ea; border: 1px solid #999; }
+    }
   </style>
 </head>
 <body>
@@ -220,14 +241,17 @@
     <div class="stage">
       <div class="intro">
         <h1>Overtime calculator.</h1>
-        <p>Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay across 155 currencies.</p>
+        <p>Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay in fixed-point Rust WebAssembly.</p>
       </div>
 
       <form class="panel" id="ot-form">
-        <h2>Weekly regular &amp; overtime pay</h2>
+        <div class="panel-head">
+          <h2>Weekly regular &amp; overtime pay</h2>
+          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
+        </div>
         <div class="field-grid">
           <label class="field">Base hourly rate
-            <input id="rate" type="number" step="any" min="0" value="25">
+            <input id="rate" type="text" inputmode="decimal" value="25">
           </label>
           <label class="field">Regular hours / week
             <input id="reg-hrs" type="number" step="any" min="0" max="168" value="40">
@@ -236,7 +260,7 @@
             <input id="ot-hrs" type="number" step="any" min="0" max="168" value="8">
           </label>
           <label class="field">Overtime multiplier
-            <input id="ot-mult" type="number" step="0.1" min="1" max="5" value="1.5">
+            <input id="ot-mult" type="number" step="0.1" min="1" max="10" value="1.5">
           </label>
           <label class="field">Double-time hours / week
             <input id="dt-hrs" type="number" step="any" min="0" max="168" value="0">
@@ -249,7 +273,7 @@
         <div class="hero-out" aria-live="polite">
           <div>
             <div class="lbl">Combined weekly gross pay</div>
-            <div class="delta" id="ot-summary">OT rate: $37.50/hr · Blended: $27.08/hr</div>
+            <div class="delta" id="ot-summary">OT rate: $37.50/hr · Total hours: 48/wk</div>
           </div>
           <div class="val" id="weekly-total">$1,300.00</div>
         </div>
@@ -277,13 +301,14 @@
         <h2>Blended effective hourly rate</h2>
         <h3>Why blended rate matters</h3>
         <p>Working 40 regular hours plus 8 overtime hours at $25/hr yields $1,300 across 48 hours—a blended rate of $27.08/hr and $67,600/yr if sustained all year.</p>
-        <h3>No overtime?</h3>
-        <p>Use the <a href="/hourly-to-salary">hourly to salary calculator</a> for straight-time conversions or <a href="/part-time-salary-calculator">part-time calculator</a> for reduced hours.</p>
+        <h3>Compare with a salaried offer</h3>
+        <p>Weighing an hourly role with overtime against a fixed salary? Compare both on our <a href="/compare-job-offers">job offer comparison calculator</a>.</p>
       </div>
     </section>
 
     <nav class="nav-strip" aria-label="Related calculators">
       <a href="/">Salary calculator</a>
+      <a href="/compare-job-offers">Compare job offers</a>
       <a href="/hourly-to-salary">Hourly to salary</a>
       <a href="/pay-raise-calculator">Pay raise calculator</a>
       <a href="/freelance-rate-calculator">Freelance rate calculator</a>
@@ -292,7 +317,7 @@
   </main>
 
   <footer class="page-footer shell">
-    <p>All calculations stay in your browser. Gross pay before taxes and deductions.</p>
+    <p>All calculations run locally in Rust WebAssembly. Gross pay before taxes and deductions.</p>
     <a href="/privacy">Privacy</a>
   </footer>
 
@@ -305,43 +330,61 @@
     const dtEl = document.getElementById('dt-hrs');
     const weeksEl = document.getElementById('weeks');
     document.getElementById('ot-form').addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('print-btn').addEventListener('click', () => window.print());
 
-    function compute() {
-      const opt = currencyEl.selectedOptions[0];
-      const code = opt.value;
-      const precision = Number(opt.getAttribute('data-precision'));
-      const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: code, minimumFractionDigits: precision, maximumFractionDigits: precision });
+    function startOvertime(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const cap = engine.input_capacity();
+      const in1 = new Uint8Array(engine.memory.buffer, engine.input_ptr(), cap);
 
-      const rate = Math.max(0, Number(rateEl.value) || 0);
-      const regHrs = Math.max(0, Number(regEl.value) || 0);
-      const otHrs = Math.max(0, Number(otEl.value) || 0);
-      const mult = Math.max(1, Number(multEl.value) || 1.5);
-      const dtHrs = Math.max(0, Number(dtEl.value) || 0);
-      const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
+      function readSlot(slot) {
+        return decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
+      }
+      function getCurrency() {
+        const opt = currencyEl.selectedOptions[0];
+        const code = opt.value;
+        const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+          .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(opt.getAttribute('data-precision')) };
+      }
+      function compute() {
+        const curr = getCurrency();
+        const rateBytes = encoder.encode(rateEl.value.replace(/[^\d.,]/g, '').trim());
+        if (rateBytes.length > cap) return;
+        in1.set(rateBytes);
+        const reg100 = Math.round(Math.max(0, Number(regEl.value) || 0) * 100);
+        const ot100 = Math.round(Math.max(0, Number(otEl.value) || 0) * 100);
+        const mult100 = Math.round(Math.min(10, Math.max(1, Number(multEl.value) || 1.5)) * 100);
+        const dt100 = Math.round(Math.max(0, Number(dtEl.value) || 0) * 100);
+        const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
 
-      const otRate = rate * mult;
-      const regPay = rate * regHrs;
-      const otPay = otRate * otHrs + rate * 2 * dtHrs;
-      const weeklyTotal = regPay + otPay;
-      const yearlyTotal = weeklyTotal * weeks;
-      const totalHrs = regHrs + otHrs + dtHrs;
-      const blended = totalHrs > 0 ? weeklyTotal / totalHrs : 0;
+        const status = engine.calc_overtime(rateBytes.length, curr.precision, reg100, ot100, mult100, dt100, weeks);
+        if (status !== 1) return;
+        const s = curr.symbol;
+        const totalHrs = (reg100 + ot100 + dt100) / 100;
+        document.getElementById('ot-summary').textContent = `OT rate (${mult100 / 100}×): ${s}${readSlot(0)}/hr · Total hours: ${totalHrs}/wk`;
+        document.getElementById('reg-pay').textContent = `${s}${readSlot(1)}`;
+        document.getElementById('ot-pay').textContent = `${s}${readSlot(2)}`;
+        document.getElementById('weekly-total').textContent = `${s}${readSlot(3)}`;
+        document.getElementById('biweekly-pay').textContent = `${s}${readSlot(4)}`;
+        document.getElementById('monthly-pay').textContent = `${s}${readSlot(5)}`;
+        document.getElementById('yearly-pay').textContent = `${s}${readSlot(6)}`;
+        document.getElementById('blended-rate').textContent = `${s}${readSlot(7)}`;
+      }
 
-      document.getElementById('weekly-total').textContent = fmt.format(weeklyTotal);
-      document.getElementById('ot-summary').textContent = `OT rate (${mult}×): ${fmt.format(otRate)}/hr · Total hours: ${totalHrs}/wk`;
-      document.getElementById('reg-pay').textContent = fmt.format(regPay);
-      document.getElementById('ot-pay').textContent = fmt.format(otPay);
-      document.getElementById('biweekly-pay').textContent = fmt.format(weeklyTotal * 2);
-      document.getElementById('monthly-pay').textContent = fmt.format(yearlyTotal / 12);
-      document.getElementById('yearly-pay').textContent = fmt.format(yearlyTotal);
-      document.getElementById('blended-rate').textContent = fmt.format(blended);
+      for (const el of [currencyEl, rateEl, regEl, otEl, multEl, dtEl, weeksEl]) {
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      compute();
     }
 
-    for (const el of [currencyEl, rateEl, regEl, otEl, multEl, dtEl, weeksEl]) {
-      el.addEventListener('input', compute);
-      el.addEventListener('change', compute);
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startOvertime(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    compute();
   </script>
 </body>
 </html>

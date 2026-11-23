@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free pay raise calculator across 155 currencies. Enter a percentage or flat raise to see your new hourly, bi-weekly, monthly, and annual gross pay.">
+  <meta name="description" content="Free pay raise calculator across 155 currencies. Enter a percentage or flat raise to see your new hourly, bi-weekly, monthly, and annual gross pay via Rust WebAssembly.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
@@ -18,6 +18,7 @@
   <meta name="twitter:description" content="Calculate your new hourly, bi-weekly, monthly, and yearly gross pay after a percentage or flat raise in 155 currencies.">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="canonical" href="https://salarytrio.com/pay-raise-calculator">
   <title>Pay Raise Calculator — Percentage &amp; Flat Salary Increase | SalaryTrio</title>
   <script type="application/ld+json">
@@ -129,7 +130,19 @@
       color: var(--paper);
       box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
     }
-    .panel h2 { margin: 0 0 1.2rem; font-size: 1.45rem; letter-spacing: -.04em; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+    .panel h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.04em; }
+    .print-btn {
+      min-height: 2.2rem;
+      padding: .35rem .75rem;
+      border: 1px solid #62665a;
+      border-radius: .38rem;
+      background: none;
+      color: var(--paper);
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: var(--paper); color: var(--ink); }
     .field-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -208,6 +221,15 @@
     @media (max-width: 50rem) {
       .stage, .guide, .field-grid { grid-template-columns: minmax(0, 1fr); }
     }
+    @media print {
+      body { background: #fff; color: #000; }
+      .masthead .currency, .print-btn, .nav-strip, .page-footer a { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-block: 1rem; }
+      .panel { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .field input, .field select { background: #f8f8f5; color: #000; border-color: #ccc; }
+      .hero-out { background: #f2f2ea; border: 1px solid #999; }
+      .comp-table td.pos { color: #000; font-weight: 700; }
+    }
   </style>
 </head>
 <body>
@@ -224,29 +246,32 @@
     <div class="stage">
       <div class="intro">
         <h1>Pay raise calculator.</h1>
-        <p>See how a percentage raise or flat dollar increase changes your hourly, bi-weekly, monthly, and annual gross pay before tax.</p>
+        <p>See how a percentage raise or flat increase changes your hourly, bi-weekly, monthly, and annual gross pay—computed in fixed-point Rust WebAssembly.</p>
       </div>
 
       <form class="panel" id="raise-form">
-        <h2>Calculate your raise</h2>
+        <div class="panel-head">
+          <h2>Calculate your raise</h2>
+          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
+        </div>
         <div class="field-grid">
           <label class="field">Current pay
-            <input id="current-pay" type="number" step="any" min="0" value="65000">
+            <input id="current-pay" type="text" inputmode="decimal" value="65000">
           </label>
           <label class="field">Pay period
             <select id="pay-period">
-              <option value="yearly" selected>Yearly</option>
-              <option value="monthly">Monthly</option>
-              <option value="hourly">Hourly</option>
+              <option value="2" selected>Yearly</option>
+              <option value="1">Monthly</option>
+              <option value="0">Hourly</option>
             </select>
           </label>
           <label class="field">Raise amount
-            <input id="raise-val" type="number" step="any" min="0" value="5">
+            <input id="raise-val" type="text" inputmode="decimal" value="5">
           </label>
           <label class="field">Raise type
             <select id="raise-type">
-              <option value="percent" selected>Percentage (%)</option>
-              <option value="flat">Flat amount (same period)</option>
+              <option value="0" selected>Percentage (%)</option>
+              <option value="1">Flat amount (same period)</option>
             </select>
           </label>
           <label class="field">Hours per week
@@ -285,19 +310,18 @@
         <h3>Percentage raise formula</h3>
         <p>New pay = Current pay × (1 + Raise % ÷ 100). A 5% raise on $65,000 adds $3,250 per year, $270.83 per month, or $125.00 per bi-weekly paycheck.</p>
         <h3>Flat raise to percentage</h3>
-        <p>Switch Raise type to Flat amount to enter a fixed hourly bump (such as +$2.00/hr) or annual bonus bump (+$5,000/yr) and automatically see the equivalent percentage increase.</p>
+        <p>Switch Raise type to Flat amount to enter a fixed hourly bump (such as +$2.00/hr) or annual increase (+$5,000/yr) and automatically see the equivalent percentage increase.</p>
       </div>
       <div>
         <h2>Comparing raise offers</h2>
-        <h3>Check inflation &amp; real gain</h3>
-        <p>A 3% annual merit raise roughly tracks moderate inflation; promotions or role changes typically land between 8% and 15%.</p>
-        <h3>Want full schedule &amp; time-off math?</h3>
-        <p>Jump to the <a href="/">main SalaryTrio calculator</a> to adjust unpaid holidays/vacation days, or check the <a href="/salary-to-hourly">salary to hourly converter</a>.</p>
+        <h3>Check inflation &amp; competing offers</h3>
+        <p>A 3% annual merit raise roughly tracks moderate inflation; promotions or external offers often jump 10%–20%. Weighing two competing roles? Use our <a href="/compare-job-offers">side-by-side job offer comparison</a>.</p>
       </div>
     </section>
 
     <nav class="nav-strip" aria-label="Related calculators">
       <a href="/">Salary calculator</a>
+      <a href="/compare-job-offers">Compare job offers</a>
       <a href="/hourly-to-salary">Hourly to salary</a>
       <a href="/salary-to-hourly">Salary to hourly</a>
       <a href="/overtime-calculator">Overtime calculator</a>
@@ -307,7 +331,7 @@
   </main>
 
   <footer class="page-footer shell">
-    <p>All calculations stay in your browser. Figures are gross pay before tax.</p>
+    <p>All calculations run locally in Rust WebAssembly. Figures are gross pay before tax.</p>
     <a href="/privacy">Privacy</a>
   </footer>
 
@@ -323,63 +347,67 @@
     const heroDelta = document.getElementById('hero-delta');
     const rowsEl = document.getElementById('rows');
     document.getElementById('raise-form').addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('print-btn').addEventListener('click', () => window.print());
 
-    function getCurrency() {
-      const opt = currencyEl.selectedOptions[0];
-      const code = opt.value;
-      const precision = Number(opt.getAttribute('data-precision'));
-      const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: code, minimumFractionDigits: precision, maximumFractionDigits: precision });
-      return { code, precision, fmt };
-    }
+    function startRaise(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const cap = engine.input_capacity();
+      const in1 = new Uint8Array(engine.memory.buffer, engine.input_ptr(), cap);
+      const in2 = new Uint8Array(engine.memory.buffer, engine.input2_ptr(), cap);
 
-    function compute() {
-      const { fmt } = getCurrency();
-      const current = Math.max(0, Number(payEl.value) || 0);
-      const raiseVal = Math.max(0, Number(raiseEl.value) || 0);
-      const hours = Math.min(168, Math.max(0.01, Number(hoursEl.value) || 40));
-      const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
-      const annualHours = hours * weeks;
+      function readSlot(slot) {
+        return decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
+      }
+      function getCurrency() {
+        const opt = currencyEl.selectedOptions[0];
+        const code = opt.value;
+        const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+          .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(opt.getAttribute('data-precision')) };
+      }
+      function compute() {
+        const curr = getCurrency();
+        const payBytes = encoder.encode(payEl.value.replace(/[^\d.,]/g, '').trim());
+        const flatBytes = encoder.encode(raiseEl.value.replace(/[^\d.,]/g, '').trim());
+        if (payBytes.length > cap || flatBytes.length > cap) return;
+        in1.set(payBytes);
+        in2.set(flatBytes);
+        const source = Number(periodEl.value);
+        const mode = Number(typeEl.value);
+        const raiseBp = Math.max(0, Math.round((Number(raiseEl.value) || 0) * 100));
+        const hours100 = Math.round(Math.min(168, Math.max(0.01, Number(hoursEl.value) || 40)) * 100);
+        const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
 
-      let beforeAnnual = current;
-      if (periodEl.value === 'monthly') beforeAnnual = current * 12;
-      if (periodEl.value === 'hourly') beforeAnnual = current * annualHours;
+        const status = engine.calc_raise(payBytes.length, flatBytes.length, source, curr.precision, hours100, weeks, mode, raiseBp);
+        if (status !== 1) {
+          heroNew.textContent = '—';
+          heroDelta.textContent = `Enter valid ${curr.code} values`;
+          rowsEl.innerHTML = '';
+          return;
+        }
+        const s = curr.symbol;
+        heroNew.textContent = `${s}${readSlot(11)}`;
+        heroDelta.textContent = `+${s}${readSlot(17)}/yr (+${readSlot(18)}%)`;
 
-      let afterAnnual = beforeAnnual;
-      if (typeEl.value === 'percent') {
-        afterAnnual = beforeAnnual * (1 + raiseVal / 100);
-      } else {
-        let flatAnnual = raiseVal;
-        if (periodEl.value === 'monthly') flatAnnual = raiseVal * 12;
-        if (periodEl.value === 'hourly') flatAnnual = raiseVal * annualHours;
-        afterAnnual = beforeAnnual + flatAnnual;
+        const labels = ['Hourly', 'Daily (5d)', 'Weekly', 'Bi-weekly', 'Monthly', 'Yearly'];
+        rowsEl.innerHTML = labels.map((label, i) => (
+          `<tr><td>${label}</td><td>${s}${readSlot(i)}</td><td>${s}${readSlot(6 + i)}</td><td class="pos">+${s}${readSlot(12 + i)}</td></tr>`
+        )).join('');
       }
 
-      const deltaAnnual = afterAnnual - beforeAnnual;
-      const pct = beforeAnnual > 0 ? (deltaAnnual / beforeAnnual) * 100 : 0;
-
-      heroNew.textContent = fmt.format(afterAnnual);
-      heroDelta.textContent = `+${fmt.format(deltaAnnual)}/yr (+${pct.toFixed(2)}%)`;
-
-      const periods = [
-        ['Hourly', 1 / annualHours],
-        ['Daily (5d)', 1 / (weeks * 5)],
-        ['Weekly', 1 / weeks],
-        ['Bi-weekly', 2 / weeks],
-        ['Monthly', 1 / 12],
-        ['Yearly', 1],
-      ];
-      rowsEl.innerHTML = periods.map(([label, factor]) => {
-        const b = beforeAnnual * factor;
-        const a = afterAnnual * factor;
-        return `<tr><td>${label}</td><td>${fmt.format(b)}</td><td>${fmt.format(a)}</td><td class="pos">+${fmt.format(a - b)}</td></tr>`;
-      }).join('');
+      for (const el of [currencyEl, payEl, periodEl, raiseEl, typeEl, hoursEl, weeksEl]) {
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      compute();
     }
 
-    for (const el of [currencyEl, payEl, periodEl, raiseEl, typeEl, hoursEl, weeksEl]) {
-      el.addEventListener('input', compute);
-      el.addEventListener('change', compute);
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startRaise(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
-    compute();
   </script>
 </body>
 </html>

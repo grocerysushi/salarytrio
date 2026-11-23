@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare two job offers side by side across 155 currencies. Factor in base salary or hourly rate, annual bonus, weekly hours, and paid vacation days to find the true effective hourly rate.">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="Job Offer Comparison Calculator — Effective Hourly & Total Pay | SalaryTrio">
+  <meta property="og:description" content="Compare Offer A vs. Offer B across base pay, bonus, weekly hours, and paid time off using Rust WebAssembly.">
+  <meta property="og:url" content="https://salarytrio.com/compare-job-offers">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Job Offer Comparison Calculator | SalaryTrio">
+  <meta name="twitter:description" content="Compare Offer A vs. Offer B across base pay, bonus, weekly hours, and paid time off.">
+  <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="canonical" href="https://salarytrio.com/compare-job-offers">
+  <title>Job Offer Comparison Calculator — Effective Hourly &amp; Total Pay | SalaryTrio</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "SalaryTrio", "item": "https://salarytrio.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Compare job offers", "item": "https://salarytrio.com/compare-job-offers" }
+          ]
+        },
+        {
+          "@type": "WebApplication",
+          "name": "Job Offer Comparison Calculator",
+          "url": "https://salarytrio.com/compare-job-offers",
+          "description": "Side-by-side job offer comparison calculator for base salary, bonus, weekly hours, and paid time off across 155 currencies.",
+          "applicationCategory": "FinanceApplication",
+          "operatingSystem": "Any",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --panel: #22241f;
+      --panel-raised: #30322c;
+      --panel-muted: #c0c4b4;
+      --mono: "Consolas", "Liberation Mono", monospace;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    button, input, select { font: inherit; }
+    a { color: inherit; text-underline-offset: .18em; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      min-height: 5.25rem;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .63rem;
+      text-decoration: none;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .currency select {
+      width: clamp(8.4rem, 33vw, 15.5rem);
+      min-height: 2.6rem;
+      padding: .5rem .75rem;
+      border: 1px solid var(--rule);
+      border-radius: .46rem;
+      background: transparent;
+      color: var(--ink);
+      font: 600 .875rem Arial, Helvetica, sans-serif;
+    }
+    main { padding-block: clamp(2.2rem, 6vh, 4rem); }
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem 2rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.8rem, 6vw, 4.9rem);
+      line-height: .94;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .lead { max-width: 42rem; margin: .9rem 0 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+    .head-actions { display: inline-flex; gap: .55rem; flex-wrap: wrap; }
+    .btn {
+      min-height: 2.45rem;
+      padding: .45rem .95rem;
+      border: 1px solid var(--ink);
+      border-radius: .42rem;
+      background: transparent;
+      color: var(--ink);
+      font-size: .875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--ink); color: var(--lime); }
+
+    .verdict {
+      margin-top: 1.8rem;
+      padding: 1.15rem 1.4rem;
+      border-radius: 1rem;
+      background: var(--lime);
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: .6rem 1.5rem;
+    }
+    .verdict-title { font-size: clamp(1.15rem, 2.2vw, 1.5rem); font-weight: 750; letter-spacing: -.03em; }
+    .verdict-sub { font: 600 .95rem var(--mono); color: #364015; }
+
+    .offers {
+      margin-top: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+    .offer-card {
+      padding: clamp(1.15rem, 2.5vw, 1.85rem);
+      border-radius: 1.2rem;
+      background: var(--panel);
+      color: var(--paper);
+      box-shadow: 0 1rem 2.2rem -.9rem #20221a2a;
+    }
+    .offer-card h2 { margin: 0 0 1rem; font-size: 1.35rem; letter-spacing: -.03em; display: flex; justify-content: space-between; align-items: center; }
+    .offer-tag { font-size: .78rem; padding: .2rem .55rem; border-radius: .35rem; background: var(--panel-raised); color: var(--panel-muted); font-weight: 600; }
+    .offer-card[data-winner] .offer-tag { background: var(--lime); color: var(--ink); }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .75rem;
+    }
+    .field { display: grid; gap: .32rem; font-size: .84rem; color: var(--panel-muted); }
+    .field input, .field select {
+      min-height: 2.55rem;
+      padding: .4rem .65rem;
+      border: 1px solid #62665a;
+      border-radius: .42rem;
+      background: var(--panel-raised);
+      color: var(--paper);
+      font-family: var(--mono);
+    }
+    .field select { font-family: Arial, Helvetica, sans-serif; }
+    .metrics {
+      margin: 1.15rem 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid #44473d;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .65rem;
+    }
+    .metrics > div { padding: .6rem .7rem; border-radius: .5rem; background: #2a2c26; }
+    .metrics dt { font-size: .74rem; color: var(--panel-muted); }
+    .metrics dd { margin: .22rem 0 0; font: 600 1.02rem var(--mono); font-variant-numeric: tabular-nums; }
+    .metrics .highlight { background: #343828; border: 1px solid #6f7c3c; }
+    .metrics .highlight dd { color: var(--lime); }
+
+    .guide {
+      margin-top: 2.5rem;
+      border-top: 1px solid var(--rule);
+      padding-block: clamp(1.8rem, 4.5vw, 3rem);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem clamp(1.6rem, 6vw, 5rem);
+    }
+    .guide h2 { margin: 0; font-size: 1.4rem; }
+    .guide p { margin: .55rem 0 0; color: var(--muted); line-height: 1.6; }
+    .nav-strip {
+      border-top: 1px solid var(--rule);
+      padding-block: 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem 1.1rem;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+    .page-footer {
+      min-height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    @media (max-width: 56rem) {
+      .offers, .guide { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 30rem) {
+      .field-grid, .metrics { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .masthead .currency, .head-actions, .nav-strip, .page-footer a { display: none; }
+      .offer-card { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; break-inside: avoid; }
+      .field input, .field select, .metrics > div { background: #f8f8f5; color: #000; border-color: #ccc; }
+      .metrics .highlight dd { color: #000; }
+      .verdict { background: #f2f2ea; border: 1px solid #999; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <label class="currency">
+      <select id="currency" aria-label="Currency">
+        __SALARYTRIO_CURRENCY_OPTIONS__
+      </select>
+    </label>
+  </header>
+
+  <main class="shell">
+    <div class="hero-head">
+      <div>
+        <h1>Compare two job offers.</h1>
+        <p class="lead">Compare total compensation and effective hourly rate side by side—accounting for base pay, annual bonus, weekly hours, and paid holidays/vacation days. Powered by Rust WebAssembly.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="copy-link" type="button">Copy comparison link</button>
+        <button class="btn" id="print-btn" type="button">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="verdict" aria-live="polite">
+      <div class="verdict-title" id="verdict-title">Offer B pays +$5,000.00/yr more</div>
+      <div class="verdict-sub" id="verdict-sub">Effective hourly: +$5.79/hr · Monthly: +$416.67/mo</div>
+    </div>
+
+    <form class="offers" id="compare-form">
+      <section class="offer-card" id="card-a">
+        <h2>Offer A <span class="offer-tag" id="tag-a">Baseline</span></h2>
+        <div class="field-grid">
+          <label class="field">Base pay
+            <input id="a-base" type="text" inputmode="decimal" value="85000">
+          </label>
+          <label class="field">Pay period
+            <select id="a-src">
+              <option value="2" selected>Yearly</option>
+              <option value="1">Monthly</option>
+              <option value="0">Hourly</option>
+            </select>
+          </label>
+          <label class="field">Annual bonus / cash
+            <input id="a-bonus" type="text" inputmode="decimal" value="5000">
+          </label>
+          <label class="field">Hours per week
+            <input id="a-hours" type="number" step="any" min="0.01" max="168" value="45">
+          </label>
+          <label class="field">Paid weeks / year
+            <input id="a-weeks" type="number" step="1" min="1" max="52" value="52">
+          </label>
+          <label class="field">Paid PTO + holidays (days)
+            <input id="a-pto" type="number" step="1" min="0" max="259" value="15">
+          </label>
+        </div>
+        <dl class="metrics">
+          <div><dt>Total annual gross</dt><dd id="a-annual">—</dd></div>
+          <div class="highlight"><dt>Effective hourly (worked)</dt><dd id="a-eff">—</dd></div>
+          <div><dt>Monthly gross</dt><dd id="a-monthly">—</dd></div>
+          <div><dt>Bi-weekly gross</dt><dd id="a-biweekly">—</dd></div>
+          <div><dt>Nominal hourly</dt><dd id="a-nom">—</dd></div>
+          <div><dt>Actual worked hours/yr</dt><dd id="a-whrs">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="offer-card" id="card-b">
+        <h2>Offer B <span class="offer-tag" id="tag-b">Higher total</span></h2>
+        <div class="field-grid">
+          <label class="field">Base pay
+            <input id="b-base" type="text" inputmode="decimal" value="90000">
+          </label>
+          <label class="field">Pay period
+            <select id="b-src">
+              <option value="2" selected>Yearly</option>
+              <option value="1">Monthly</option>
+              <option value="0">Hourly</option>
+            </select>
+          </label>
+          <label class="field">Annual bonus / cash
+            <input id="b-bonus" type="text" inputmode="decimal" value="5000">
+          </label>
+          <label class="field">Hours per week
+            <input id="b-hours" type="number" step="any" min="0.01" max="168" value="40">
+          </label>
+          <label class="field">Paid weeks / year
+            <input id="b-weeks" type="number" step="1" min="1" max="52" value="52">
+          </label>
+          <label class="field">Paid PTO + holidays (days)
+            <input id="b-pto" type="number" step="1" min="0" max="259" value="25">
+          </label>
+        </div>
+        <dl class="metrics">
+          <div><dt>Total annual gross</dt><dd id="b-annual">—</dd></div>
+          <div class="highlight"><dt>Effective hourly (worked)</dt><dd id="b-eff">—</dd></div>
+          <div><dt>Monthly gross</dt><dd id="b-monthly">—</dd></div>
+          <div><dt>Bi-weekly gross</dt><dd id="b-biweekly">—</dd></div>
+          <div><dt>Nominal hourly</dt><dd id="b-nom">—</dd></div>
+          <div><dt>Actual worked hours/yr</dt><dd id="b-whrs">—</dd></div>
+        </dl>
+      </section>
+    </form>
+
+    <section class="guide">
+      <div>
+        <h2>Why effective hourly rate beats headline salary</h2>
+        <p>A $90,000 role expecting 45 hours a week with 15 days of combined PTO and holidays works 2,205 hours a year ($40.82/hr). A $95,000 offer with 40 hours/week and 25 paid days off works 1,880 hours ($50.53/hr)—a 24% higher effective hourly rate even though the headline salary is only 5.5% higher.</p>
+      </div>
+      <div>
+        <h2>Comparing salaried vs. hourly offers</h2>
+        <p>Set Offer A to Yearly and Offer B to Hourly (or Monthly) to compare an employee offer directly against a contract or hourly role. For full contractor overhead and self-employment tax math, use the <a href="/freelance-rate-calculator">freelance rate calculator</a>.</p>
+      </div>
+    </section>
+
+    <nav class="nav-strip" aria-label="Related calculators">
+      <a href="/">Salary calculator</a>
+      <a href="/hourly-to-salary">Hourly to salary</a>
+      <a href="/salary-to-hourly">Salary to hourly</a>
+      <a href="/pay-raise-calculator">Pay raise calculator</a>
+      <a href="/overtime-calculator">Overtime calculator</a>
+      <a href="/freelance-rate-calculator">Freelance rate calculator</a>
+      <a href="/work-hours-by-country">Work hours by country</a>
+    </nav>
+  </main>
+
+  <footer class="page-footer shell">
+    <p>All calculations run locally in Rust WebAssembly. Gross compensation before tax.</p>
+    <a href="/privacy">Privacy</a>
+  </footer>
+
+  <script>
+    const currencyEl = document.getElementById('currency');
+    const copyBtn = document.getElementById('copy-link');
+    const printBtn = document.getElementById('print-btn');
+    document.getElementById('compare-form').addEventListener('submit', (e) => e.preventDefault());
+    printBtn.addEventListener('click', () => window.print());
+
+    function startCompare(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const cap = engine.input_capacity();
+      const in1 = new Uint8Array(engine.memory.buffer, engine.input_ptr(), cap);
+      const in2 = new Uint8Array(engine.memory.buffer, engine.input2_ptr(), cap);
+
+      function readSlot(slot) {
+        return decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
+      }
+      function getCurrency() {
+        const opt = currencyEl.selectedOptions[0];
+        const code = opt.value;
+        const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+          .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
+        return { code, symbol, precision: Number(opt.getAttribute('data-precision')) };
+      }
+      function writeBuf(buf, raw) {
+        const clean = String(raw || '').replace(/[^\d.,]/g, '').trim();
+        const bytes = encoder.encode(clean);
+        if (bytes.length > cap) return -1;
+        buf.set(bytes);
+        return bytes.length;
+      }
+
+      const ids = ['a-base', 'a-src', 'a-bonus', 'a-hours', 'a-weeks', 'a-pto', 'b-base', 'b-src', 'b-bonus', 'b-hours', 'b-weeks', 'b-pto'];
+
+      function runOffer(prefix, slot, curr) {
+        const len1 = writeBuf(in1, document.getElementById(`${prefix}-base`).value);
+        const len2 = writeBuf(in2, document.getElementById(`${prefix}-bonus`).value);
+        const src = Number(document.getElementById(`${prefix}-src`).value);
+        const hours100 = Math.round(Math.min(168, Math.max(0.01, Number(document.getElementById(`${prefix}-hours`).value) || 40)) * 100);
+        const weeks = Math.min(52, Math.max(1, Math.round(Number(document.getElementById(`${prefix}-weeks`).value) || 52)));
+        const maxOff = weeks * 5 - 1;
+        const pto = Math.min(maxOff, Math.max(0, Math.round(Number(document.getElementById(`${prefix}-pto`).value) || 0)));
+        if (len1 < 0 || len2 < 0) return false;
+        const st = engine.calc_offer(slot, len1, len2, src, curr.precision, hours100, weeks, pto);
+        if (st !== 1) return false;
+        const s = curr.symbol;
+        document.getElementById(`${prefix}-annual`).textContent = `${s}${readSlot(0)}`;
+        document.getElementById(`${prefix}-monthly`).textContent = `${s}${readSlot(1)}`;
+        document.getElementById(`${prefix}-biweekly`).textContent = `${s}${readSlot(2)}`;
+        document.getElementById(`${prefix}-nom`).textContent = `${s}${readSlot(3)}/hr`;
+        document.getElementById(`${prefix}-eff`).textContent = `${s}${readSlot(4)}/hr`;
+        document.getElementById(`${prefix}-whrs`).textContent = `${readSlot(5)} hrs`;
+        return true;
+      }
+
+      function compute() {
+        const curr = getCurrency();
+        const okA = runOffer('a', 0, curr);
+        const okB = runOffer('b', 1, curr);
+        const cardA = document.getElementById('card-a');
+        const cardB = document.getElementById('card-b');
+        const tagA = document.getElementById('tag-a');
+        const tagB = document.getElementById('tag-b');
+        if (!okA || !okB) {
+          document.getElementById('verdict-title').textContent = `Enter valid ${curr.code} amounts for both offers`;
+          document.getElementById('verdict-sub').textContent = '';
+          return;
+        }
+        const cmp = engine.diff_offers(curr.precision);
+        const annualDiff = `${curr.symbol}${readSlot(0)}`;
+        const effDiff = `${curr.symbol}${readSlot(1)}`;
+        const monthlyDiff = `${curr.symbol}${readSlot(2)}`;
+        const cmpAnnual = cmp & 3;
+        const cmpEff = (cmp >> 2) & 3;
+
+        cardA.toggleAttribute('data-winner', cmpAnnual === 2);
+        cardB.toggleAttribute('data-winner', cmpAnnual === 1);
+        tagA.textContent = cmpAnnual === 2 ? 'Higher annual' : 'Offer A';
+        tagB.textContent = cmpAnnual === 1 ? 'Higher annual' : 'Offer B';
+
+        if (cmpAnnual === 1) {
+          document.getElementById('verdict-title').textContent = `Offer B pays +${annualDiff}/yr more`;
+        } else if (cmpAnnual === 2) {
+          document.getElementById('verdict-title').textContent = `Offer A pays +${annualDiff}/yr more`;
+        } else {
+          document.getElementById('verdict-title').textContent = 'Both offers pay the same annual total';
+        }
+        const effText = cmpEff === 1
+          ? `Offer B +${effDiff}/hr effective`
+          : cmpEff === 2
+            ? `Offer A +${effDiff}/hr effective`
+            : 'Same effective hourly rate';
+        document.getElementById('verdict-sub').textContent = `${effText} · Monthly difference: ${monthlyDiff}/mo`;
+      }
+
+      const params = new URLSearchParams(location.search);
+      const reqCurr = params.get('currency')?.toUpperCase();
+      if (reqCurr && [...currencyEl.options].some((o) => o.value === reqCurr)) currencyEl.value = reqCurr;
+      for (const id of ids) {
+        if (params.has(id)) document.getElementById(id).value = params.get(id);
+      }
+
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      currencyEl.addEventListener('change', compute);
+
+      copyBtn.addEventListener('click', async () => {
+        const url = new URL(location.href);
+        url.search = '';
+        url.searchParams.set('currency', currencyEl.value);
+        for (const id of ids) url.searchParams.set(id, document.getElementById(id).value);
+        if (location.protocol.startsWith('http')) {
+          try { history.replaceState(null, '', url.pathname + url.search); } catch {}
+        }
+        try { await navigator.clipboard.writeText(url.toString()); } catch {}
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => { copyBtn.textContent = 'Copy comparison link'; }, 1800);
+      });
+
+      compute();
+    }
+
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startCompare(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

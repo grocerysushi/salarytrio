@@ -1,14 +1,20 @@
 # SalaryTrio
 
-SalaryTrio converts hourly, daily, weekly, bi-weekly, semi-monthly, monthly, and yearly gross pay in 155 currencies. All calculations run in the browser through Rust WebAssembly with no tracking scripts.
+SalaryTrio is a fast, zero-tracker, offline-capable gross salary calculator suite across 155 ISO 4217 currencies. Every calculator runs locally in the browser via a `#![no_std]` Rust WebAssembly (`u128` fixed-point) module with zero third-party scripts.
 
-## Run locally
+Live site: https://salarytrio.com/
 
-Open `dist/index.html` in a modern browser, or serve `dist/` with any static file server for clean URLs (`/hourly-to-salary`, `/uk-salary-calculator`, `/embed`, etc.).
+## Calculators & Guides
 
-## Build & test
+- **Salary converter** (`/`, `/hourly-to-salary`, `/salary-to-hourly`, `/monthly-to-hourly`, `/part-time-salary-calculator`) with Bi-weekly, Semi-monthly, Weekly, Daily, and Holidays/Vacation time-off adjustment
+- **Specialty Wasm calculators:** `/compare-job-offers`, `/pay-raise-calculator`, `/overtime-calculator`, `/freelance-rate-calculator`
+- **Localized country calculators:** UK (GBP), Canada (CAD), Australia (AUD), Europe (EUR), India (INR), Philippines (PHP), New Zealand (NZD), Singapore (SGD), Japan (JPY), Switzerland (CHF)
+- **31-country work-hours reference:** `/work-hours-by-country`
+- **Embeddable iframe widget:** `/embed`
 
-Install Rust and Node.js, then run these commands from the repository root:
+## Build, Test & IndexNow
+
+Install Rust and Node.js, then run from the repository root:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -16,6 +22,14 @@ node build.mjs
 node test.mjs
 ```
 
-`build.mjs` compiles `src/converter.rs`, embeds the WebAssembly module across the main calculator, 4 intent pages, 10 localized country/currency pages, and the embeddable widget (`dist/embed.html`), regenerates `sitemap.xml`, and copies all static assets from `src/` into `dist/`.
+After deploying updated pages, ping IndexNow (Bing, DuckDuckGo, Yahoo, Copilot):
+
+```sh
+node indexnow.mjs
+```
+
+## Data & License
 
 Currency names and decimal precision come from the September 17, 2026 current-currency list: [SIX ISO 4217 data](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html).
+
+Licensed under the [MIT License](LICENSE).

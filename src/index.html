@@ -19,6 +19,7 @@
   <meta name="twitter:description" content="__SALARYTRIO_DESCRIPTION__">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="canonical" href="__SALARYTRIO_CANONICAL__">
   <title>__SALARYTRIO_TITLE__</title>
   <script type="application/ld+json">
@@ -540,6 +541,16 @@ __SALARYTRIO_JSON_LD__
     }
     @media (prefers-reduced-motion: reduce) {
       .rate, .reset, .copy-link { transition: none; }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .masthead .currency, .cal-actions, .art, .schedule, .directory, .privacy, .page-footer a { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "calculator"; gap: 1rem; padding-block: 1rem; }
+      h1 { font-size: 2.5rem; }
+      .calculator { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .rate, .breakdown > div, .adjusted { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
+      .rate[data-source] { background: #eef4d0; }
+      .cal-footer, .breakdown dt, .adjusted-grid dt, .adjusted-head { color: #333; }
     }
   </style>
 </head>
@@ -1180,6 +1191,9 @@ __SALARYTRIO_YEARLY_LINKS__
         feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
         console.error(error);
       });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
