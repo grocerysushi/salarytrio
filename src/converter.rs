@@ -501,6 +501,265 @@ pub extern "C" fn diff_offers(minor_units: u32) -> i32 {
     cmp_annual | (cmp_eff << 2)
 }
 
+/// Progressive tax & take-home estimator:
+/// `regime`:
+///   0 = Custom flat effective rate (`extra_bp` = total tax % in basis points, e.g. 2500 = 25.00%)
+///   1 = United States (2026 Federal Single standard deduction $15,000 + 7 brackets + FICA SS 6.2% up to $176,100 + Medicare 1.45%/2.35% + `extra_bp` state/local %)
+///   2 = United Kingdom (2026/27 Personal Allowance £12,570 w/ £100k taper + 20%/40%/45% + Class 1 NI 8%/2%)
+///   3 = Canada (Federal BPA C$16,129 + 5 brackets 15%..33% + CPP + EI + `extra_bp` provincial %)
+///   4 = Australia (Resident Stage 3 brackets A$18,200 / 16% / 30% / 37% / 45% + 2% Medicare levy)
+///   5 = Eurozone / Germany benchmark (Basic allowance €12,096 + progressive 14%..45% + ~20% social insurance capped + `extra_bp` church/local %)
+///   6 = India (New Regime FY 2026-27 ₹75,000 std deduction + 0..30% slabs + 87A rebate up to ₹12.75L + 4% cess)
+///   7 = Japan (Employment deduction + basic ¥480k + 5%..45% national + 10% resident + ~14.5% social insurance)
+///
+/// Input slot 1 (`INPUT`): gross pay in `source` period (0=hourly, 1=monthly, 2=yearly)
+/// Output slots:
+///   0: Net hourly
+///   1: Net monthly
+///   2: Net yearly
+///   3: Net bi-weekly
+///   4: Annual income + state/local tax
+///   5: Annual social insurance / FICA / NI / Medicare
+///   6: Total annual tax & deductions
+///   7: Effective total tax rate (2 decimals, e.g. "24.15")
+///   8: Marginal tax rate (2 decimals, e.g. "31.65")
+#[no_mangle]
+pub extern "C" fn calc_tax(
+    len: u32,
+    source: u32,
+    minor_units: u32,
+    hours100: u32,
+    weeks_per_year: u32,
+    regime: u32,
+    extra_bp: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if !(1..=16_800).contains(&hours100) || !(1..=52).contains(&weeks_per_year) || extra_bp > 8_000 {
+        return -1;
+    }
+    let Some(&scale) = SCALES.get(minor_units as usize) else {
+        return -1;
+    };
+    let weeks = u128::from(weeks_per_year);
+    let source_rates = [u128::from(hours100) * weeks, 1_200, 100];
+    let Some(&src_rate) = source_rates.get(source as usize) else {
+        return -1;
+    };
+    let Some(parsed) = read_input_slot(false, len, minor_units as usize, scale) else {
+        return -1;
+    };
+    let Some(base_src) = parsed else {
+        return 0;
+    };
+    let Some(gross_annual) = mul_div_rounded(base_src, src_rate, 100) else {
+        return -1;
+    };
+
+    let (income_tax, social_tax, marginal_bp) = compute_regime_tax(gross_annual, scale, regime, u128::from(extra_bp));
+    let total_tax = income_tax.saturating_add(social_tax).min(gross_annual);
+    let net_annual = gross_annual.saturating_sub(total_tax);
+    let net_monthly = divide_rounded(net_annual, 12);
+    let net_biweekly = mul_div_rounded(net_annual, 2, weeks).unwrap_or(0);
+    let net_hourly = mul_div_rounded(net_annual, 100, u128::from(hours100) * weeks).unwrap_or(0);
+
+    let eff_bp = if gross_annual > 0 {
+        mul_div_rounded(total_tax, 10_000, gross_annual).unwrap_or(0)
+    } else {
+        0
+    };
+
+    let money = [
+        net_hourly,
+        net_monthly,
+        net_annual,
+        net_biweekly,
+        income_tax,
+        social_tax,
+        total_tax,
+    ];
+    write_results(&money, minor_units as usize, scale, 0);
+    write_single(7, eff_bp, 2, 100);
+    write_single(8, marginal_bp.min(9_900), 2, 100);
+    1
+}
+
+fn bracket_tax(taxable: u128, scale: u128, brackets: &[(u128, u128)]) -> (u128, u128) {
+    let mut tax = 0u128;
+    let mut prev = 0u128;
+    let mut marginal = brackets[0].1;
+    for &(cap_whole, rate_bp) in brackets {
+        let cap = if cap_whole == u128::MAX {
+            u128::MAX
+        } else {
+            cap_whole.saturating_mul(scale)
+        };
+        if taxable > prev {
+            let slice = taxable.min(cap) - prev;
+            tax += divide_rounded(slice * rate_bp, 10_000);
+            marginal = rate_bp;
+        }
+        if taxable <= cap {
+            break;
+        }
+        prev = cap;
+    }
+    (tax, marginal)
+}
+
+fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> (u128, u128, u128) {
+    match regime {
+        // 1: US Federal Single + FICA + optional state/local % (extra_bp)
+        1 => {
+            let std_ded = 15_000 * scale;
+            let taxable = gross.saturating_sub(std_ded);
+            let us_brackets = [
+                (11_925, 1_000),
+                (48_475, 1_200),
+                (103_350, 2_200),
+                (197_300, 2_400),
+                (250_525, 3_200),
+                (626_350, 3_500),
+                (u128::MAX, 3_700),
+            ];
+            let (fed, mut marg) = bracket_tax(taxable, scale, &us_brackets);
+            if gross <= std_ded {
+                marg = 0;
+            }
+            let state = divide_rounded(gross * extra_bp, 10_000);
+            let ss_cap = 176_100 * scale;
+            let ss = divide_rounded(gross.min(ss_cap) * 620, 10_000);
+            let med_base = divide_rounded(gross * 145, 10_000);
+            let med_add = divide_rounded(gross.saturating_sub(200_000 * scale) * 90, 10_000);
+            let fica_marg = if gross < ss_cap { 765 } else if gross >= 200_000 * scale { 235 } else { 145 };
+            (fed + state, ss + med_base + med_add, marg + extra_bp + fica_marg)
+        }
+        // 2: UK PAYE + Class 1 Employee NI
+        2 => {
+            let taper = gross.saturating_sub(100_000 * scale) / 2;
+            let allowance = (12_570 * scale).saturating_sub(taper);
+            let taxable = gross.saturating_sub(allowance);
+            let uk_brackets = [
+                (37_700, 2_000),
+                (125_140, 4_000),
+                (u128::MAX, 4_500),
+            ];
+            let (it, mut marg) = bracket_tax(taxable, scale, &uk_brackets);
+            if gross <= allowance {
+                marg = 0;
+            } else if gross > 100_000 * scale && gross <= 125_140 * scale {
+                marg = 6_000; // 60% effective band due to personal allowance taper
+            }
+            let ni_low = 12_570 * scale;
+            let ni_high = 50_270 * scale;
+            let ni_main = divide_rounded(gross.min(ni_high).saturating_sub(ni_low) * 800, 10_000);
+            let ni_upper = divide_rounded(gross.saturating_sub(ni_high) * 200, 10_000);
+            let ni_marg = if gross <= ni_low { 0 } else if gross <= ni_high { 800 } else { 200 };
+            (it, ni_main + ni_upper, marg + ni_marg)
+        }
+        // 3: Canada Federal + CPP/EI + provincial % (extra_bp)
+        3 => {
+            let bpa = 16_129 * scale;
+            let taxable = gross.saturating_sub(bpa);
+            let ca_brackets = [
+                (57_375, 1_500),
+                (114_750, 2_050),
+                (177_882, 2_600),
+                (253_414, 2_900),
+                (u128::MAX, 3_300),
+            ];
+            let (fed, mut marg) = bracket_tax(taxable, scale, &ca_brackets);
+            if gross <= bpa {
+                marg = 0;
+            }
+            let prov = divide_rounded(taxable * extra_bp, 10_000);
+            let cpp = divide_rounded(gross.min(71_300 * scale).saturating_sub(3_500 * scale) * 595, 10_000);
+            let ei = divide_rounded(gross.min(65_700 * scale) * 164, 10_000);
+            let soc_marg = if gross <= 65_700 * scale { 759 } else if gross <= 71_300 * scale { 595 } else { 0 };
+            (fed + prov, cpp + ei, marg + extra_bp + soc_marg)
+        }
+        // 4: Australia Resident Stage 3 + 2% Medicare Levy
+        4 => {
+            let au_brackets = [
+                (18_200, 0),
+                (45_000, 1_600),
+                (135_000, 3_000),
+                (190_000, 3_700),
+                (u128::MAX, 4_500),
+            ];
+            let (it, marg) = bracket_tax(gross, scale, &au_brackets);
+            let med = if gross > 26_000 * scale { divide_rounded(gross * 200, 10_000) } else { 0 };
+            let med_marg = if gross > 26_000 * scale { 200 } else { 0 };
+            (it, med, marg + med_marg)
+        }
+        // 5: Eurozone / Germany benchmark (progressive income tax + capped ~20% social insurance)
+        5 => {
+            let soc_cap = 96_600 * scale;
+            let social = divide_rounded(gross.min(soc_cap) * 2_000, 10_000);
+            let taxable = gross.saturating_sub(social).saturating_sub(12_096 * scale);
+            let eu_brackets = [
+                (18_000, 1_800),
+                (56_000, 3_000),
+                (265_000, 4_200),
+                (u128::MAX, 4_500),
+            ];
+            let (it, mut marg) = bracket_tax(taxable, scale, &eu_brackets);
+            if taxable == 0 {
+                marg = 0;
+            }
+            let extra = divide_rounded(it * extra_bp, 10_000);
+            let soc_marg = if gross < soc_cap { 2_000 } else { 0 };
+            (it + extra, social, marg + soc_marg)
+        }
+        // 6: India New Tax Regime FY 2026-27 (₹75k std deduction + slabs + 87A rebate up to ₹12.75L gross + 4% cess)
+        6 => {
+            let taxable = gross.saturating_sub(75_000 * scale);
+            if taxable <= 1_200_000 * scale {
+                return (0, 0, 0);
+            }
+            let in_brackets = [
+                (400_000, 0),
+                (800_000, 500),
+                (1_200_000, 1_000),
+                (1_600_000, 1_500),
+                (2_000_000, 2_000),
+                (2_400_000, 2_500),
+                (u128::MAX, 3_000),
+            ];
+            let (base_tax, marg) = bracket_tax(taxable, scale, &in_brackets);
+            let with_cess = divide_rounded(base_tax * 10_400, 10_000);
+            let marg_cess = divide_rounded(marg * 10_400, 10_000);
+            (with_cess, 0, marg_cess)
+        }
+        // 7: Japan (Social insurance ~14.5% + employment deduction + national & 10% resident tax)
+        7 => {
+            let social = divide_rounded(gross.min(16_000_000 * scale) * 1_450, 10_000);
+            let emp_ded = (divide_rounded(gross * 2_000, 10_000) + 440_000 * scale).min(1_950_000 * scale);
+            let taxable = gross.saturating_sub(social).saturating_sub(emp_ded).saturating_sub(480_000 * scale);
+            let jp_brackets = [
+                (1_950_000, 1_500),
+                (3_300_000, 2_000),
+                (6_950_000, 3_000),
+                (9_000_000, 3_300),
+                (18_000_000, 4_300),
+                (40_000_000, 5_000),
+                (u128::MAX, 5_500),
+            ];
+            let (it, mut marg) = bracket_tax(taxable, scale, &jp_brackets);
+            if taxable == 0 {
+                marg = 0;
+            }
+            (it, social, marg + 1_450)
+        }
+        // 0 or fallback: Custom flat effective rate (extra_bp)
+        _ => {
+            let tax = divide_rounded(gross * extra_bp, 10_000);
+            (tax, 0, extra_bp)
+        }
+    }
+}
+
 fn calculate(
     len: u32,
     source: u32,

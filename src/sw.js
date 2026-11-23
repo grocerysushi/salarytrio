@@ -1,10 +1,6 @@
 const CACHE = 'salarytrio-__SALARYTRIO_BUILD_HASH__';
 const PRECACHE = [
   '/',
-  '/hourly-to-salary',
-  '/salary-to-hourly',
-  '/monthly-to-hourly',
-  '/part-time-salary-calculator',
   '/compare-job-offers',
   '/pay-raise-calculator',
   '/overtime-calculator',
@@ -14,7 +10,6 @@ const PRECACHE = [
   '/favicon.png',
   '/icon-192.png',
   '/icon-512.png',
-  '/clock-and-calendar.jpg',
 ];
 
 self.addEventListener('install', (event) => {

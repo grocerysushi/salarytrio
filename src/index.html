@@ -3,27 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="__SALARYTRIO_DESCRIPTION__">
+  <meta name="description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates. Runs locally in Rust WebAssembly.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
-  <meta property="og:title" content="__SALARYTRIO_TITLE__">
-  <meta property="og:description" content="__SALARYTRIO_DESCRIPTION__">
-  <meta property="og:url" content="__SALARYTRIO_CANONICAL__">
+  <meta property="og:title" content="SalaryTrio — Gross & Take-Home Salary Calculator">
+  <meta property="og:description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates.">
+  <meta property="og:url" content="https://salarytrio.com/">
   <meta property="og:image" content="https://salarytrio.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="SalaryTrio gross salary calculator preview">
+  <meta property="og:image:alt" content="SalaryTrio salary calculator preview">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="__SALARYTRIO_TITLE__">
-  <meta name="twitter:description" content="__SALARYTRIO_DESCRIPTION__">
+  <meta name="twitter:title" content="SalaryTrio — Gross & Take-Home Salary Calculator">
+  <meta name="twitter:description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates.">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
-  <link rel="icon" type="image/png" href="favicon.png" sizes="96x96">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="canonical" href="__SALARYTRIO_CANONICAL__">
-  <title>__SALARYTRIO_TITLE__</title>
+  <link rel="canonical" href="https://salarytrio.com/">
+  <title>SalaryTrio — Gross &amp; Take-Home Salary Calculator</title>
   <script type="application/ld+json">
-__SALARYTRIO_JSON_LD__
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "SalaryTrio",
+          "url": "https://salarytrio.com/"
+        },
+        {
+          "@type": "WebApplication",
+          "name": "SalaryTrio Salary Calculator",
+          "url": "https://salarytrio.com/",
+          "description": "Convert hourly, bi-weekly, monthly, and yearly gross and net pay across 155 currencies.",
+          "applicationCategory": "FinanceApplication",
+          "operatingSystem": "Any",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        }
+      ]
+    }
   </script>
   <style>
     :root {
@@ -42,7 +61,7 @@ __SALARYTRIO_JSON_LD__
 
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; color: var(--ink); background: var(--paper); }
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
     .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
 
     .masthead {
@@ -51,7 +70,15 @@ __SALARYTRIO_JSON_LD__
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: .85rem 1.25rem;
+      padding-block: .65rem;
+    }
+    .brand-nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .8rem 1.5rem;
     }
     .wordmark {
       display: inline-flex;
@@ -80,6 +107,27 @@ __SALARYTRIO_JSON_LD__
       content: "";
       transform: rotate(-12deg);
     }
+    .tool-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem .9rem;
+      font-size: .88rem;
+      color: var(--muted);
+    }
+    .tool-nav a {
+      color: inherit;
+      text-decoration: none;
+      padding: .25rem .1rem;
+    }
+    .tool-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+    .tool-nav a[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: .24em;
+    }
+    .tool-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
     .currency { position: relative; min-width: 0; }
     .currency::after {
       position: absolute;
@@ -112,49 +160,114 @@ __SALARYTRIO_JSON_LD__
 
     .stage {
       display: grid;
-      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
       grid-template-areas:
         "intro calculator"
-        "art calculator";
+        "tax calculator";
       grid-template-rows: auto 1fr;
-      column-gap: clamp(2rem, 6vw, 6rem);
-      row-gap: clamp(1.8rem, 4vh, 2.9rem);
+      column-gap: clamp(2rem, 5vw, 4.5rem);
+      row-gap: 1.65rem;
       align-items: start;
-      padding-block: clamp(2.8rem, 8.3vh, 5.6rem) clamp(2.75rem, 7.3vh, 5rem);
+      padding-block: clamp(2.2rem, 6vh, 4.2rem);
     }
     .intro { grid-area: intro; }
     h1 {
       margin: -.085em 0 0 -.058em;
-      font-size: clamp(4.1rem, 7vw, 6.9rem);
-      line-height: .9;
+      font-size: clamp(3.6rem, 6.2vw, 5.9rem);
+      line-height: .91;
       font-weight: 750;
       letter-spacing: -.09em;
     }
     h1 span { display: block; }
     .intro p {
-      max-width: 25rem;
-      margin: 1.5rem 0 0;
+      max-width: 27rem;
+      margin: 1.2rem 0 0;
       color: var(--muted);
-      font-size: clamp(1rem, 1.4vw, 1.18rem);
+      font-size: clamp(.98rem, 1.3vw, 1.1rem);
       line-height: 1.52;
     }
 
-    .art {
-      grid-area: art;
-      overflow: hidden;
-      min-width: 0;
-      height: clamp(12.75rem, 30vh, 18.7rem);
-      margin: 0;
-      border-radius: .9rem;
-      background: #d9f95a;
+    .tax-card {
+      grid-area: tax;
+      padding: 1.25rem 1.35rem;
+      border: 1px solid var(--rule);
+      border-radius: 1rem;
+      background: #ecece3;
     }
-    .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .tax-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem .8rem;
+      margin-bottom: .9rem;
+    }
+    .tax-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      margin: 0;
+    }
+    .tax-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+      gap: .6rem;
+      margin-bottom: .95rem;
+    }
+    .tax-controls label {
+      display: grid;
+      gap: .28rem;
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tax-controls select, .tax-controls input {
+      min-height: 2.3rem;
+      padding: .35rem .55rem;
+      border: 1px solid #c3c6b8;
+      border-radius: .4rem;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: .84rem;
+    }
+    .tax-controls input { font-family: var(--mono); }
+    .tax-net-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .55rem;
+      margin: 0;
+    }
+    .tax-net-grid > div {
+      padding: .65rem .75rem;
+      border-radius: .55rem;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+    }
+    .tax-net-grid dt { font-size: .74rem; color: var(--muted); }
+    .tax-net-grid dd {
+      margin: .22rem 0 0;
+      font: 700 1.08rem / 1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .tax-meta {
+      margin-top: .75rem;
+      padding-top: .7rem;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .35rem .8rem;
+      font-size: .79rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
 
     .calculator {
       grid-area: calculator;
       min-width: 0;
       margin: 0;
-      padding: clamp(1.25rem, 3vw, 2.4rem);
+      padding: clamp(1.25rem, 3vw, 2.25rem);
       border-radius: 1.35rem;
       background: var(--panel);
       color: var(--paper);
@@ -166,7 +279,7 @@ __SALARYTRIO_JSON_LD__
       align-items: center;
       flex-wrap: wrap;
       gap: .75rem 1rem;
-      margin-bottom: clamp(1.15rem, 3vh, 1.65rem);
+      margin-bottom: clamp(1.1rem, 2.6vh, 1.5rem);
     }
     .cal-actions {
       display: inline-flex;
@@ -175,18 +288,18 @@ __SALARYTRIO_JSON_LD__
     }
     h2 {
       margin: 0;
-      font-size: clamp(1.25rem, 2.1vw, 1.7rem);
+      font-size: clamp(1.25rem, 2.1vw, 1.65rem);
       font-weight: 650;
       letter-spacing: -.055em;
     }
     .reset, .copy-link {
-      min-height: 2.45rem;
-      padding: .4rem .85rem;
+      min-height: 2.35rem;
+      padding: .38rem .8rem;
       border: 1px solid #62665a;
       border-radius: .38rem;
       background: none;
       color: var(--paper);
-      font-size: .875rem;
+      font-size: .85rem;
       cursor: pointer;
       transition: background-color 150ms, color 150ms, border-color 150ms;
     }
@@ -200,8 +313,8 @@ __SALARYTRIO_JSON_LD__
       grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
       column-gap: .85rem;
-      min-height: clamp(4.55rem, 11vh, 6.5rem);
-      padding: .65rem clamp(.85rem, 2vw, 1.5rem);
+      min-height: clamp(4.4rem, 10vh, 6.1rem);
+      padding: .65rem clamp(.85rem, 2vw, 1.45rem);
       border: 1px solid transparent;
       border-radius: .68rem;
       background: var(--panel-raised);
@@ -213,20 +326,20 @@ __SALARYTRIO_JSON_LD__
     .rate[data-source] { background: var(--lime); color: var(--ink); }
     .rate:focus-within { outline: 2px solid var(--lime); outline-offset: 3px; }
     .rate[data-source]:focus-within { outline-color: var(--paper); }
-    .period { font-size: clamp(.94rem, 1.28vw, 1.08rem); font-weight: 650; }
+    .period { font-size: clamp(.94rem, 1.25vw, 1.06rem); font-weight: 650; }
     .amount {
       display: flex;
       justify-content: flex-end;
       align-items: baseline;
       gap: .11em;
       min-width: 0;
-      font: 400 clamp(1.7rem, 3.15vw, 3.12rem) / 1 var(--mono);
+      font: 400 clamp(1.65rem, 3vw, 2.95rem) / 1 var(--mono);
       font-variant-numeric: tabular-nums;
     }
     .amount > span { flex-shrink: 0; white-space: nowrap; font-size: .64em; color: var(--panel-muted); }
     .rate[data-source] .amount > span { color: #485225; }
-    .rate[data-compact] .amount { font-size: clamp(1rem, 2.1vw, 2.1rem); }
-    .rate[data-compact="tight"] .amount { font-size: clamp(1rem, 1.65vw, 1.6rem); }
+    .rate[data-compact] .amount { font-size: clamp(1rem, 2.1vw, 2.05rem); }
+    .rate[data-compact="tight"] .amount { font-size: clamp(1rem, 1.6vw, 1.55rem); }
     .amount input {
       width: calc(var(--digits, 9) * 1ch + .11em);
       max-width: 100%;
@@ -254,21 +367,21 @@ __SALARYTRIO_JSON_LD__
       margin: .7rem 0 0;
     }
     .breakdown > div {
-      padding: .65rem .75rem;
+      padding: .62rem .72rem;
       border-radius: .55rem;
       background: #2a2c26;
       min-width: 0;
     }
     .breakdown dt {
-      font-size: .75rem;
+      font-size: .74rem;
       color: var(--panel-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .breakdown dd {
-      margin: .28rem 0 0;
-      font: 500 .95rem / 1.2 var(--mono);
+      margin: .26rem 0 0;
+      font: 500 .94rem / 1.2 var(--mono);
       font-variant-numeric: tabular-nums;
       color: var(--paper);
       white-space: nowrap;
@@ -293,7 +406,6 @@ __SALARYTRIO_JSON_LD__
       font-size: .78rem;
       color: var(--lime);
       font-weight: 600;
-      letter-spacing: .01em;
     }
     .adjusted-grid {
       display: grid;
@@ -321,9 +433,9 @@ __SALARYTRIO_JSON_LD__
       display: flex;
       align-items: flex-start;
       gap: .6rem;
-      margin-top: 1.25rem;
+      margin-top: 1.15rem;
       color: var(--panel-muted);
-      font-size: .875rem;
+      font-size: .86rem;
       line-height: 1.45;
     }
     .info {
@@ -338,10 +450,10 @@ __SALARYTRIO_JSON_LD__
     }
     .cal-footer p { margin: 0; }
     .schedule {
-      margin-top: 1rem;
+      margin-top: .95rem;
       border-top: 1px solid #46493e;
-      padding-top: .85rem;
-      font-size: .875rem;
+      padding-top: .8rem;
+      font-size: .86rem;
     }
     .schedule summary { width: fit-content; color: var(--panel-muted); cursor: pointer; }
     .schedule summary:focus-visible, .schedule input:focus-visible {
@@ -352,23 +464,24 @@ __SALARYTRIO_JSON_LD__
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: end;
-      gap: .75rem;
-      margin-top: .8rem;
+      gap: .7rem;
+      margin-top: .75rem;
     }
-    .schedule-fields label { display: grid; gap: .35rem; }
+    .schedule-fields label { display: grid; gap: .32rem; }
     .schedule-fields input {
       width: 100%;
-      min-height: 2.5rem;
+      min-height: 2.45rem;
       border: 1px solid #62665a;
       border-radius: .4rem;
-      padding: .4rem .55rem;
+      padding: .38rem .55rem;
       background: var(--panel-raised);
       color: var(--paper);
+      font-family: var(--mono);
     }
-    #schedule-feedback { margin: .65rem 0 0; color: #ffdda2; line-height: 1.4; }
+    #schedule-feedback { margin: .6rem 0 0; color: #ffdda2; line-height: 1.4; }
     #schedule-feedback:empty { margin: 0; }
     .cal-footer strong { color: var(--paper); font-weight: 600; }
-    #feedback { margin: .8rem 0 0; color: #ffdda2; font-size: .875rem; line-height: 1.4; }
+    #feedback { margin: .75rem 0 0; color: #ffdda2; font-size: .86rem; line-height: 1.4; }
     #feedback:empty { display: none; }
     .sr-only {
       position: absolute;
@@ -388,175 +501,57 @@ __SALARYTRIO_JSON_LD__
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 1rem;
+      gap: .8rem 1.5rem;
       border-top: 1px solid var(--rule);
       color: var(--muted);
       font-size: .84rem;
       line-height: 1.45;
     }
-    .page-footer p { margin: .8rem 0; }
-    .page-footer a, .privacy a, .guide a, .directory a { color: inherit; text-underline-offset: .18em; }
-    .page-footer a:focus-visible, .privacy a:focus-visible, .guide a:focus-visible, .directory a:focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 3px;
-    }
-    .guide {
-      border-top: 1px solid var(--rule);
-      display: grid;
-      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
-      gap: clamp(1.6rem, 6vw, 6rem);
-      padding-block: clamp(2rem, 5vw, 4rem);
-    }
-    .guide h2 { font-size: clamp(1.55rem, 3vw, 2.4rem); }
-    .guide p, .privacy p { margin: .85rem 0 0; line-height: 1.55; color: var(--muted); }
-    .conversion-guide h3 { margin: 1.1rem 0 0; font-size: 1rem; }
-    .conversion-guide h3 + p { margin-top: .3rem; }
-    .examples-title { margin: 0 0 .65rem; color: var(--muted); font-size: .875rem; }
-    .examples { margin: 0; }
-    .examples > div { padding-block: 1rem; border-bottom: 1px solid var(--rule); }
-    .examples > div:first-child { padding-top: .2rem; }
-    .examples dt { font-weight: 700; }
-    .examples dd { margin: .35rem 0 0; line-height: 1.55; color: var(--muted); }
+    .page-footer p { margin: .7rem 0; }
+    .footer-links { display: inline-flex; align-items: center; gap: 1.1rem; }
+    .page-footer a { color: inherit; text-underline-offset: .18em; }
+    .page-footer a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-    .ref-section {
-      border-top: 1px solid var(--rule);
-      padding-block: clamp(2rem, 4.5vw, 3.5rem);
-    }
-    .ref-section h2 { font-size: clamp(1.35rem, 2.4vw, 1.9rem); }
-    .table-wrap { overflow-x: auto; margin-top: 1.15rem; }
-    .ref-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-      font-size: .94rem;
-    }
-    .ref-table th, .ref-table td {
-      padding: .68rem .85rem;
-      border-bottom: 1px solid var(--rule);
-      text-align: right;
-      white-space: nowrap;
-    }
-    .ref-table th:first-child, .ref-table td:first-child { text-align: left; }
-    .ref-table th {
-      color: var(--muted);
-      font-size: .8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .03em;
-    }
-    .ref-table td { font-family: var(--mono); }
-    .ref-table tbody tr:hover { background: #ecece3; }
-
-    .directory {
-      border-top: 1px solid var(--rule);
-      padding-block: clamp(1.8rem, 4vw, 3rem);
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2rem clamp(1.6rem, 6vw, 6rem);
-    }
-    .directory h2 { font-size: 1rem; letter-spacing: -.02em; margin-bottom: .75rem; }
-    .nav-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: .45rem .85rem;
-      font-size: .92rem;
-      color: var(--muted);
-    }
-    .nav-list a[aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: none; }
-
-    .privacy {
-      border-top: 1px solid var(--rule);
-      padding-block: clamp(1.8rem, 4vw, 3rem);
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 1.8rem clamp(1.6rem, 6vw, 6rem);
-      align-items: start;
-    }
-    .privacy p { max-width: 43rem; }
-    .embed-details { margin-top: .8rem; }
-    .embed-details summary {
-      width: fit-content;
-      color: var(--ink);
-      font-size: .9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .embed-details summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-    .embed-code-wrap { margin-top: .7rem; display: grid; gap: .5rem; }
-    .embed-code {
-      width: 100%;
-      padding: .65rem .75rem;
-      border: 1px solid var(--rule);
-      border-radius: .45rem;
-      background: #ecece3;
-      color: var(--ink);
-      font: .78rem / 1.45 var(--mono);
-      resize: none;
-    }
-    .embed-copy {
-      justify-self: start;
-      min-height: 2.2rem;
-      padding: .35rem .8rem;
-      border: 1px solid var(--ink);
-      border-radius: .38rem;
-      background: var(--ink);
-      color: var(--paper);
-      font-size: .84rem;
-      cursor: pointer;
-    }
-    .embed-copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    @media (max-width: 56rem) {
-      .stage { column-gap: 1.6rem; }
-      h1 { font-size: clamp(3.5rem, 8.5vw, 5.2rem); }
-    }
-    @media (max-width: 50rem) {
-      .masthead { min-height: 4.25rem; }
+    @media (max-width: 54rem) {
       .stage {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "intro" "calculator" "art";
-        gap: 1.55rem;
-        padding-block: 2.35rem;
+        grid-template-areas: "intro" "calculator" "tax";
+        gap: 1.45rem;
+        padding-block: 2rem;
       }
-      h1 { font-size: clamp(2.95rem, 11.8vw, 5.1rem); }
+      h1 { font-size: clamp(2.85rem, 11vw, 4.8rem); }
       h1 span { display: inline; }
-      .intro p { margin-top: 1rem; }
-      .art { height: clamp(11rem, 48vw, 18rem); }
-      .rate { min-height: 4.4rem; }
-      .amount { font-size: clamp(1.55rem, 6.4vw, 2.65rem); }
       .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .adjusted-grid { grid-template-columns: minmax(0, 1fr); }
-      .calculator { border-radius: 1rem; }
-      .cal-footer { margin-top: 1.1rem; }
-      .guide, .directory, .privacy { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 23rem) {
-      .calculator { padding: .95rem; }
-      .rate { column-gap: .5rem; padding-inline: .65rem; }
-      .amount { font-size: 1.45rem; }
-      .amount input { letter-spacing: -.04em; }
+    @media (max-width: 28rem) {
+      .tax-controls, .tax-net-grid, .schedule-fields { grid-template-columns: minmax(0, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) {
       .rate, .reset, .copy-link { transition: none; }
     }
     @media print {
       body { background: #fff; color: #000; }
-      .masthead .currency, .cal-actions, .art, .schedule, .directory, .privacy, .page-footer a { display: none; }
-      .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "calculator"; gap: 1rem; padding-block: 1rem; }
-      h1 { font-size: 2.5rem; }
-      .calculator { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .masthead .currency, .tool-nav, .cal-actions, .schedule, .footer-links { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "calculator" "tax"; gap: 1rem; padding-block: 1rem; }
+      .calculator, .tax-card { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
       .rate, .breakdown > div, .adjusted { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
-      .rate[data-source] { background: #eef4d0; }
-      .cal-footer, .breakdown dt, .adjusted-grid dt, .adjusted-head { color: #333; }
     }
   </style>
 </head>
 <body>
   <header class="masthead shell">
-    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <div class="brand-nav">
+      <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+      <nav class="tool-nav" aria-label="Tools">
+        <a href="/" aria-current="page">Convert</a>
+        <a href="/compare-job-offers">Compare Offers</a>
+        <a href="/pay-raise-calculator">Raise</a>
+        <a href="/overtime-calculator">Overtime</a>
+        <a href="/freelance-rate-calculator">Freelance</a>
+        <a href="/work-hours-by-country">Hours by Country</a>
+      </nav>
+    </div>
     <label class="currency">
       <span class="sr-only">Currency</span>
       <select id="currency" name="currency" autocomplete="off">
@@ -568,13 +563,13 @@ __SALARYTRIO_JSON_LD__
   <main class="shell">
     <div class="stage">
       <div class="intro">
-        <h1>__SALARYTRIO_H1__</h1>
-        <p>__SALARYTRIO_INTRO__</p>
+        <h1><span>Salary</span> <span>calculator.</span></h1>
+        <p>Convert hourly, bi-weekly, monthly, and yearly gross pay across 155 currencies, with progressive tax and take-home estimates.</p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
         <div class="cal-header">
-          <h2 id="calculator-title">Convert your pay</h2>
+          <h2 id="calculator-title">Gross pay</h2>
           <div class="cal-actions">
             <button class="copy-link" id="copy-link" type="button">Copy link</button>
             <button class="reset" id="reset" type="button">Reset</button>
@@ -582,25 +577,25 @@ __SALARYTRIO_JSON_LD__
         </div>
 
         <div class="rates">
-          <label class="rate"__SALARYTRIO_SOURCE_0__>
+          <label class="rate" data-source>
             <span class="period">Hourly</span>
             <span class="amount">
-              <span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span>
-              <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: __SALARYTRIO_DIGITS_0__" value="__SALARYTRIO_VAL_0__" placeholder="—" spellcheck="false">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 5" value="36.00" placeholder="—" spellcheck="false">
             </span>
           </label>
-          <label class="rate"__SALARYTRIO_SOURCE_1__>
+          <label class="rate">
             <span class="period">Monthly</span>
             <span class="amount">
-              <span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span>
-              <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: __SALARYTRIO_DIGITS_1__" value="__SALARYTRIO_VAL_1__" placeholder="—" spellcheck="false">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 8" value="6,240.00" placeholder="—" spellcheck="false">
             </span>
           </label>
-          <label class="rate"__SALARYTRIO_SOURCE_2__>
+          <label class="rate">
             <span class="period">Yearly</span>
             <span class="amount">
-              <span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span>
-              <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: __SALARYTRIO_DIGITS_2__" value="__SALARYTRIO_VAL_2__" placeholder="—" spellcheck="false">
+              <span aria-hidden="true" data-currency-symbol>$</span>
+              <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 9" value="74,880.00" placeholder="—" spellcheck="false">
             </span>
           </label>
         </div>
@@ -608,19 +603,19 @@ __SALARYTRIO_JSON_LD__
         <dl class="breakdown" aria-label="Additional pay periods">
           <div>
             <dt>Bi-weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="biweekly">__SALARYTRIO_VAL_3__</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="biweekly">2,880.00</span></dd>
           </div>
           <div>
             <dt>Semi-monthly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="semimonthly">__SALARYTRIO_VAL_6__</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="semimonthly">3,120.00</span></dd>
           </div>
           <div>
             <dt>Weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="weekly">__SALARYTRIO_VAL_4__</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="weekly">1,440.00</span></dd>
           </div>
           <div>
             <dt>Daily (5d)</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="daily">__SALARYTRIO_VAL_5__</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="daily">288.00</span></dd>
           </div>
         </dl>
 
@@ -629,15 +624,15 @@ __SALARYTRIO_JSON_LD__
           <dl class="adjusted-grid">
             <div>
               <dt>Adjusted yearly (unpaid)</dt>
-              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-yearly">—</span></dd>
+              <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="adj-yearly">—</span></dd>
             </div>
             <div>
               <dt>Adjusted monthly (unpaid)</dt>
-              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-monthly">—</span></dd>
+              <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="adj-monthly">—</span></dd>
             </div>
             <div>
               <dt>Effective hourly (if paid)</dt>
-              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-hourly">—</span></dd>
+              <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="adj-hourly">—</span></dd>
             </div>
           </dl>
         </div>
@@ -645,16 +640,16 @@ __SALARYTRIO_JSON_LD__
         <p id="feedback" role="alert"></p>
         <div class="cal-footer" id="assumptions">
           <span class="info" aria-hidden="true">i</span>
-          <p>Based on <strong><span id="hours-summary">__SALARYTRIO_HOURS__</span> hours per week</strong> and <strong><span id="weeks-summary">__SALARYTRIO_WEEKS__</span> paid weeks per year.</strong> Daily assumes 5 workdays/week.</p>
+          <p>Based on <strong><span id="hours-summary">40</span> hours/week</strong> and <strong><span id="weeks-summary">52</span> paid weeks/year</strong> (5 workdays/week).</p>
         </div>
-        <details class="schedule" id="work-schedule"__SALARYTRIO_SCHEDULE_OPEN__>
+        <details class="schedule" id="work-schedule">
           <summary>Adjust work schedule &amp; time off</summary>
           <div class="schedule-fields">
             <label for="work-hours">Hours per week
-              <input id="work-hours" type="number" inputmode="decimal" value="__SALARYTRIO_HOURS__" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
+              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
             </label>
             <label for="work-weeks">Paid weeks per year
-              <input id="work-weeks" type="number" inputmode="numeric" value="__SALARYTRIO_WEEKS__" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
+              <input id="work-weeks" type="number" inputmode="numeric" value="52" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
             </label>
             <label for="work-holidays">Holidays per year (days)
               <input id="work-holidays" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
@@ -669,93 +664,65 @@ __SALARYTRIO_JSON_LD__
         <noscript><p>Enable JavaScript to calculate new amounts.</p></noscript>
       </form>
 
-      <figure class="art" aria-hidden="true">
-        <img src="clock-and-calendar.jpg" alt="" width="900" height="600" decoding="async">
-      </figure>
-    </div>
-
-    <section class="guide" aria-labelledby="guide-title">
-      <div class="conversion-guide">
-        <h2 id="guide-title">__SALARYTRIO_GUIDE_TITLE__</h2>
-__SALARYTRIO_GUIDE_HTML__
-      </div>
-      <div>
-        <h3 class="examples-title">__SALARYTRIO_EXAMPLES_TITLE__</h3>
-        <dl class="examples">
-__SALARYTRIO_EXAMPLES_HTML__
-        </dl>
-      </div>
-    </section>
-
-    <section class="ref-section" aria-labelledby="ref-table-title">
-      <h2 id="ref-table-title">__SALARYTRIO_TABLE_TITLE__</h2>
-      <div class="table-wrap">
-        <table class="ref-table">
-          <thead>
-            <tr>
-__SALARYTRIO_TABLE_HEAD__
-            </tr>
-          </thead>
-          <tbody>
-__SALARYTRIO_TABLE_ROWS__
-          </tbody>
-        </table>
-      </div>
-    </section>
-__SALARYTRIO_EXTRA_SECTION__
-    <nav class="directory" aria-label="Salary calculators">
-      <div>
-        <h2>Conversion &amp; specialty calculators</h2>
-        <ul class="nav-list">
-__SALARYTRIO_INTENT_LINKS__
-        </ul>
-      </div>
-      <div>
-        <h2>Country &amp; currency calculators</h2>
-        <ul class="nav-list">
-__SALARYTRIO_COUNTRY_LINKS__
-        </ul>
-      </div>
-      <div>
-        <h2>Popular hourly wages</h2>
-        <ul class="nav-list">
-__SALARYTRIO_HOURLY_LINKS__
-        </ul>
-      </div>
-      <div>
-        <h2>Popular annual salaries</h2>
-        <ul class="nav-list">
-__SALARYTRIO_YEARLY_LINKS__
-        </ul>
-      </div>
-    </nav>
-
-    <section class="privacy" id="privacy" aria-labelledby="privacy-title">
-      <div>
-        <h2 id="privacy-title">Privacy</h2>
-        <p>Your pay amounts and results stay in your browser—calculations run locally via Rust WebAssembly with no tracking scripts. <a href="/privacy">Read the privacy notice.</a></p>
-      </div>
-      <div>
-        <h2 id="embed-title">Embed this calculator</h2>
-        <p>Add SalaryTrio to a career guide, blog post, or resource page with a lightweight, zero-tracker iframe.</p>
-        <details class="embed-details">
-          <summary>Get embed code</summary>
-          <div class="embed-code-wrap">
-            <textarea class="embed-code" id="embed-code" rows="3" readonly aria-label="Embed HTML snippet">__SALARYTRIO_EMBED_SNIPPET__</textarea>
-            <button class="embed-copy" id="embed-copy" type="button">Copy embed code</button>
+      <section class="tax-card" aria-labelledby="tax-title">
+        <div class="tax-header">
+          <h2 id="tax-title">Estimated take-home pay</h2>
+          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 22.45%</span>
+        </div>
+        <div class="tax-controls">
+          <label for="tax-regime">Tax schedule
+            <select id="tax-regime">
+              <option value="1" selected>US Federal (Single) + FICA</option>
+              <option value="2">UK PAYE + National Insurance</option>
+              <option value="3">Canada Federal + CPP / EI</option>
+              <option value="4">Australia Resident + Medicare</option>
+              <option value="5">Eurozone / Germany benchmark</option>
+              <option value="6">India (New Regime FY 26–27)</option>
+              <option value="7">Japan (National + Resident + Social)</option>
+              <option value="0">Custom flat tax rate (%)</option>
+            </select>
+          </label>
+          <label for="tax-extra"><span id="tax-extra-label">State / local (%)</span>
+            <input id="tax-extra" type="number" step="0.1" min="0" max="80" value="4">
+          </label>
+        </div>
+        <dl class="tax-net-grid">
+          <div>
+            <dt>Net yearly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,068.88</span></dd>
           </div>
-        </details>
-      </div>
-    </section>
+          <div>
+            <dt>Net monthly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,839.07</span></dd>
+          </div>
+          <div>
+            <dt>Net bi-weekly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,233.42</span></dd>
+          </div>
+          <div>
+            <dt>Net hourly</dt>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">27.92</span></dd>
+          </div>
+        </dl>
+        <div class="tax-meta">
+          <span id="tax-income-summary">Income tax: $11,082.80</span>
+          <span id="tax-social-summary">Social / FICA: $5,728.32</span>
+          <span id="tax-marginal-summary">Marginal: 33.65%</span>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="page-footer shell">
-    <p>Amounts are rounded to the selected currency’s smallest unit.</p>
-    <a href="/privacy">Privacy</a>
+    <p>All calculations run locally in your browser via Rust WebAssembly.</p>
+    <div class="footer-links">
+      <a href="/embed">Embed widget</a>
+      <a href="/privacy">Privacy</a>
+      <a href="https://github.com/grocerysushi/salarytrio">GitHub</a>
+    </div>
   </footer>
 
   <script>
-    const PAGE_CONFIG = __SALARYTRIO_PAGE_CONFIG__;
     const periods = ['hourly', 'monthly', 'yearly'];
     const fields = periods.map((period) => document.getElementById(period));
     const secondary = [
@@ -768,8 +735,6 @@ __SALARYTRIO_YEARLY_LINKS__
     const announcement = document.getElementById('results-announcement');
     const reset = document.getElementById('reset');
     const copyLinkBtn = document.getElementById('copy-link');
-    const embedCode = document.getElementById('embed-code');
-    const embedCopyBtn = document.getElementById('embed-copy');
     const currencySelect = document.getElementById('currency');
     const hoursInput = document.getElementById('work-hours');
     const weeksInput = document.getElementById('work-weeks');
@@ -780,6 +745,19 @@ __SALARYTRIO_YEARLY_LINKS__
     const adjYearly = document.getElementById('adj-yearly');
     const adjMonthly = document.getElementById('adj-monthly');
     const adjHourly = document.getElementById('adj-hourly');
+    const taxRegimeEl = document.getElementById('tax-regime');
+    const taxExtraEl = document.getElementById('tax-extra');
+    const taxExtraLabel = document.getElementById('tax-extra-label');
+
+    const CURRENCY_TO_REGIME = {
+      USD: [1, '4', 'State / local (%)'],
+      GBP: [2, '0', 'Extra deduction (%)'],
+      CAD: [3, '7', 'Provincial (%)'],
+      AUD: [4, '0', 'Extra deduction (%)'],
+      EUR: [5, '0', 'Extra / church (%)'],
+      INR: [6, '0', 'Extra deduction (%)'],
+      JPY: [7, '0', 'Extra deduction (%)'],
+    };
 
     function resizeAmount(field, symbolLength = 1) {
       const length = Math.max(2, field.value.length);
@@ -797,20 +775,11 @@ __SALARYTRIO_YEARLY_LINKS__
       return text.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
     }
 
-    function normalizeLocaleDecimal(text, precision, preferComma) {
+    function normalizeLocaleDecimal(text) {
       const lastDot = text.lastIndexOf('.');
       const lastComma = text.lastIndexOf(',');
-      // Unambiguous European format such as "1.234,56"
       if (lastDot !== -1 && lastComma > lastDot) {
         return text.replaceAll('.', '').replace(',', '.');
-      }
-      // On comma-decimal pages (e.g. EU), treat a single comma with 1..precision trailing digits
-      // (unless 3 digits when precision !== 3) as a decimal separator.
-      if (preferComma && precision > 0 && lastDot === -1 && lastComma !== -1 && text.indexOf(',') === lastComma) {
-        const after = text.slice(lastComma + 1);
-        if (after.length > 0 && after.length <= precision && /^\d+$/.test(after) && !(after.length === 3 && precision !== 3)) {
-          return text.slice(0, lastComma) + '.' + after;
-        }
       }
       return text;
     }
@@ -820,23 +789,22 @@ __SALARYTRIO_YEARLY_LINKS__
       const decoder = new TextDecoder();
       const capacity = typeof engine.input_capacity === 'function' ? engine.input_capacity() : 64;
       const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), capacity);
-      const defaultSource = PAGE_CONFIG.source;
-      const defaultAmount = PAGE_CONFIG.amount;
+      const exampleHourly = '36.00';
       const symbols = document.querySelectorAll('[data-currency-symbol]');
       const defaultOption = currencySelect.querySelector('[selected]') || currencySelect.options[0];
       const defaultCurrency = readCurrency(defaultOption);
-      const hoursDefault = String(PAGE_CONFIG.hours);
-      const weeksDefault = String(PAGE_CONFIG.weeks);
+      const hoursDefault = '40';
+      const weeksDefault = '52';
       const hoursSummary = document.getElementById('hours-summary');
       const weeksSummary = document.getElementById('weeks-summary');
       const scheduleFeedback = document.getElementById('schedule-feedback');
       let currency = readCurrency(currencySelect.selectedOptions[0]);
-      let hoursHundredths = Math.round(Number(hoursDefault) * 100);
-      let paidWeeks = Number(weeksDefault);
+      let hoursHundredths = 4000;
+      let paidWeeks = 52;
       let holidaysDays = 0;
       let vacationDays = 0;
       let scheduleValid = true;
-      let source = defaultSource;
+      let source = 0;
       let lastNormalizedInput = '';
       let announcementTimer;
       let copyTimer;
@@ -846,6 +814,27 @@ __SALARYTRIO_YEARLY_LINKS__
         const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: code });
         const symbol = formatter.formatToParts(0).find((part) => part.type === 'currency')?.value ?? code;
         return { code, symbol, precision: Number(option.getAttribute('data-precision')) };
+      }
+
+      function syncRegimeForCurrency(code) {
+        const preset = CURRENCY_TO_REGIME[code];
+        if (preset) {
+          taxRegimeEl.value = String(preset[0]);
+          taxExtraEl.value = preset[1];
+          taxExtraLabel.textContent = preset[2];
+        } else {
+          taxRegimeEl.value = '0';
+          taxExtraEl.value = '25';
+          taxExtraLabel.textContent = 'Flat tax rate (%)';
+        }
+      }
+
+      function updateTaxLabel() {
+        const r = Number(taxRegimeEl.value);
+        if (r === 0) taxExtraLabel.textContent = 'Flat tax rate (%)';
+        else if (r === 1) taxExtraLabel.textContent = 'State / local (%)';
+        else if (r === 3) taxExtraLabel.textContent = 'Provincial (%)';
+        else taxExtraLabel.textContent = 'Extra tax (%)';
       }
 
       function stripCurrency(raw, denomination) {
@@ -881,11 +870,7 @@ __SALARYTRIO_YEARLY_LINKS__
         const uncurrencied = stripped === normalizeSpaces(text) && previous !== currency
           ? stripCurrency(text, currency)
           : stripped;
-        const normalized = normalizeLocaleDecimal(
-          uncurrencied,
-          previous.precision !== currency.precision ? previous.precision : currency.precision,
-          Boolean(PAGE_CONFIG.decimalComma),
-        );
+        const normalized = normalizeLocaleDecimal(uncurrencied);
         lastNormalizedInput = normalized;
         const value = encoder.encode(normalized);
         if (value.length > input.length) return -1;
@@ -897,16 +882,19 @@ __SALARYTRIO_YEARLY_LINKS__
         return engine.convert(value.length, period, currency.precision, hoursHundredths, paidWeeks);
       }
 
+      function readResult(slot) {
+        const result = new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot));
+        return decoder.decode(result);
+      }
+
       function updateAdjusted(period, baseStatus) {
         const daysOff = holidaysDays + vacationDays;
-        if (!adjustedPanel) return;
         if (daysOff <= 0 || baseStatus !== 1 || !scheduleValid) {
           adjustedPanel.hidden = true;
           return;
         }
-        const raw = fields[period].value.replaceAll(',', '').trim();
-        const text = raw || lastNormalizedInput;
-        const bytes = encoder.encode(text);
+        const raw = fields[period].value.replaceAll(',', '').trim() || lastNormalizedInput;
+        const bytes = encoder.encode(raw);
         if (bytes.length > input.length) {
           adjustedPanel.hidden = true;
           return;
@@ -925,9 +913,30 @@ __SALARYTRIO_YEARLY_LINKS__
         adjustedPanel.hidden = false;
       }
 
-      function readResult(period) {
-        const result = new Uint8Array(engine.memory.buffer, engine.result_ptr(period), engine.result_len(period));
-        return decoder.decode(result);
+      function updateTax(period, baseStatus) {
+        if (baseStatus !== 1 || !scheduleValid) {
+          for (const id of ['net-yearly', 'net-monthly', 'net-biweekly', 'net-hourly']) {
+            document.getElementById(id).textContent = '—';
+          }
+          return;
+        }
+        const raw = fields[period].value.replaceAll(',', '').trim() || lastNormalizedInput;
+        const bytes = encoder.encode(raw);
+        if (bytes.length > input.length) return;
+        input.set(bytes);
+        const regime = Number(taxRegimeEl.value);
+        const extraBp = Math.round(Math.min(80, Math.max(0, Number(taxExtraEl.value) || 0)) * 100);
+        const st = engine.calc_tax(bytes.length, period, currency.precision, hoursHundredths, paidWeeks, regime, extraBp);
+        if (st !== 1) return;
+        const s = currency.symbol;
+        document.getElementById('net-hourly').textContent = readResult(0);
+        document.getElementById('net-monthly').textContent = readResult(1);
+        document.getElementById('net-yearly').textContent = readResult(2);
+        document.getElementById('net-biweekly').textContent = readResult(3);
+        document.getElementById('tax-income-summary').textContent = `Income tax: ${s}${readResult(4)}`;
+        document.getElementById('tax-social-summary').textContent = `Social / FICA: ${s}${readResult(5)}`;
+        document.getElementById('tax-rate-pill').textContent = `Effective: ${readResult(7)}%`;
+        document.getElementById('tax-marginal-summary').textContent = `Marginal: ${readResult(8)}%`;
       }
 
       function buildShareUrl() {
@@ -949,18 +958,6 @@ __SALARYTRIO_YEARLY_LINKS__
         try {
           history.replaceState(null, '', url.pathname + url.search);
         } catch {}
-      }
-
-      function updateEmbedSnippet() {
-        if (!embedCode) return;
-        const params = new URLSearchParams();
-        params.set('currency', currency.code);
-        const raw = fields[source].value.replaceAll(',', '').trim();
-        if (raw) params.set(periods[source], raw);
-        if (hoursHundredths !== 4000) params.set('hours', String(hoursHundredths / 100));
-        if (paidWeeks !== 52) params.set('weeks', String(paidWeeks));
-        const src = `https://salarytrio.com/embed?${params.toString()}`;
-        embedCode.value = `<iframe src="${src}" title="SalaryTrio Salary Calculator" width="100%" height="430" style="border:0;max-width:560px;border-radius:16px" loading="lazy"></iframe>`;
       }
 
       function update(period, announce = true, previousCurrency, shouldSyncUrl = true) {
@@ -989,6 +986,7 @@ __SALARYTRIO_YEARLY_LINKS__
           node.textContent = status === 1 ? readResult(periodIndex) : '—';
         }
         updateAdjusted(period, status);
+        updateTax(period, status);
 
         const precision = currency.precision;
         const amountHint = precision === 0 ? 'a whole amount' : `an amount with up to ${precision} decimal places`;
@@ -999,10 +997,7 @@ __SALARYTRIO_YEARLY_LINKS__
             announcement.textContent = results.join(', ') || (previousCurrency ? `Currency set to ${currency.code}.` : '');
           }, 350);
         }
-        if (status === 1) {
-          updateEmbedSnippet();
-          if (shouldSyncUrl) syncUrl();
-        }
+        if (status === 1 && shouldSyncUrl) syncUrl();
       }
 
       for (const [period, field] of fields.entries()) {
@@ -1013,16 +1008,21 @@ __SALARYTRIO_YEARLY_LINKS__
           const status = calculate(period);
           if (status >= 0) field.value = status === 1 ? readResult(period) : '';
           resizeAmount(field, currency.symbol.length);
-          if (status === 1) syncUrl();
+          if (status === 1) {
+            updateAdjusted(period, status);
+            updateTax(period, status);
+            syncUrl();
+          }
         });
       }
 
       function resetAmounts(announce) {
         currencySelect.value = defaultCurrency.code;
         currency = defaultCurrency;
+        syncRegimeForCurrency(currency.code);
         showCurrency();
-        fields[defaultSource].value = defaultAmount;
-        update(defaultSource, announce, defaultCurrency, false);
+        fields[0].value = exampleHourly;
+        update(0, announce, defaultCurrency, false);
         if (location.protocol.startsWith('http') && location.search) {
           try {
             history.replaceState(null, '', location.pathname);
@@ -1083,6 +1083,7 @@ __SALARYTRIO_YEARLY_LINKS__
           if (opt) {
             currencySelect.value = opt.value;
             currency = readCurrency(opt);
+            syncRegimeForCurrency(currency.code);
           }
         }
         const reqHours = params.get('hours');
@@ -1107,16 +1108,24 @@ __SALARYTRIO_YEARLY_LINKS__
             return true;
           }
         }
-        fields[defaultSource].value = defaultAmount;
-        update(defaultSource, false, defaultCurrency, false);
+        fields[0].value = exampleHourly;
+        update(0, false, defaultCurrency, false);
         return true;
       }
 
       currencySelect.addEventListener('change', () => {
         const previous = currency;
         currency = readCurrency(currencySelect.selectedOptions[0]);
+        syncRegimeForCurrency(currency.code);
         showCurrency();
         update(source, true, previous);
+      });
+      taxRegimeEl.addEventListener('change', () => {
+        updateTaxLabel();
+        update(source, false, undefined, false);
+      });
+      taxExtraEl.addEventListener('input', () => {
+        update(source, false, undefined, false);
       });
       for (const inputEl of [hoursInput, weeksInput, holidaysInput, vacationInput]) {
         inputEl.addEventListener('input', () => {
@@ -1154,24 +1163,13 @@ __SALARYTRIO_YEARLY_LINKS__
           copyLinkBtn.removeAttribute('data-copied');
         }, 1800);
       });
-      if (embedCopyBtn && embedCode) {
-        embedCopyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(embedCode.value);
-          } catch {
-            embedCode.select();
-            document.execCommand('copy');
-          }
-          embedCopyBtn.textContent = 'Copied';
-          setTimeout(() => { embedCopyBtn.textContent = 'Copy embed code'; }, 1800);
-        });
-      }
 
+      syncRegimeForCurrency(currency.code);
       showCurrency();
       readSchedule();
       if (!applyUrlParams()) {
-        fields[defaultSource].value = defaultAmount;
-        update(defaultSource, false, defaultCurrency, false);
+        fields[0].value = exampleHourly;
+        update(0, false, defaultCurrency, false);
       }
     }
 
