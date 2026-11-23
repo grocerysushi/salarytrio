@@ -208,4 +208,79 @@ for (const [slug, file] of pages) {
   new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 }
 
+// 5. Home page reference content stays in step with the engine
+{
+  const html = readFileSync(join(dist, 'index.html'), 'utf8');
+  const rust = readFileSync(join(root, 'src', 'converter.rs'), 'utf8');
+
+  // Every row of the static wage tables must equal what the calculator shows (40h x 52wk).
+  function tableRows(kind) {
+    const table = html.match(new RegExp(`<table[^>]*data-wage-table="${kind}"[\\s\\S]*?<tbody>([\\s\\S]*?)</tbody>`));
+    assert.ok(table, `Missing ${kind} wage table`);
+    return [...table[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+      .map((row) => [...row[1].matchAll(/<t[hd][^>]*>\$([^<]+)<\/t[hd]>/g)].map((cell) => cell[1]));
+  }
+  // Engine slots: 0 hourly, 1 monthly, 2 yearly, 3 bi-weekly, 4 weekly
+  const hourlyRows = tableRows('hourly');
+  const yearlyRows = tableRows('yearly');
+  assert.equal(hourlyRows.length, 12);
+  assert.equal(yearlyRows.length, 12);
+  for (const [hourly, weekly, biweekly, monthly, yearly] of hourlyRows) {
+    assert.equal(engine.convert(write1(hourly), 0, 2, 4000, 52), 1);
+    assert.deepEqual([readSlot(4), readSlot(3), readSlot(1), readSlot(2)], [weekly, biweekly, monthly, yearly], `wage table row $${hourly}/hr`);
+  }
+  for (const [yearly, monthly, biweekly, weekly, hourly] of yearlyRows) {
+    assert.equal(engine.convert(write1(yearly), 2, 2, 4000, 52), 1);
+    assert.deepEqual([readSlot(1), readSlot(3), readSlot(4), readSlot(0)], [monthly, biweekly, weekly, hourly], `wage table row $${yearly}/yr`);
+  }
+
+  // Thresholds quoted in "How the numbers are worked out" must be the ones the engine uses.
+  // If a tax table changes in converter.rs, this fails until the page copy is updated too.
+  for (const [quoted, literal] of [
+    ['$16,100', '16_100 * scale'],
+    ['$184,500', '184_500 * scale'],
+    ['£12,570', '12_570 * scale'],
+    ['£50,270', '50_270 * scale'],
+    ['$28,011', '28_011 * scale'],
+    ['€96,600', '96_600 * scale'],
+    ['€12,096', '12_096 * scale'],
+    ['₹75,000', '75_000 * scale'],
+    ['¥480,000', '480_000 * scale'],
+  ]) {
+    assert.ok(html.includes(quoted), `Method notes no longer mention ${quoted}`);
+    assert.ok(rust.includes(literal), `Engine no longer uses ${literal}; update the method notes that quote ${quoted}`);
+  }
+
+  // Each tax schedule in the dropdown has a note explaining it.
+  assert.equal((html.match(/<article class="schedule-note">/g) || []).length, (html.match(/<select id="tax-regime">([\s\S]*?)<\/select>/)[1].match(/<option /g) || []).length);
+}
+
+// 6. Search snippets describe the tool, not the tech stack
+for (const [, file] of pages) {
+  const description = readFileSync(join(dist, file), 'utf8').match(/<meta name="description" content="([^"]*)"/)[1];
+  assert.ok(!/WebAssembly|Wasm|Rust/.test(description), `Tech stack in meta description of ${file}`);
+  assert.ok(description.length <= 170, `Meta description too long in ${file} (${description.length})`);
+}
+
+// 7. The privacy notice matches how the site is funded: while ads.txt names an ad
+// network, the notice must carry the advertising disclosures and no "no ads" claim.
+{
+  const privacy = readFileSync(join(dist, 'privacy.html'), 'utf8');
+  if (readFileSync(join(dist, 'ads.txt'), 'utf8').trim()) {
+    assert.ok(privacy.includes('Google AdSense'), 'Privacy notice must name the ad network in ads.txt');
+    assert.ok(privacy.includes('use cookies to serve ads'), 'Privacy notice must disclose advertising cookies');
+    assert.ok(privacy.includes('opt out of personalized advertising'), 'Privacy notice must explain the ad opt-out');
+    assert.ok(!privacy.includes('without cookies, analytics scripts, or advertising scripts'), 'Privacy notice still claims there is no advertising');
+  }
+}
+
+// 8. Pages never write amounts into the address bar (ad scripts and the host can read
+// it): the only history rewrite allowed is stripping the query back to the bare path.
+for (const [, file] of pages) {
+  const html = readFileSync(join(dist, file), 'utf8');
+  for (const call of html.matchAll(/history\.(?:replaceState|pushState)\(([^)]*)\)/g)) {
+    assert.equal(call[1].replace(/\s+/g, ''), "null,'',location.pathname", `${file} rewrites the address with more than the path: ${call[0]}`);
+  }
+}
+
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

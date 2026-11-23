@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare two job offers side by side across 155 currencies. Factor in base salary or hourly rate, annual bonus, weekly hours, and paid vacation days to find the true effective hourly rate.">
+  <meta name="description" content="Compare two job offers by total pay and effective hourly rate. Enter base pay, bonus, weekly hours and paid time off to see which offer pays more per hour worked.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
   <meta property="og:title" content="Job Offer Comparison Calculator — Effective Hourly & Total Pay | SalaryTrio">
-  <meta property="og:description" content="Compare Offer A vs. Offer B across base pay, bonus, weekly hours, and paid time off using Rust WebAssembly.">
+  <meta property="og:description" content="Compare Offer A vs. Offer B across base pay, bonus, weekly hours, and paid time off.">
   <meta property="og:url" content="https://salarytrio.com/compare-job-offers">
   <meta property="og:image" content="https://salarytrio.com/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
           "@type": "WebApplication",
           "name": "Job Offer Comparison Calculator",
           "url": "https://salarytrio.com/compare-job-offers",
-          "description": "Side-by-side job offer comparison calculator for base salary, bonus, weekly hours, and paid time off across 155 currencies.",
+          "description": "Side-by-side job offer comparison calculator for base salary, bonus, weekly hours, and paid time off.",
           "applicationCategory": "FinanceApplication",
           "operatingSystem": "Any",
           "isAccessibleForFree": true,
@@ -258,7 +258,7 @@
     <div class="hero-head">
       <div>
         <h1>Compare two job offers.</h1>
-        <p class="lead">Compare total compensation and effective hourly rate side by side—accounting for base pay, annual bonus, weekly hours, and paid holidays/vacation days. Powered by Rust WebAssembly.</p>
+        <p class="lead">Compare total compensation and effective hourly rate side by side—accounting for base pay, annual bonus, weekly hours, and paid holidays/vacation days.</p>
       </div>
       <div class="head-actions">
         <button class="btn" id="copy-link" type="button">Copy comparison link</button>
@@ -367,7 +367,7 @@
   </main>
 
   <footer class="page-footer shell">
-    <p>All calculations run locally in Rust WebAssembly. Gross compensation before tax.</p>
+    <p>All calculations run in your browser. Gross compensation before tax.</p>
     <a href="/privacy">Privacy</a>
   </footer>
 
@@ -489,24 +489,43 @@ __SALARYTRIO_INPUT_HELPERS__
         }
       }
 
+      // Amounts are never written to the address bar: scripts on the page (ads included)
+      // and the host can read it. They only appear there when someone opens a shared
+      // link, and an edit removes them so the address never disagrees with the page.
+      function clearSharedUrl() {
+        if (!location.protocol.startsWith('http') || !location.search) return;
+        try { history.replaceState(null, '', location.pathname); } catch {}
+      }
+      function onEdit() {
+        clearSharedUrl();
+        compute();
+      }
+
       for (const id of ids) {
         const el = document.getElementById(id);
-        el.addEventListener('input', compute);
-        el.addEventListener('change', compute);
+        el.addEventListener('input', onEdit);
+        el.addEventListener('change', onEdit);
       }
-      currencyEl.addEventListener('change', compute);
+      currencyEl.addEventListener('change', onEdit);
 
       copyBtn.addEventListener('click', async () => {
+        // The link goes to the clipboard only; the address bar is left alone.
         const url = new URL(location.href);
         url.search = '';
         url.searchParams.set('currency', currencyEl.value);
         for (const id of ids) url.searchParams.set(id, document.getElementById(id).value);
-        if (location.protocol.startsWith('http')) {
-          try { history.replaceState(null, '', url.pathname + url.search); } catch {}
-        }
         let copied = true;
-        try { await navigator.clipboard.writeText(url.toString()); } catch { copied = false; }
-        copyBtn.textContent = copied ? 'Copied' : 'Copy from address bar';
+        try {
+          await navigator.clipboard.writeText(url.toString());
+        } catch {
+          const tmp = document.createElement('input');
+          tmp.value = url.toString();
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { copied = document.execCommand('copy'); } catch { copied = false; }
+          tmp.remove();
+        }
+        copyBtn.textContent = copied ? 'Copied' : 'Copy failed';
         setTimeout(() => { copyBtn.textContent = 'Copy comparison link'; }, 1800);
       });
 

@@ -2,7 +2,7 @@
 
 SalaryTrio converts hourly, bi-weekly, monthly, and yearly pay across 155 ISO 4217 currencies, with progressive tax and take-home estimates, job-offer comparison, raise, overtime, and contractor rate calculators.
 
-All calculations run in the browser through a `#![no_std]` Rust WebAssembly module (`src/converter.rs`) with no external dependencies or tracking scripts.
+All calculations run in the browser through a `#![no_std]` Rust WebAssembly module (`src/converter.rs`) with no external dependencies. The site is funded by Google AdSense advertising (`src/ads.txt`); what that means for visitors is set out in `src/privacy.html`, which must be kept in step with any ad or analytics script added to the pages.
 
 ## Tools
 

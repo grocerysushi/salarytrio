@@ -69,6 +69,7 @@
     section { padding-block: 1.3rem; border-top: 1px solid var(--rule); }
     h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
     section p { margin: .55rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+    section code { font-family: "Consolas", "Liberation Mono", monospace; font-size: .92em; }
   </style>
 </head>
 <body>
@@ -79,11 +80,12 @@
   <main class="shell">
     <article aria-labelledby="privacy-title">
       <h1 id="privacy-title">Privacy</h1>
-      <p class="updated">Updated <time datetime="2026-11-22">November 22, 2026</time></p>
+      <p class="updated">Updated <time datetime="2026-11-23">November 23, 2026</time></p>
 
       <section aria-labelledby="calculator-data">
         <h2 id="calculator-data">Amounts you enter</h2>
-        <p>SalaryTrio calculates hourly, monthly, and yearly pay in your browser. The amounts you enter and the results stay in the current tab.</p>
+        <p>SalaryTrio does every calculation in your browser. The amounts you type are not submitted to a SalaryTrio server.</p>
+        <p>Shared links are the exception. “Copy link” puts your amount, currency and schedule into a link, for example <code>?yearly=80000</code>, and copies it to your clipboard; it does not change the address of the page you are on. When someone opens a link like that, the amounts in it are sent to our host as part of the page address, and scripts running on the page, including advertising scripts, can read that address. The amounts are removed from the address as soon as any value on the page is changed or reset.</p>
       </section>
 
       <section aria-labelledby="hosting">
@@ -91,9 +93,16 @@
         <p>Vercel hosts SalaryTrio and may receive technical information when you load the site, including your IP address, browser information, and approximate location derived from your IP address. <a href="https://vercel.com/legal/privacy-notice">Vercel Privacy Notice</a></p>
       </section>
 
+      <section aria-labelledby="advertising">
+        <h2 id="advertising">Advertising</h2>
+        <p>SalaryTrio is free to use and may show ads from Google AdSense. Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites. Google’s use of advertising cookies enables it and its partners to serve ads to you based on your visits to this site and other sites on the Internet.</p>
+        <p>You can opt out of personalized advertising in <a href="https://adssettings.google.com/">Google’s Ads Settings</a>. You can also opt out of some other vendors’ use of cookies for personalized advertising at <a href="https://www.aboutads.info/">aboutads.info</a>. Google explains what it receives in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</p>
+      </section>
+
       <section aria-labelledby="cookies">
-        <h2 id="cookies">Cookies, analytics, and advertising</h2>
-        <p>The calculator runs without cookies, analytics scripts, or advertising scripts.</p>
+        <h2 id="cookies">Cookies, analytics, and storage</h2>
+        <p>SalaryTrio sets no cookies of its own and runs no analytics scripts of its own. Advertising partners may set cookies as described above.</p>
+        <p>Your browser keeps a copy of the site’s pages on your device so the calculators still work offline. That copy holds the pages only, not the amounts you enter.</p>
       </section>
     </article>
   </main>

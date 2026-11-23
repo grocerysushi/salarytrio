@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates. Runs locally in Rust WebAssembly.">
+  <meta name="description" content="Convert hourly, monthly and yearly pay, adjust for your hours and time off, and estimate take-home pay with 2026 tax rates for the US, UK, Canada, Australia and India.">
   <meta name="theme-color" content="#f4f4ee">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SalaryTrio">
   <meta property="og:title" content="SalaryTrio — Gross & Take-Home Salary Calculator">
-  <meta property="og:description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates.">
+  <meta property="og:description" content="Convert hourly, monthly and yearly pay, adjust for your hours and time off, and estimate take-home pay with 2026 tax rates for the US, UK, Canada, Australia and India.">
   <meta property="og:url" content="https://salarytrio.com/">
   <meta property="og:image" content="https://salarytrio.com/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="SalaryTrio salary calculator preview">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SalaryTrio — Gross & Take-Home Salary Calculator">
-  <meta name="twitter:description" content="Convert hourly, bi-weekly, monthly, and yearly pay across 155 currencies with progressive tax and take-home estimates.">
+  <meta name="twitter:description" content="Convert hourly, monthly and yearly pay, adjust for your hours and time off, and estimate take-home pay with 2026 tax rates for the US, UK, Canada, Australia and India.">
   <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -35,7 +35,8 @@
           "@type": "WebApplication",
           "name": "SalaryTrio Salary Calculator",
           "url": "https://salarytrio.com/",
-          "description": "Convert hourly, bi-weekly, monthly, and yearly gross and net pay across 155 currencies.",
+          "description": "Convert hourly, monthly and yearly pay, adjust for hours and time off, and estimate take-home pay after tax.",
+          "dateModified": "2026-11-23",
           "applicationCategory": "FinanceApplication",
           "operatingSystem": "Any",
           "isAccessibleForFree": true,
@@ -231,6 +232,9 @@
       font-size: .84rem;
     }
     .tax-controls input { font-family: var(--mono); }
+    /* A select is as wide as its longest option unless told otherwise; keep it inside the card. */
+    .tax-controls label { min-width: 0; }
+    .tax-controls select, .tax-controls input { width: 100%; min-width: 0; }
     .tax-net-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -512,7 +516,92 @@
     .page-footer a { color: inherit; text-underline-offset: .18em; }
     .page-footer a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
+    .tax-note { margin: .7rem 0 0; font-size: .78rem; line-height: 1.45; color: var(--muted); }
+    .tax-note a, .notes a { color: inherit; text-underline-offset: .18em; }
+    .tax-note a:focus-visible, .notes a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+    .notes {
+      padding-block: clamp(1.8rem, 4.5vh, 3rem);
+      border-top: 1px solid var(--rule);
+    }
+    .notes > h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+      font-weight: 750;
+      line-height: 1.1;
+      letter-spacing: -.045em;
+    }
+    .notes-lede {
+      max-width: 48rem;
+      margin: .7rem 0 0;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.55;
+    }
+    .notes h3 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
+    .notes h3.notes-sub { margin-top: 2rem; font-size: 1.15rem; letter-spacing: -.03em; }
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.2rem 2.4rem;
+      margin-top: 1.4rem;
+    }
+    .notes ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .92rem; line-height: 1.55; }
+    .notes li + li { margin-top: .32rem; }
+    .schedule-notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .8rem;
+      margin-top: 1.2rem;
+    }
+    .schedule-note {
+      padding: 1rem 1.15rem 1.1rem;
+      border: 1px solid var(--rule);
+      border-radius: .8rem;
+      background: #ecece3;
+    }
+    .schedule-note h4 {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: .25rem .8rem;
+      margin: 0 0 .7rem;
+      font-size: 1rem;
+      letter-spacing: -.02em;
+    }
+    .schedule-note h4 span { font: 600 .74rem var(--mono); letter-spacing: 0; color: var(--muted); }
+    .schedule-note dl { display: grid; gap: .55rem; margin: 0; font-size: .88rem; line-height: 1.5; }
+    .schedule-note dt { font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .schedule-note dd { margin: .12rem 0 0; }
+    .wage-tables {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.6rem 2.4rem;
+      margin-top: 1.4rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    .wage-table { width: 100%; border-collapse: collapse; font: .84rem var(--mono); font-variant-numeric: tabular-nums; }
+    .wage-table caption {
+      padding-bottom: .55rem;
+      text-align: left;
+      font: 700 1rem Arial, Helvetica, sans-serif;
+      letter-spacing: -.02em;
+    }
+    .wage-table th, .wage-table td {
+      padding: .42rem .6rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .wage-table th:first-child { padding-left: 0; text-align: left; }
+    .wage-table td:last-child, .wage-table th:last-child { padding-right: 0; }
+    .wage-table thead th { font: 600 .74rem Arial, Helvetica, sans-serif; color: var(--muted); }
+    .wage-table tbody th { font-weight: 700; }
+
     @media (max-width: 54rem) {
+      .notes-grid, .schedule-notes, .wage-tables { grid-template-columns: minmax(0, 1fr); }
       .stage {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "intro" "calculator" "tax";
@@ -526,6 +615,8 @@
     }
     @media (max-width: 28rem) {
       .tax-controls, .tax-net-grid, .schedule-fields { grid-template-columns: minmax(0, 1fr); }
+      .wage-table { font-size: .72rem; }
+      .wage-table th, .wage-table td { padding: .4rem .28rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .rate, .reset, .copy-link { transition: none; }
@@ -564,7 +655,7 @@
     <div class="stage">
       <div class="intro">
         <h1><span>Salary</span> <span>calculator.</span></h1>
-        <p>Convert hourly, bi-weekly, monthly, and yearly gross pay across 155 currencies, with progressive tax and take-home estimates.</p>
+        <p>Convert between hourly, monthly and yearly pay, adjust for your hours and time off, and see an estimate of what you take home after tax.</p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
@@ -672,13 +763,13 @@
         <div class="tax-controls">
           <label for="tax-regime">Tax schedule
             <select id="tax-regime">
-              <option value="1" selected>US Federal (Single) + FICA</option>
-              <option value="2">UK PAYE + National Insurance</option>
-              <option value="3">Canada Federal + CPP / EI</option>
-              <option value="4">Australia Resident + Medicare</option>
-              <option value="5">Eurozone / Germany benchmark</option>
+              <option value="1" selected>US Federal 2026 (Single) + FICA</option>
+              <option value="2">UK 2026/27 PAYE + National Insurance</option>
+              <option value="3">Canada 2026 Federal + CPP / EI</option>
+              <option value="4">Australia 2026–27 Resident + Medicare</option>
+              <option value="5">Eurozone / Germany rough benchmark</option>
               <option value="6">India (New Regime FY 26–27)</option>
-              <option value="7">Japan (National + Resident + Social)</option>
+              <option value="7">Japan, approximate (National + Resident + Social)</option>
               <option value="0">Custom flat tax rate (%)</option>
             </select>
           </label>
@@ -709,8 +800,155 @@
           <span id="tax-social-summary">Social / FICA: $5,728.32</span>
           <span id="tax-marginal-summary">Marginal: 33.65%</span>
         </div>
+        <p class="tax-note">An estimate for one common case. <a href="#tax-method">See what each schedule includes and leaves out.</a></p>
       </section>
     </div>
+
+    <section class="notes" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How the numbers are worked out</h2>
+      <p class="notes-lede">Every figure is calculated from the one amount you typed, using exact decimal arithmetic, and rounded once to the currency’s smallest unit. Tax figures were last checked against the sources below on <time datetime="2026-11-23">23 November 2026</time>.</p>
+
+      <div class="notes-grid">
+        <div>
+          <h3>Gross pay</h3>
+          <ul>
+            <li>Yearly = hourly × hours per week × paid weeks per year. At 40 hours and 52 weeks that is 2,080 hours.</li>
+            <li>Monthly = yearly ÷ 12. Semi-monthly = yearly ÷ 24.</li>
+            <li>Weekly = yearly ÷ paid weeks. Bi-weekly = weekly × 2. Daily = weekly ÷ 5.</li>
+            <li>Choosing a currency changes the symbol and the number of decimals. It does not convert between currencies.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Time off</h3>
+          <ul>
+            <li>Holidays and vacation are counted in workdays, out of 5 per paid week.</li>
+            <li>“Adjusted (unpaid)” multiplies yearly and monthly pay by worked days ÷ total workdays, for time off you are not paid for.</li>
+            <li>“Effective hourly (if paid)” divides yearly pay by the hours you actually work, for time off you are paid for.</li>
+            <li>The take-home estimate uses your full gross pay, not the unpaid-adjusted figure.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 class="notes-sub" id="tax-method">Take-home estimates</h3>
+      <p class="notes-lede">Each tax schedule models one common case: an employee with a single job and no other income. It is an estimate for comparing offers and planning, not a payslip or tax advice. Unless a schedule says otherwise, the extra-percentage box beside it adds a flat percentage of gross pay.</p>
+
+      <div class="schedule-notes">
+        <article class="schedule-note">
+          <h4>United States <span>Tax year 2026</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>A single filer with the $16,100 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $184,500; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
+            <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill" rel="noopener">IRS inflation adjustments for 2026</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>United Kingdom <span>2026 to 2027</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>The £12,570 Personal Allowance, reduced by £1 for every £2 earned above £100,000; income tax at 20%, 40% and 45% for England, Wales and Northern Ireland; employee Class 1 National Insurance at 8% between £12,570 and £50,270 a year and 2% above.</dd></div>
+            <div><dt>Leaves out</dt><dd>Scottish income tax bands, pension contributions, student loan repayments and benefits in kind.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.gov.uk/income-tax-rates" rel="noopener">GOV.UK Income Tax rates</a>; <a href="https://www.gov.uk/national-insurance/how-much-you-pay" rel="noopener">GOV.UK National Insurance rates</a></dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>Canada <span>Tax year 2026</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>Federal brackets from 14% to 33%; the basic personal amount, Canada employment amount, and CPP and EI credits; employee CPP, second-tier CPP2 and EI contributions. Provincial tax is the flat percentage of taxable income you enter (7% to start).</dd></div>
+            <div><dt>Leaves out</dt><dd>Real provincial and territorial brackets and credits, Quebec’s QPP, QPIP and federal abatement, and RRSP deductions.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets.html" rel="noopener">CRA tax rates and income brackets</a></dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>Australia <span>2026–27</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>Resident rates of 0%, 15%, 30%, 37% and 45%; the 2% Medicare levy, phased in above $28,011 (the 2025–26 low-income threshold, the latest published).</dd></div>
+            <div><dt>Leaves out</dt><dd>The low income tax offset, study loan repayments, the Medicare levy surcharge, and superannuation.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents" rel="noopener">ATO resident tax rates</a>; <a href="https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners" rel="noopener">ATO Medicare levy reduction</a></dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>India <span>FY 2026–27, new regime</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>The ₹75,000 standard deduction; slab rates from 0% to 30%; the section 87A rebate, so taxable income up to ₹12 lakh pays no tax, with marginal relief just above it; 4% health and education cess.</dd></div>
+            <div><dt>Leaves out</dt><dd>The old regime and its deductions, the surcharge on income above ₹50 lakh, and provident fund contributions.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1" rel="noopener">Income Tax Department guidance for salaried individuals</a></dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>Eurozone / Germany <span>Rough benchmark</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>A simplified approximation loosely based on Germany: about 20% social contributions on pay up to €96,600, a €12,096 allowance, then bands of 18%, 30%, 42% and 45%. The church tax box adds a percentage of the income tax, not of gross pay.</dd></div>
+            <div><dt>Leaves out</dt><dd>Germany’s actual tax formula, tax classes and solidarity surcharge, and the rules of every other euro country. Treat the result as a ballpark only.</dd></div>
+            <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>Japan <span>Approximation</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>About 14.5% social insurance on pay up to ¥16 million; an employment income deduction of 20% of pay plus ¥440,000, capped at ¥1.95 million; a ¥480,000 basic deduction; national income tax from 5% to 45% plus 10% resident tax.</dd></div>
+            <div><dt>Leaves out</dt><dd>The exact deduction tables, spouse and dependant deductions, and the reconstruction surtax. Treat the result as a ballpark only.</dd></div>
+            <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
+          </dl>
+        </article>
+        <article class="schedule-note">
+          <h4>Custom flat rate <span>Any country</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>One percentage of gross pay, which you enter (25% to start). Use it for a country without a schedule here, or with the effective rate from your own payslip.</dd></div>
+            <div><dt>Leaves out</dt><dd>Everything else: no brackets, allowances or caps.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section class="notes" id="wages" aria-labelledby="wages-title">
+      <h2 id="wages-title">Common hourly wages and salaries</h2>
+      <p class="notes-lede">Gross US dollar amounts at 40 hours a week for 52 paid weeks, which is 2,080 hours a year. For other hours, weeks or currencies, use the calculator above.</p>
+      <div class="wage-tables">
+        <div class="table-wrap">
+          <table class="wage-table" data-wage-table="hourly">
+            <caption>Hourly wage to salary</caption>
+            <thead>
+              <tr><th scope="col">Hourly</th><th scope="col">Weekly</th><th scope="col">Bi-weekly</th><th scope="col">Monthly</th><th scope="col">Yearly</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">$15</th><td>$600.00</td><td>$1,200.00</td><td>$2,600.00</td><td>$31,200.00</td></tr>
+              <tr><th scope="row">$18</th><td>$720.00</td><td>$1,440.00</td><td>$3,120.00</td><td>$37,440.00</td></tr>
+              <tr><th scope="row">$20</th><td>$800.00</td><td>$1,600.00</td><td>$3,466.67</td><td>$41,600.00</td></tr>
+              <tr><th scope="row">$22</th><td>$880.00</td><td>$1,760.00</td><td>$3,813.33</td><td>$45,760.00</td></tr>
+              <tr><th scope="row">$25</th><td>$1,000.00</td><td>$2,000.00</td><td>$4,333.33</td><td>$52,000.00</td></tr>
+              <tr><th scope="row">$30</th><td>$1,200.00</td><td>$2,400.00</td><td>$5,200.00</td><td>$62,400.00</td></tr>
+              <tr><th scope="row">$35</th><td>$1,400.00</td><td>$2,800.00</td><td>$6,066.67</td><td>$72,800.00</td></tr>
+              <tr><th scope="row">$40</th><td>$1,600.00</td><td>$3,200.00</td><td>$6,933.33</td><td>$83,200.00</td></tr>
+              <tr><th scope="row">$50</th><td>$2,000.00</td><td>$4,000.00</td><td>$8,666.67</td><td>$104,000.00</td></tr>
+              <tr><th scope="row">$60</th><td>$2,400.00</td><td>$4,800.00</td><td>$10,400.00</td><td>$124,800.00</td></tr>
+              <tr><th scope="row">$75</th><td>$3,000.00</td><td>$6,000.00</td><td>$13,000.00</td><td>$156,000.00</td></tr>
+              <tr><th scope="row">$100</th><td>$4,000.00</td><td>$8,000.00</td><td>$17,333.33</td><td>$208,000.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="wage-table" data-wage-table="yearly">
+            <caption>Salary to hourly wage</caption>
+            <thead>
+              <tr><th scope="col">Yearly</th><th scope="col">Monthly</th><th scope="col">Bi-weekly</th><th scope="col">Weekly</th><th scope="col">Hourly</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">$35,000</th><td>$2,916.67</td><td>$1,346.15</td><td>$673.08</td><td>$16.83</td></tr>
+              <tr><th scope="row">$40,000</th><td>$3,333.33</td><td>$1,538.46</td><td>$769.23</td><td>$19.23</td></tr>
+              <tr><th scope="row">$45,000</th><td>$3,750.00</td><td>$1,730.77</td><td>$865.38</td><td>$21.63</td></tr>
+              <tr><th scope="row">$50,000</th><td>$4,166.67</td><td>$1,923.08</td><td>$961.54</td><td>$24.04</td></tr>
+              <tr><th scope="row">$60,000</th><td>$5,000.00</td><td>$2,307.69</td><td>$1,153.85</td><td>$28.85</td></tr>
+              <tr><th scope="row">$70,000</th><td>$5,833.33</td><td>$2,692.31</td><td>$1,346.15</td><td>$33.65</td></tr>
+              <tr><th scope="row">$75,000</th><td>$6,250.00</td><td>$2,884.62</td><td>$1,442.31</td><td>$36.06</td></tr>
+              <tr><th scope="row">$80,000</th><td>$6,666.67</td><td>$3,076.92</td><td>$1,538.46</td><td>$38.46</td></tr>
+              <tr><th scope="row">$90,000</th><td>$7,500.00</td><td>$3,461.54</td><td>$1,730.77</td><td>$43.27</td></tr>
+              <tr><th scope="row">$100,000</th><td>$8,333.33</td><td>$3,846.15</td><td>$1,923.08</td><td>$48.08</td></tr>
+              <tr><th scope="row">$120,000</th><td>$10,000.00</td><td>$4,615.38</td><td>$2,307.69</td><td>$57.69</td></tr>
+              <tr><th scope="row">$150,000</th><td>$12,500.00</td><td>$5,769.23</td><td>$2,884.62</td><td>$72.12</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="page-footer shell">
@@ -981,15 +1219,17 @@
         return url;
       }
 
-      function syncUrl() {
-        if (!scheduleValid || !location.protocol.startsWith('http')) return;
-        const url = buildShareUrl();
+      // Amounts are never written to the address bar: scripts on the page (ads included)
+      // and the host can read it. They only appear there when someone opens a shared
+      // link, and this removes them as soon as the page no longer matches that link.
+      function clearSharedUrl() {
+        if (!location.protocol.startsWith('http') || !location.search) return;
         try {
-          history.replaceState(null, '', url.pathname + url.search);
+          history.replaceState(null, '', location.pathname);
         } catch {}
       }
 
-      function update(period, announce = true, previousCurrency, shouldSyncUrl = true) {
+      function update(period, announce = true, previousCurrency, userEdit = true) {
         source = period;
         const status = calculate(period, previousCurrency);
         const results = [];
@@ -1026,7 +1266,7 @@
             announcement.textContent = results.join(', ') || (previousCurrency ? `Currency set to ${currency.code}.` : '');
           }, 350);
         }
-        if (status === 1 && shouldSyncUrl) syncUrl();
+        if (userEdit) clearSharedUrl();
       }
 
       for (const [period, field] of fields.entries()) {
@@ -1040,7 +1280,6 @@
           if (status === 1) {
             updateAdjusted(period, status);
             updateTax(period, status);
-            syncUrl();
           }
         });
       }
@@ -1052,11 +1291,7 @@
         showCurrency();
         fields[0].value = exampleHourly;
         update(0, announce, defaultCurrency, false);
-        if (location.protocol.startsWith('http') && location.search) {
-          try {
-            history.replaceState(null, '', location.pathname);
-          } catch {}
-        }
+        clearSharedUrl();
       }
 
       function showCurrency() {
@@ -1172,8 +1407,8 @@
         resetAmounts(true);
       });
       copyLinkBtn.addEventListener('click', async () => {
+        // The link goes to the clipboard only; the address bar is left alone.
         const url = buildShareUrl().toString();
-        syncUrl();
         try {
           await navigator.clipboard.writeText(url);
         } catch {
