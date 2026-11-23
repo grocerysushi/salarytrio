@@ -10,14 +10,14 @@
   <meta property="og:title" content="__SALARYTRIO_TITLE__">
   <meta property="og:description" content="__SALARYTRIO_DESCRIPTION__">
   <meta property="og:url" content="__SALARYTRIO_CANONICAL__">
-  <meta property="og:image" content="https://salarytrio.com/clock-and-calendar.jpg">
-  <meta property="og:image:width" content="900">
-  <meta property="og:image:height" content="600">
-  <meta property="og:image:alt" content="Clock and calendar illustration for SalaryTrio salary calculator">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SalaryTrio gross salary calculator preview">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="__SALARYTRIO_TITLE__">
   <meta name="twitter:description" content="__SALARYTRIO_DESCRIPTION__">
-  <meta name="twitter:image" content="https://salarytrio.com/clock-and-calendar.jpg">
+  <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
   <link rel="icon" type="image/png" href="favicon.png" sizes="96x96">
   <link rel="canonical" href="__SALARYTRIO_CANONICAL__">
   <title>__SALARYTRIO_TITLE__</title>
@@ -279,6 +279,42 @@ __SALARYTRIO_JSON_LD__
       margin-right: .08em;
       font-size: .88em;
     }
+    .adjusted {
+      margin-top: .7rem;
+      padding: .75rem .85rem;
+      border: 1px solid #4d5144;
+      border-radius: .6rem;
+      background: #272923;
+    }
+    .adjusted[hidden] { display: none; }
+    .adjusted-head {
+      margin: 0 0 .5rem;
+      font-size: .78rem;
+      color: var(--lime);
+      font-weight: 600;
+      letter-spacing: .01em;
+    }
+    .adjusted-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .5rem;
+      margin: 0;
+    }
+    .adjusted-grid dt { font-size: .73rem; color: var(--panel-muted); }
+    .adjusted-grid dd {
+      margin: .22rem 0 0;
+      font: 500 .92rem / 1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--paper);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .adjusted-grid dd [data-currency-symbol] {
+      color: var(--panel-muted);
+      margin-right: .08em;
+      font-size: .88em;
+    }
 
     .cal-footer {
       display: flex;
@@ -491,6 +527,7 @@ __SALARYTRIO_JSON_LD__
       .rate { min-height: 4.4rem; }
       .amount { font-size: clamp(1.55rem, 6.4vw, 2.65rem); }
       .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adjusted-grid { grid-template-columns: minmax(0, 1fr); }
       .calculator { border-radius: 1rem; }
       .cal-footer { margin-top: 1.1rem; }
       .guide, .directory, .privacy { grid-template-columns: minmax(0, 1fr); }
@@ -576,19 +613,43 @@ __SALARYTRIO_JSON_LD__
           </div>
         </dl>
 
+        <div class="adjusted" id="adjusted-panel" hidden>
+          <p class="adjusted-head" id="adjusted-heading">Adjusted for time off</p>
+          <dl class="adjusted-grid">
+            <div>
+              <dt>Adjusted yearly (unpaid)</dt>
+              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-yearly">—</span></dd>
+            </div>
+            <div>
+              <dt>Adjusted monthly (unpaid)</dt>
+              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-monthly">—</span></dd>
+            </div>
+            <div>
+              <dt>Effective hourly (if paid)</dt>
+              <dd><span aria-hidden="true" data-currency-symbol>__SALARYTRIO_SYMBOL__</span><span id="adj-hourly">—</span></dd>
+            </div>
+          </dl>
+        </div>
+
         <p id="feedback" role="alert"></p>
         <div class="cal-footer" id="assumptions">
           <span class="info" aria-hidden="true">i</span>
           <p>Based on <strong><span id="hours-summary">__SALARYTRIO_HOURS__</span> hours per week</strong> and <strong><span id="weeks-summary">__SALARYTRIO_WEEKS__</span> paid weeks per year.</strong> Daily assumes 5 workdays/week.</p>
         </div>
         <details class="schedule" id="work-schedule"__SALARYTRIO_SCHEDULE_OPEN__>
-          <summary>Adjust work schedule</summary>
+          <summary>Adjust work schedule &amp; time off</summary>
           <div class="schedule-fields">
             <label for="work-hours">Hours per week
               <input id="work-hours" type="number" inputmode="decimal" value="__SALARYTRIO_HOURS__" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
             </label>
             <label for="work-weeks">Paid weeks per year
               <input id="work-weeks" type="number" inputmode="numeric" value="__SALARYTRIO_WEEKS__" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-holidays">Holidays per year (days)
+              <input id="work-holidays" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-vacation">Vacation days per year
+              <input id="work-vacation" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
             </label>
           </div>
           <p id="schedule-feedback" role="status"></p>
@@ -621,12 +682,7 @@ __SALARYTRIO_EXAMPLES_HTML__
         <table class="ref-table">
           <thead>
             <tr>
-              <th scope="col">Hourly</th>
-              <th scope="col">Daily (5d)</th>
-              <th scope="col">Weekly</th>
-              <th scope="col">Bi-weekly</th>
-              <th scope="col">Monthly</th>
-              <th scope="col">Yearly</th>
+__SALARYTRIO_TABLE_HEAD__
             </tr>
           </thead>
           <tbody>
@@ -635,10 +691,10 @@ __SALARYTRIO_TABLE_ROWS__
         </table>
       </div>
     </section>
-
+__SALARYTRIO_EXTRA_SECTION__
     <nav class="directory" aria-label="Salary calculators">
       <div>
-        <h2>Conversion calculators</h2>
+        <h2>Conversion &amp; specialty calculators</h2>
         <ul class="nav-list">
 __SALARYTRIO_INTENT_LINKS__
         </ul>
@@ -647,6 +703,18 @@ __SALARYTRIO_INTENT_LINKS__
         <h2>Country &amp; currency calculators</h2>
         <ul class="nav-list">
 __SALARYTRIO_COUNTRY_LINKS__
+        </ul>
+      </div>
+      <div>
+        <h2>Popular hourly wages</h2>
+        <ul class="nav-list">
+__SALARYTRIO_HOURLY_LINKS__
+        </ul>
+      </div>
+      <div>
+        <h2>Popular annual salaries</h2>
+        <ul class="nav-list">
+__SALARYTRIO_YEARLY_LINKS__
         </ul>
       </div>
     </nav>
@@ -694,6 +762,13 @@ __SALARYTRIO_COUNTRY_LINKS__
     const currencySelect = document.getElementById('currency');
     const hoursInput = document.getElementById('work-hours');
     const weeksInput = document.getElementById('work-weeks');
+    const holidaysInput = document.getElementById('work-holidays');
+    const vacationInput = document.getElementById('work-vacation');
+    const adjustedPanel = document.getElementById('adjusted-panel');
+    const adjustedHeading = document.getElementById('adjusted-heading');
+    const adjYearly = document.getElementById('adj-yearly');
+    const adjMonthly = document.getElementById('adj-monthly');
+    const adjHourly = document.getElementById('adj-hourly');
 
     function resizeAmount(field, symbolLength = 1) {
       const length = Math.max(2, field.value.length);
@@ -747,8 +822,11 @@ __SALARYTRIO_COUNTRY_LINKS__
       let currency = readCurrency(currencySelect.selectedOptions[0]);
       let hoursHundredths = Math.round(Number(hoursDefault) * 100);
       let paidWeeks = Number(weeksDefault);
+      let holidaysDays = 0;
+      let vacationDays = 0;
       let scheduleValid = true;
       let source = defaultSource;
+      let lastNormalizedInput = '';
       let announcementTimer;
       let copyTimer;
 
@@ -797,6 +875,7 @@ __SALARYTRIO_COUNTRY_LINKS__
           previous.precision !== currency.precision ? previous.precision : currency.precision,
           Boolean(PAGE_CONFIG.decimalComma),
         );
+        lastNormalizedInput = normalized;
         const value = encoder.encode(normalized);
         if (value.length > input.length) return -1;
         input.set(value);
@@ -805,6 +884,34 @@ __SALARYTRIO_COUNTRY_LINKS__
           if (status >= 0) return status;
         }
         return engine.convert(value.length, period, currency.precision, hoursHundredths, paidWeeks);
+      }
+
+      function updateAdjusted(period, baseStatus) {
+        const daysOff = holidaysDays + vacationDays;
+        if (!adjustedPanel) return;
+        if (daysOff <= 0 || baseStatus !== 1 || !scheduleValid) {
+          adjustedPanel.hidden = true;
+          return;
+        }
+        const raw = fields[period].value.replaceAll(',', '').trim();
+        const text = raw || lastNormalizedInput;
+        const bytes = encoder.encode(text);
+        if (bytes.length > input.length) {
+          adjustedPanel.hidden = true;
+          return;
+        }
+        input.set(bytes);
+        const adjStatus = engine.convert_adjusted(bytes.length, period, currency.precision, hoursHundredths, paidWeeks, daysOff);
+        if (adjStatus !== 1) {
+          adjustedPanel.hidden = true;
+          return;
+        }
+        const workedDays = paidWeeks * 5 - daysOff;
+        adjustedHeading.textContent = `Adjusted for ${daysOff} day${daysOff === 1 ? '' : 's'} off (${workedDays} worked days/yr)`;
+        adjHourly.textContent = readResult(0);
+        adjMonthly.textContent = readResult(1);
+        adjYearly.textContent = readResult(2);
+        adjustedPanel.hidden = false;
       }
 
       function readResult(period) {
@@ -820,6 +927,8 @@ __SALARYTRIO_COUNTRY_LINKS__
         if (raw) url.searchParams.set(periods[source], raw);
         url.searchParams.set('hours', String(hoursHundredths / 100));
         url.searchParams.set('weeks', String(paidWeeks));
+        if (holidaysDays > 0) url.searchParams.set('holidays', String(holidaysDays));
+        if (vacationDays > 0) url.searchParams.set('vacation', String(vacationDays));
         return url;
       }
 
@@ -868,6 +977,7 @@ __SALARYTRIO_COUNTRY_LINKS__
         for (const [periodIndex, node] of secondary) {
           node.textContent = status === 1 ? readResult(periodIndex) : '—';
         }
+        updateAdjusted(period, status);
 
         const precision = currency.precision;
         const amountHint = precision === 0 ? 'a whole amount' : `an amount with up to ${precision} decimal places`;
@@ -921,18 +1031,33 @@ __SALARYTRIO_COUNTRY_LINKS__
         const weeksRaw = weeksInput.value.trim();
         const weeksNum = weeksInput.valueAsNumber;
         const weeksValid = /^\d+$/.test(weeksRaw) && Number.isInteger(weeksNum) && weeksNum >= 1 && weeksNum <= 52;
-        for (const [field, valid] of [[hoursInput, hoursValid], [weeksInput, weeksValid]]) {
+        const holRaw = holidaysInput.value.trim();
+        const holNum = holidaysInput.valueAsNumber;
+        const vacRaw = vacationInput.value.trim();
+        const vacNum = vacationInput.valueAsNumber;
+        const maxOff = weeksValid ? weeksNum * 5 - 1 : 259;
+        const holValid = /^\d+$/.test(holRaw) && Number.isInteger(holNum) && holNum >= 0 && holNum <= maxOff;
+        const vacValid = /^\d+$/.test(vacRaw) && Number.isInteger(vacNum) && vacNum >= 0 && vacNum <= maxOff;
+        const totalOffValid = holValid && vacValid && (holNum + vacNum <= maxOff);
+        for (const [field, valid] of [
+          [hoursInput, hoursValid],
+          [weeksInput, weeksValid],
+          [holidaysInput, holValid && totalOffValid],
+          [vacationInput, vacValid && totalOffValid],
+        ]) {
           if (valid) field.removeAttribute('aria-invalid');
           else field.setAttribute('aria-invalid', 'true');
         }
-        scheduleValid = hoursValid && weeksValid;
+        scheduleValid = hoursValid && weeksValid && totalOffValid;
         if (!scheduleValid) {
-          scheduleFeedback.textContent = 'Enter 0.01 to 168 hours per week (up to 2 decimals) and 1 to 52 whole paid weeks per year.';
+          scheduleFeedback.textContent = `Enter 0.01–168 hrs/week, 1–52 paid weeks, and total holidays + vacation under ${maxOff + 1} workdays.`;
           return false;
         }
         scheduleFeedback.textContent = '';
         hoursHundredths = Math.round(hoursNum * 100);
         paidWeeks = weeksNum;
+        holidaysDays = holNum;
+        vacationDays = vacNum;
         hoursSummary.textContent = String(hoursHundredths / 100);
         weeksSummary.textContent = String(paidWeeks);
         return true;
@@ -953,6 +1078,13 @@ __SALARYTRIO_COUNTRY_LINKS__
         if (reqHours !== null) hoursInput.value = reqHours;
         const reqWeeks = params.get('weeks');
         if (reqWeeks !== null) weeksInput.value = reqWeeks;
+        const reqHolidays = params.get('holidays');
+        if (reqHolidays !== null) holidaysInput.value = reqHolidays;
+        const reqVacation = params.get('vacation');
+        if (reqVacation !== null) vacationInput.value = reqVacation;
+        if ((reqHolidays && Number(reqHolidays) > 0) || (reqVacation && Number(reqVacation) > 0)) {
+          document.getElementById('work-schedule').open = true;
+        }
         readSchedule();
         showCurrency();
 
@@ -975,7 +1107,7 @@ __SALARYTRIO_COUNTRY_LINKS__
         showCurrency();
         update(source, true, previous);
       });
-      for (const inputEl of [hoursInput, weeksInput]) {
+      for (const inputEl of [hoursInput, weeksInput, holidaysInput, vacationInput]) {
         inputEl.addEventListener('input', () => {
           readSchedule();
           update(source);
@@ -984,6 +1116,8 @@ __SALARYTRIO_COUNTRY_LINKS__
       reset.addEventListener('click', () => {
         hoursInput.value = hoursDefault;
         weeksInput.value = weeksDefault;
+        holidaysInput.value = '0';
+        vacationInput.value = '0';
         readSchedule();
         resetAmounts(true);
       });
@@ -1041,6 +1175,8 @@ __SALARYTRIO_COUNTRY_LINKS__
         currencySelect.disabled = true;
         hoursInput.disabled = true;
         weeksInput.disabled = true;
+        holidaysInput.disabled = true;
+        vacationInput.disabled = true;
         feedback.textContent = 'The calculator couldn’t start. Reload the page or try a different browser.';
         console.error(error);
       });

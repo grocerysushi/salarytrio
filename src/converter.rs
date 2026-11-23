@@ -84,6 +84,103 @@ pub extern "C" fn rebase_currency(
     )
 }
 
+#[no_mangle]
+pub extern "C" fn convert_adjusted(
+    len: u32,
+    source: u32,
+    minor_units: u32,
+    hours_per_week_hundredths: u32,
+    weeks_per_year: u32,
+    days_off: u32,
+) -> i32 {
+    let lengths = unsafe { &mut *(&raw mut LENGTHS) };
+    lengths.fill(0);
+
+    if !(1..=16_800).contains(&hours_per_week_hundredths) || !(1..=52).contains(&weeks_per_year) {
+        return -1;
+    }
+    let total_days = u128::from(weeks_per_year) * 5;
+    let off = u128::from(days_off);
+    if off >= total_days {
+        return -1;
+    }
+    let worked_days = total_days - off;
+
+    let weeks = u128::from(weeks_per_year);
+    // Rates scaled by 500 so total_days = weeks * 5 is exact.
+    let base_rates = [
+        u128::from(hours_per_week_hundredths) * total_days, // 0: hourly
+        6_000,                                              // 1: monthly
+        500,                                                // 2: yearly
+        weeks * 250,                                        // 3: bi-weekly
+        weeks * 500,                                        // 4: weekly
+        weeks * 2_500,                                      // 5: daily
+        12_000,                                             // 6: semi-monthly
+    ];
+    let (Some(&source_rate), Some(&scale)) = (
+        base_rates.get(source as usize),
+        SCALES.get(minor_units as usize),
+    ) else {
+        return -1;
+    };
+    if len as usize > INPUT_CAPACITY {
+        return -1;
+    }
+    let text = unsafe { slice::from_raw_parts((&raw const INPUT).cast::<u8>(), len as usize) };
+    if text.is_empty() {
+        return 0;
+    }
+    if text == b"." {
+        return if minor_units == 0 { -1 } else { 0 };
+    }
+    let Some(amount) = read_amount(text, minor_units as usize, scale) else {
+        return -1;
+    };
+
+    // Output 0: effective hourly rate per worked hour (assuming days off are paid).
+    // Outputs 1..6: adjusted monthly, yearly, bi-weekly, weekly, daily, semi-monthly (assuming days off are unpaid).
+    let worked_hourly_divisor = u128::from(hours_per_week_hundredths) * worked_days;
+    let mut converted = [0u128; PERIODS];
+
+    // Period 0: amount * source_rate / worked_hourly_divisor
+    {
+        let divisor = worked_hourly_divisor;
+        let remainder = divide_rounded((amount % divisor) * source_rate, divisor);
+        let Some(value) = (amount / divisor)
+            .checked_mul(source_rate)
+            .and_then(|whole| whole.checked_add(remainder))
+        else {
+            return -1;
+        };
+        converted[0] = value;
+    }
+
+    // Periods 1..6: unadjusted_period * worked_days / total_days
+    for period in 1..PERIODS {
+        let divisor = base_rates[period] * total_days;
+        let multiplier = source_rate * worked_days;
+        let remainder = divide_rounded((amount % divisor) * multiplier, divisor);
+        let Some(value) = (amount / divisor)
+            .checked_mul(multiplier)
+            .and_then(|whole| whole.checked_add(remainder))
+        else {
+            return -1;
+        };
+        converted[period] = value;
+    }
+
+    let results = unsafe { &mut *(&raw mut RESULTS) };
+    for (period, value) in converted.into_iter().enumerate() {
+        lengths[period] = format_amount(
+            value,
+            minor_units as usize,
+            scale,
+            &mut results[period],
+        ) as u32;
+    }
+    1
+}
+
 fn calculate(
     len: u32,
     source: u32,

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f4f4ee">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <title>Page Not Found | SalaryTrio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .62rem;
+      text-decoration: none;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    main { padding-block: clamp(3rem, 9vw, 6rem); max-width: 44rem; }
+    h1 {
+      margin: 0;
+      font-size: clamp(3.4rem, 8vw, 5.5rem);
+      font-weight: 750;
+      letter-spacing: -.08em;
+      line-height: .95;
+    }
+    p { margin: 1.2rem 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.55; }
+    .cta {
+      display: inline-block;
+      margin-top: 1.6rem;
+      padding: .75rem 1.2rem;
+      border-radius: .5rem;
+      background: var(--ink);
+      color: var(--lime);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: .95rem;
+    }
+    .links {
+      margin-top: 2.4rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: .65rem 1.2rem;
+      font-size: .94rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <a href="/">Back to calculator</a>
+  </header>
+  <main class="shell">
+    <h1>Page not found.</h1>
+    <p>The calculator or page you requested isn’t at this address. Jump straight into one of our salary converters below.</p>
+    <a class="cta" href="/">Open salary calculator</a>
+    <nav class="links" aria-label="Popular calculators">
+      <a href="/hourly-to-salary">Hourly to salary</a>
+      <a href="/salary-to-hourly">Salary to hourly</a>
+      <a href="/monthly-to-hourly">Monthly to hourly</a>
+      <a href="/part-time-salary-calculator">Part-time salary</a>
+      <a href="/pay-raise-calculator">Pay raise calculator</a>
+      <a href="/overtime-calculator">Overtime calculator</a>
+      <a href="/freelance-rate-calculator">Freelance rate calculator</a>
+      <a href="/work-hours-by-country">Work hours by country</a>
+    </nav>
+  </main>
+</body>
+</html>
