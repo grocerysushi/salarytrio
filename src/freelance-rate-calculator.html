@@ -225,6 +225,7 @@
       .field input, .card { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
       .hero-out { background: #f2f2ea; border: 1px solid #999; }
     }
+    .field input[aria-invalid="true"] { border-color: #ff8a80; }
   </style>
 </head>
 <body>
@@ -322,6 +323,7 @@
   </footer>
 
   <script>
+__SALARYTRIO_INPUT_HELPERS__
     const currencyEl = document.getElementById('currency');
     const targetEl = document.getElementById('target');
     const expEl = document.getElementById('expenses');
@@ -351,18 +353,30 @@
       }
       function compute() {
         const curr = getCurrency();
-        const tBytes = encoder.encode(targetEl.value.replace(/[^\d.,]/g, '').trim());
-        const eBytes = encoder.encode(expEl.value.replace(/[^\d.,]/g, '').trim());
-        if (tBytes.length > cap || eBytes.length > cap) return;
-        in1.set(tBytes);
-        in2.set(eBytes);
-        const taxBp = Math.round(Math.min(100, Math.max(0, Number(taxEl.value) || 0)) * 100);
-        const weeksOff = Math.min(51, Math.max(0, Math.round(Number(offEl.value) || 0)));
-        const hours100 = Math.round(Math.min(168, Math.max(0.01, Number(hoursEl.value) || 40)) * 100);
-        const utilPct = Math.min(100, Math.max(1, Math.round(Number(utilEl.value) || 75)));
+        const tBytes = encoder.encode(cleanAmount(targetEl.value, curr));
+        const eBytes = encoder.encode(cleanAmount(expEl.value, curr));
+        const tax = readNumber(taxEl, { min: 0, max: 100, blank: 0 });
+        const weeksOff = readNumber(offEl, { min: 0, max: 51, integer: true, blank: 0 });
+        const hours = readNumber(hoursEl, { min: 0.01, max: 168 });
+        const utilPct = readNumber(utilEl, { min: 1, max: 100, integer: true });
+        const settingsValid = tax !== null && weeksOff !== null && hours !== null && utilPct !== null;
 
-        const status = engine.calc_freelance(tBytes.length, eBytes.length, curr.precision, taxBp, weeksOff, hours100, utilPct);
-        if (status !== 1) return;
+        let status = -1;
+        if (settingsValid && tBytes.length <= cap && eBytes.length <= cap) {
+          in1.set(tBytes);
+          in2.set(eBytes);
+          status = engine.calc_freelance(tBytes.length, eBytes.length, curr.precision, Math.round(tax * 100), weeksOff, Math.round(hours * 100), utilPct);
+        }
+        if (status !== 1) {
+          // Show the problem instead of leaving the previous result on screen.
+          document.getElementById('fl-summary').textContent = settingsValid
+            ? `Enter valid ${curr.code} amounts for salary and overhead`
+            : 'Check the highlighted fields: tax 0–100%, weeks off 0–51, hours 0.01–168, utilization 1–100%';
+          for (const id of ['hourly-rate', 'day-rate', 'week-rev', 'month-rev', 'annual-rev', 'w2-hourly', 'multiplier']) {
+            document.getElementById(id).textContent = '—';
+          }
+          return;
+        }
         const s = curr.symbol;
         const workingWeeks = 52 - weeksOff;
         document.getElementById('hourly-rate').textContent = `${s}${readSlot(0)}/hr`;

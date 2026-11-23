@@ -73,13 +73,36 @@ assert.equal(engine.convert_adjusted(write1('36.00'), 0, 2, 4000, 52, 25), 1);
 assert.equal(readSlot(0), '39.83');
 assert.equal(readSlot(2), '67,680.00');
 
-// Progressive tax & take-home (US Federal Single + FICA + 4% state on $36/hr = $74,880/yr)
+// calc_tax(amount, regime, extraBp, source = yearly, precision = 2) on a 40h x 52wk schedule
+function tax(amount, regime, extraBp = 0, source = 2, precision = 2) {
+  const status = engine.calc_tax(write1(amount), source, precision, 4000, 52, regime, extraBp);
+  return {
+    status,
+    net: readSlot(2),
+    income: readSlot(4),
+    social: readSlot(5),
+    total: readSlot(6),
+    effective: readSlot(7),
+    marginal: readSlot(8),
+  };
+}
+
+// US tax year 2026 (Rev. Proc. 2025-32): Single + FICA + 4% state on $36/hr = $74,880/yr.
+// Taxable 58,780 -> 1,240 + 4,560 + 1,843.60 = 7,643.60 federal; 2,995.20 state; 5,728.32 FICA.
 {
-  const st = engine.calc_tax(write1('36.00'), 0, 2, 4000, 52, 1, 400);
-  assert.equal(st, 1);
-  assert.equal(readSlot(2), '58,068.88'); // Net yearly
-  assert.equal(readSlot(7), '22.45');     // Effective rate %
-  assert.equal(readSlot(8), '33.65');     // Marginal rate % (22% fed + 7.65% FICA + 4% state)
+  const r = tax('36.00', 1, 400, 0);
+  assert.equal(r.status, 1);
+  assert.equal(r.net, '58,512.88');
+  assert.equal(r.income, '10,638.80');
+  assert.equal(r.effective, '21.86');
+  assert.equal(r.marginal, '33.65');      // 22% fed + 7.65% FICA + 4% state
+}
+// US: Social Security stops at the 2026 wage base of $184,500 (max $11,439); 0.9% extra Medicare over $200k
+{
+  const r = tax('250000', 1);
+  assert.equal(r.income, '51,304.00');
+  assert.equal(r.social, '15,514.00');
+  assert.equal(r.marginal, '34.35');
 }
 // UK PAYE + NI on £50,000/yr
 {
@@ -95,6 +118,61 @@ assert.equal(readSlot(2), '67,680.00');
   assert.equal(st, 1);
   assert.equal(readSlot(6), '0.00');
   assert.equal(readSlot(2), '1,200,000.00');
+}
+// India 87A marginal relief: one rupee over the rebate limit costs about one rupee, not ₹62,400
+{
+  assert.equal(tax('1275000', 6).total, '0.00');
+  assert.equal(tax('1275001', 6).total, '1.04');          // ₹1 + 4% cess
+  assert.equal(tax('1300000', 6).total, '26,000.00');     // ₹25,000 excess + 4% cess
+  assert.equal(tax('1300000', 6).marginal, '104.00');
+  assert.equal(tax('1400000', 6).total, '81,900.00');     // past the relief band: slab tax ₹78,750 + cess
+}
+// Canada 2026 (CRA T4127) on C$100,000: A = 100,000 - 711 enhanced CPP - 416 CPP2 = 98,873;
+// 0.205 x A - 3,804 = 16,464.97; credits 14% x (16,452 + 3,519.45 + 1,123.07 + 1,501) = 3,163.37
+{
+  const r = tax('100000', 3);
+  assert.equal(r.income, '13,301.60');
+  assert.equal(r.social, '5,769.52');     // CPP 4,230.45 + CPP2 416.00 + EI 1,123.07
+  assert.equal(tax('15000', 3).income, '0.00'); // below the basic personal amount
+}
+// Australia 2026-27: 15% first bracket; Medicare levy shades in from $28,011 (ATO example: $29,000 -> $98.90)
+{
+  assert.equal(tax('90000', 4).income, '17,520.00'); // $4,020 + 30c per $ over $45,000
+  assert.equal(tax('28011', 4).social, '0.00');
+  assert.equal(tax('29000', 4).social, '98.90');
+  assert.equal(tax('90000', 4).social, '1,800.00');
+}
+// The extra-% input has an effect under every schedule (it used to be ignored for UK, AU, IN, JP)
+for (const [regime, amount, precision] of [[0, '80000', 2], [1, '80000', 2], [2, '80000', 2], [3, '80000', 2], [4, '80000', 2], [5, '80000', 2], [6, '2000000', 2], [7, '8000000', 0]]) {
+  const without = tax(amount, regime, 0, 2, precision);
+  const withExtra = tax(amount, regime, 1000, 2, precision);
+  assert.equal(withExtra.status, 1);
+  assert.notEqual(withExtra.total, without.total, `extra % ignored for regime ${regime}`);
+}
+assert.equal(tax('80000', 2, 1000).total, '31,042.60'); // UK: 23,042.60 + 10% of gross
+// Amounts too large to tax without overflow are rejected, not wrapped into nonsense
+assert.equal(tax('3402823669209384634633746074317682114.55', 1, 400).status, -1);
+// Text the engine must reject so pages can show an error instead of a stale or wrong figure
+for (const bad of ['$50000', 'USD 50000', '1.250,50', '65k', '-85000']) {
+  assert.equal(tax(bad, 1).status, -1, `expected ${bad} to be rejected`);
+}
+
+// Shared page input helpers (src/input-helpers.js)
+{
+  const helpers = new Function(`${readFileSync(join(root, 'src', 'input-helpers.js'), 'utf8')}\nreturn { cleanAmount, parsePercent };`)();
+  const usd = { code: 'USD', symbol: '$' };
+  const cad = { code: 'CAD', symbol: 'CA$' };
+  assert.equal(helpers.cleanAmount(' $65,000 ', usd), '65,000');
+  assert.equal(helpers.cleanAmount('65000 usd', usd), '65000');
+  assert.equal(helpers.cleanAmount('$50', cad), '50');
+  assert.equal(helpers.cleanAmount('1.250,50', usd), '1250.50');
+  assert.equal(helpers.cleanAmount('65k', usd), '65k');       // left intact so the engine rejects it
+  assert.equal(helpers.cleanAmount('-85000', usd), '-85000'); // not silently turned positive
+  assert.equal(helpers.parsePercent('5%'), 5);
+  assert.equal(helpers.parsePercent('5,5'), 5.5);
+  assert.equal(helpers.parsePercent(''), 0);
+  assert.equal(helpers.parsePercent('-5'), null);
+  assert.equal(helpers.parsePercent('five'), null);
 }
 
 // Raise, overtime, freelance, and offer comparison

@@ -225,6 +225,7 @@
       .field input, .card { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
       .hero-out { background: #f2f2ea; border: 1px solid #999; }
     }
+    .field input[aria-invalid="true"] { border-color: #ff8a80; }
   </style>
 </head>
 <body>
@@ -322,6 +323,7 @@
   </footer>
 
   <script>
+__SALARYTRIO_INPUT_HELPERS__
     const currencyEl = document.getElementById('currency');
     const rateEl = document.getElementById('rate');
     const regEl = document.getElementById('reg-hrs');
@@ -350,17 +352,38 @@
       }
       function compute() {
         const curr = getCurrency();
-        const rateBytes = encoder.encode(rateEl.value.replace(/[^\d.,]/g, '').trim());
-        if (rateBytes.length > cap) return;
-        in1.set(rateBytes);
-        const reg100 = Math.round(Math.max(0, Number(regEl.value) || 0) * 100);
-        const ot100 = Math.round(Math.max(0, Number(otEl.value) || 0) * 100);
-        const mult100 = Math.round(Math.min(10, Math.max(1, Number(multEl.value) || 1.5)) * 100);
-        const dt100 = Math.round(Math.max(0, Number(dtEl.value) || 0) * 100);
-        const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
+        const rateBytes = encoder.encode(cleanAmount(rateEl.value, curr));
+        const reg = readNumber(regEl, { min: 0, max: 168, blank: 0 });
+        const ot = readNumber(otEl, { min: 0, max: 168, blank: 0 });
+        const mult = readNumber(multEl, { min: 1, max: 10 });
+        const dt = readNumber(dtEl, { min: 0, max: 168, blank: 0 });
+        const weeks = readNumber(weeksEl, { min: 1, max: 52, integer: true });
+        const hoursValid = reg !== null && ot !== null && dt !== null && reg + ot + dt <= 168;
 
-        const status = engine.calc_overtime(rateBytes.length, curr.precision, reg100, ot100, mult100, dt100, weeks);
-        if (status !== 1) return;
+        let status = -1;
+        let reg100 = 0;
+        let ot100 = 0;
+        let mult100 = 0;
+        let dt100 = 0;
+        if (hoursValid && mult !== null && weeks !== null && rateBytes.length <= cap) {
+          in1.set(rateBytes);
+          reg100 = Math.round(reg * 100);
+          ot100 = Math.round(ot * 100);
+          mult100 = Math.round(mult * 100);
+          dt100 = Math.round(dt * 100);
+          status = engine.calc_overtime(rateBytes.length, curr.precision, reg100, ot100, mult100, dt100, weeks);
+        }
+        markValidity(rateEl, status === 1 || !(hoursValid && mult !== null && weeks !== null));
+        if (status !== 1) {
+          // Show the problem instead of leaving the previous result on screen.
+          document.getElementById('ot-summary').textContent = hoursValid
+            ? `Enter a valid ${curr.code} hourly rate, a 1–10× multiplier, and 1–52 paid weeks`
+            : 'Enter weekly hours that total 168 or fewer';
+          for (const id of ['reg-pay', 'ot-pay', 'weekly-total', 'biweekly-pay', 'monthly-pay', 'yearly-pay', 'blended-rate']) {
+            document.getElementById(id).textContent = '—';
+          }
+          return;
+        }
         const s = curr.symbol;
         const totalHrs = (reg100 + ot100 + dt100) / 100;
         document.getElementById('ot-summary').textContent = `OT rate (${mult100 / 100}×): ${s}${readSlot(0)}/hr · Total hours: ${totalHrs}/wk`;

@@ -241,6 +241,7 @@
       .metrics .highlight dd { color: #000; }
       .verdict { background: #f2f2ea; border: 1px solid #999; }
     }
+    .field input[aria-invalid="true"] { border-color: #ff8a80; }
   </style>
 </head>
 <body>
@@ -267,12 +268,12 @@
 
     <div class="verdict" aria-live="polite">
       <div class="verdict-title" id="verdict-title">Offer B pays +$5,000.00/yr more</div>
-      <div class="verdict-sub" id="verdict-sub">Effective hourly: +$5.79/hr · Monthly: +$416.67/mo</div>
+      <div class="verdict-sub" id="verdict-sub">Offer B +$9.71/hr effective · Monthly difference: $416.67/mo</div>
     </div>
 
     <form class="offers" id="compare-form">
       <section class="offer-card" id="card-a">
-        <h2>Offer A <span class="offer-tag" id="tag-a">Baseline</span></h2>
+        <h2>Offer A <span class="offer-tag" id="tag-a">Offer A</span></h2>
         <div class="field-grid">
           <label class="field">Base pay
             <input id="a-base" type="text" inputmode="decimal" value="85000">
@@ -308,7 +309,7 @@
       </section>
 
       <section class="offer-card" id="card-b">
-        <h2>Offer B <span class="offer-tag" id="tag-b">Higher total</span></h2>
+        <h2>Offer B <span class="offer-tag" id="tag-b">Higher annual</span></h2>
         <div class="field-grid">
           <label class="field">Base pay
             <input id="b-base" type="text" inputmode="decimal" value="90000">
@@ -371,6 +372,7 @@
   </footer>
 
   <script>
+__SALARYTRIO_INPUT_HELPERS__
     const currencyEl = document.getElementById('currency');
     const copyBtn = document.getElementById('copy-link');
     const printBtn = document.getElementById('print-btn');
@@ -394,9 +396,8 @@
           .formatToParts(0).find((p) => p.type === 'currency')?.value ?? code;
         return { code, symbol, precision: Number(opt.getAttribute('data-precision')) };
       }
-      function writeBuf(buf, raw) {
-        const clean = String(raw || '').replace(/[^\d.,]/g, '').trim();
-        const bytes = encoder.encode(clean);
+      function writeBuf(buf, text) {
+        const bytes = encoder.encode(text);
         if (bytes.length > cap) return -1;
         buf.set(bytes);
         return bytes.length;
@@ -404,17 +405,23 @@
 
       const ids = ['a-base', 'a-src', 'a-bonus', 'a-hours', 'a-weeks', 'a-pto', 'b-base', 'b-src', 'b-bonus', 'b-hours', 'b-weeks', 'b-pto'];
 
+      const metricIds = ['annual', 'monthly', 'biweekly', 'nom', 'eff', 'whrs'];
+
       function runOffer(prefix, slot, curr) {
-        const len1 = writeBuf(in1, document.getElementById(`${prefix}-base`).value);
-        const len2 = writeBuf(in2, document.getElementById(`${prefix}-bonus`).value);
-        const src = Number(document.getElementById(`${prefix}-src`).value);
-        const hours100 = Math.round(Math.min(168, Math.max(0.01, Number(document.getElementById(`${prefix}-hours`).value) || 40)) * 100);
-        const weeks = Math.min(52, Math.max(1, Math.round(Number(document.getElementById(`${prefix}-weeks`).value) || 52)));
-        const maxOff = weeks * 5 - 1;
-        const pto = Math.min(maxOff, Math.max(0, Math.round(Number(document.getElementById(`${prefix}-pto`).value) || 0)));
-        if (len1 < 0 || len2 < 0) return false;
-        const st = engine.calc_offer(slot, len1, len2, src, curr.precision, hours100, weeks, pto);
-        if (st !== 1) return false;
+        const field = (name) => document.getElementById(`${prefix}-${name}`);
+        const len1 = writeBuf(in1, cleanAmount(field('base').value, curr));
+        const len2 = writeBuf(in2, cleanAmount(field('bonus').value, curr));
+        const src = Number(field('src').value);
+        const hours = readNumber(field('hours'), { min: 0.01, max: 168 });
+        const weeks = readNumber(field('weeks'), { min: 1, max: 52, integer: true });
+        const pto = readNumber(field('pto'), { min: 0, max: weeks === null ? 259 : weeks * 5 - 1, integer: true, blank: 0 });
+        const ready = len1 >= 0 && len2 >= 0 && hours !== null && weeks !== null && pto !== null;
+        const st = ready ? engine.calc_offer(slot, len1, len2, src, curr.precision, Math.round(hours * 100), weeks, pto) : -1;
+        if (st !== 1) {
+          // Don't leave figures for a previous input next to an input that failed.
+          for (const id of metricIds) field(id).textContent = '—';
+          return false;
+        }
         const s = curr.symbol;
         document.getElementById(`${prefix}-annual`).textContent = `${s}${readSlot(0)}`;
         document.getElementById(`${prefix}-monthly`).textContent = `${s}${readSlot(1)}`;
@@ -435,7 +442,11 @@
         const tagB = document.getElementById('tag-b');
         if (!okA || !okB) {
           document.getElementById('verdict-title').textContent = `Enter valid ${curr.code} amounts for both offers`;
-          document.getElementById('verdict-sub').textContent = '';
+          document.getElementById('verdict-sub').textContent = 'Check the highlighted fields: hours 0.01–168, paid weeks 1–52, and days off fewer than the paid workdays.';
+          cardA.removeAttribute('data-winner');
+          cardB.removeAttribute('data-winner');
+          tagA.textContent = 'Offer A';
+          tagB.textContent = 'Offer B';
           return;
         }
         const cmp = engine.diff_offers(curr.precision);
@@ -469,7 +480,13 @@
       const reqCurr = params.get('currency')?.toUpperCase();
       if (reqCurr && [...currencyEl.options].some((o) => o.value === reqCurr)) currencyEl.value = reqCurr;
       for (const id of ids) {
-        if (params.has(id)) document.getElementById(id).value = params.get(id);
+        if (!params.has(id)) continue;
+        const el = document.getElementById(id);
+        el.value = params.get(id);
+        // An unknown value leaves a <select> with nothing selected; fall back to its default.
+        if (el.tagName === 'SELECT' && el.selectedIndex < 0) {
+          el.selectedIndex = Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
+        }
       }
 
       for (const id of ids) {
@@ -487,8 +504,9 @@
         if (location.protocol.startsWith('http')) {
           try { history.replaceState(null, '', url.pathname + url.search); } catch {}
         }
-        try { await navigator.clipboard.writeText(url.toString()); } catch {}
-        copyBtn.textContent = 'Copied';
+        let copied = true;
+        try { await navigator.clipboard.writeText(url.toString()); } catch { copied = false; }
+        copyBtn.textContent = copied ? 'Copied' : 'Copy from address bar';
         setTimeout(() => { copyBtn.textContent = 'Copy comparison link'; }, 1800);
       });
 

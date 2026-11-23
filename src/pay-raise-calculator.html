@@ -230,6 +230,7 @@
       .hero-out { background: #f2f2ea; border: 1px solid #999; }
       .comp-table td.pos { color: #000; font-weight: 700; }
     }
+    .field input[aria-invalid="true"] { border-color: #ff8a80; }
   </style>
 </head>
 <body>
@@ -335,6 +336,7 @@
   </footer>
 
   <script>
+__SALARYTRIO_INPUT_HELPERS__
     const currencyEl = document.getElementById('currency');
     const payEl = document.getElementById('current-pay');
     const periodEl = document.getElementById('pay-period');
@@ -367,21 +369,28 @@
       }
       function compute() {
         const curr = getCurrency();
-        const payBytes = encoder.encode(payEl.value.replace(/[^\d.,]/g, '').trim());
-        const flatBytes = encoder.encode(raiseEl.value.replace(/[^\d.,]/g, '').trim());
-        if (payBytes.length > cap || flatBytes.length > cap) return;
-        in1.set(payBytes);
-        in2.set(flatBytes);
         const source = Number(periodEl.value);
         const mode = Number(typeEl.value);
-        const raiseBp = Math.max(0, Math.round((Number(raiseEl.value) || 0) * 100));
-        const hours100 = Math.round(Math.min(168, Math.max(0.01, Number(hoursEl.value) || 40)) * 100);
-        const weeks = Math.min(52, Math.max(1, Math.round(Number(weeksEl.value) || 52)));
+        const payBytes = encoder.encode(cleanAmount(payEl.value, curr));
+        // Percentage mode reads the raise as a percent; flat mode reads it as an amount.
+        const percent = mode === 0 ? parsePercent(raiseEl.value) : 0;
+        const flatBytes = encoder.encode(mode === 0 ? '' : cleanAmount(raiseEl.value, curr));
+        const percentValid = percent !== null && percent <= 1000;
+        const hours = readNumber(hoursEl, { min: 0.01, max: 168 });
+        const weeks = readNumber(weeksEl, { min: 1, max: 52, integer: true });
 
-        const status = engine.calc_raise(payBytes.length, flatBytes.length, source, curr.precision, hours100, weeks, mode, raiseBp);
+        let status = -1;
+        if (percentValid && hours !== null && weeks !== null && payBytes.length <= cap && flatBytes.length <= cap) {
+          in1.set(payBytes);
+          in2.set(flatBytes);
+          status = engine.calc_raise(payBytes.length, flatBytes.length, source, curr.precision, Math.round(hours * 100), weeks, mode, Math.round(percent * 100));
+        }
+        markValidity(raiseEl, percentValid);
         if (status !== 1) {
           heroNew.textContent = '—';
-          heroDelta.textContent = `Enter valid ${curr.code} values`;
+          heroDelta.textContent = percentValid
+            ? `Enter valid ${curr.code} values`
+            : 'Enter a raise between 0% and 1,000%';
           rowsEl.innerHTML = '';
           return;
         }

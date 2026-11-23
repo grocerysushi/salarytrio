@@ -70,11 +70,16 @@ if (rustc) {
   ], { stdio: 'inherit' });
 } else if (!existsSync(wasmPath)) {
   throw new Error('rustc not found and precompiled src/converter.wasm is missing.');
+} else {
+  // Say so loudly: this binary is only as current as the last local build that was committed.
+  console.warn('rustc with the wasm32-unknown-unknown target was not found; using the committed src/converter.wasm as-is.');
 }
 
 const wasm = readFileSync(wasmPath);
 new WebAssembly.Module(wasm);
 const wasmBase64 = wasm.toString('base64');
+
+const inputHelpers = readFileSync(join(root, 'src', 'input-helpers.js'), 'utf8').trimEnd();
 
 const dist = join(root, 'dist');
 rmSync(dist, { recursive: true, force: true });
@@ -89,18 +94,42 @@ const wasmPages = [
   'embed.html',
 ];
 
+// Every byte that ends up in dist/ feeds the service-worker cache name, so any
+// page change (not only an engine change) refreshes offline copies.
+const contentHash = createHash('sha256').update(wasm);
+
 for (const file of wasmPages) {
   const tpl = readFileSync(join(root, 'src', file), 'utf8');
   const html = tpl
+    .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
     .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64)
     .replaceAll('__SALARYTRIO_CURRENCY_OPTIONS__', () => currencyOptionsHtml);
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) {
     throw new Error(`Unreplaced placeholder in ${file}`);
   }
   writeFileSync(join(dist, file), html);
+  contentHash.update(file).update(html);
 }
 
-const buildHash = createHash('sha256').update(wasm).digest('hex').slice(0, 10);
+const staticFiles = [
+  'work-hours-by-country.html',
+  'privacy.html',
+  '404.html',
+  'og-image.png',
+  'icon-192.png',
+  'icon-512.png',
+  'manifest.webmanifest',
+  '7f3a9c4e2b81d605a4e9f1c3b728d506.txt',
+  'favicon.ico',
+  'favicon.png',
+  'robots.txt',
+  'ads.txt',
+];
+for (const file of staticFiles) {
+  contentHash.update(file).update(readFileSync(join(root, 'src', file)));
+}
+
+const buildHash = contentHash.digest('hex').slice(0, 10);
 const swJs = readFileSync(join(root, 'src', 'sw.js'), 'utf8')
   .replaceAll('__SALARYTRIO_BUILD_HASH__', buildHash);
 writeFileSync(join(dist, 'sw.js'), swJs);
@@ -120,20 +149,7 @@ const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http:
 writeFileSync(join(root, 'src', 'sitemap.xml'), sitemapXml);
 writeFileSync(join(dist, 'sitemap.xml'), sitemapXml);
 
-for (const file of [
-  'work-hours-by-country.html',
-  'privacy.html',
-  '404.html',
-  'og-image.png',
-  'icon-192.png',
-  'icon-512.png',
-  'manifest.webmanifest',
-  '7f3a9c4e2b81d605a4e9f1c3b728d506.txt',
-  'favicon.ico',
-  'favicon.png',
-  'robots.txt',
-  'ads.txt',
-]) {
+for (const file of staticFiles) {
   copyFileSync(join(root, 'src', file), join(dist, file));
 }
 

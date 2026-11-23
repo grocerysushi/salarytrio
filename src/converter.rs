@@ -504,13 +504,15 @@ pub extern "C" fn diff_offers(minor_units: u32) -> i32 {
 /// Progressive tax & take-home estimator:
 /// `regime`:
 ///   0 = Custom flat effective rate (`extra_bp` = total tax % in basis points, e.g. 2500 = 25.00%)
-///   1 = United States (2026 Federal Single standard deduction $15,000 + 7 brackets + FICA SS 6.2% up to $176,100 + Medicare 1.45%/2.35% + `extra_bp` state/local %)
-///   2 = United Kingdom (2026/27 Personal Allowance £12,570 w/ £100k taper + 20%/40%/45% + Class 1 NI 8%/2%)
-///   3 = Canada (Federal BPA C$16,129 + 5 brackets 15%..33% + CPP + EI + `extra_bp` provincial %)
-///   4 = Australia (Resident Stage 3 brackets A$18,200 / 16% / 30% / 37% / 45% + 2% Medicare levy)
-///   5 = Eurozone / Germany benchmark (Basic allowance €12,096 + progressive 14%..45% + ~20% social insurance capped + `extra_bp` church/local %)
-///   6 = India (New Regime FY 2026-27 ₹75,000 std deduction + 0..30% slabs + 87A rebate up to ₹12.75L + 4% cess)
-///   7 = Japan (Employment deduction + basic ¥480k + 5%..45% national + 10% resident + ~14.5% social insurance)
+///   1 = United States (tax year 2026, Rev. Proc. 2025-32: Single standard deduction $16,100 + 7 brackets + FICA SS 6.2% up to $184,500 + Medicare 1.45%/2.35% + `extra_bp` state/local % of gross)
+///   2 = United Kingdom (2026/27 Personal Allowance £12,570 w/ £100k taper + 20%/40%/45% + Class 1 NI 8%/2% + `extra_bp` % of gross)
+///   3 = Canada (2026, CRA T4127: 5 brackets 14%..33%, basic personal amount C$16,452 phasing to C$14,829, CPP/EI and employment credits at 14%, CPP + CPP2 + EI + `extra_bp` provincial % of taxable income)
+///   4 = Australia (Resident 2026-27 brackets A$18,200 / 15% / 30% / 37% / 45% + 2% Medicare levy with low-income shade-in from A$28,011 + `extra_bp` % of gross)
+///   5 = Eurozone / Germany benchmark (Basic allowance €12,096 + progressive 14%..45% + ~20% social insurance capped + `extra_bp` church tax as % of income tax)
+///   6 = India (New Regime FY 2026-27 ₹75,000 std deduction + 0..30% slabs + 87A rebate up to ₹12L taxable with marginal relief + 4% cess + `extra_bp` % of gross)
+///   7 = Japan (Employment deduction + basic ¥480k + 5%..45% national + 10% resident + ~14.5% social insurance + `extra_bp` % of gross)
+///
+/// Returns -1 for amounts too large to tax without overflow (above u128::MAX / 1,000,000 minor units).
 ///
 /// Input slot 1 (`INPUT`): gross pay in `source` period (0=hourly, 1=monthly, 2=yearly)
 /// Output slots:
@@ -557,6 +559,12 @@ pub extern "C" fn calc_tax(
         return -1;
     };
 
+    // The bracket math below multiplies amounts by basis-point rates without
+    // per-operation checks; this bound keeps every intermediate inside u128.
+    if gross_annual > u128::MAX / 1_000_000 {
+        return -1;
+    }
+
     let (income_tax, social_tax, marginal_bp) = compute_regime_tax(gross_annual, scale, regime, u128::from(extra_bp));
     let total_tax = income_tax.saturating_add(social_tax).min(gross_annual);
     let net_annual = gross_annual.saturating_sub(total_tax);
@@ -581,7 +589,8 @@ pub extern "C" fn calc_tax(
     ];
     write_results(&money, minor_units as usize, scale, 0);
     write_single(7, eff_bp, 2, 100);
-    write_single(8, marginal_bp.min(9_900), 2, 100);
+    // India's 87A marginal-relief band is a genuine 104% marginal rate, so the cap sits above 100%.
+    write_single(8, marginal_bp.min(20_000), 2, 100);
     1
 }
 
@@ -609,31 +618,34 @@ fn bracket_tax(taxable: u128, scale: u128, brackets: &[(u128, u128)]) -> (u128, 
 }
 
 fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> (u128, u128, u128) {
+    // For every schedule except Canada (provincial % of taxable income) and the
+    // Eurozone benchmark (church tax as % of income tax), `extra_bp` is a flat
+    // percentage of gross pay added to the income-tax figure.
+    let extra_on_gross = divide_rounded(gross * extra_bp, 10_000);
     match regime {
-        // 1: US Federal Single + FICA + optional state/local % (extra_bp)
+        // 1: US Federal Single + FICA + optional state/local % (extra_bp), tax year 2026
         1 => {
-            let std_ded = 15_000 * scale;
+            let std_ded = 16_100 * scale;
             let taxable = gross.saturating_sub(std_ded);
             let us_brackets = [
-                (11_925, 1_000),
-                (48_475, 1_200),
-                (103_350, 2_200),
-                (197_300, 2_400),
-                (250_525, 3_200),
-                (626_350, 3_500),
+                (12_400, 1_000),
+                (50_400, 1_200),
+                (105_700, 2_200),
+                (201_775, 2_400),
+                (256_225, 3_200),
+                (640_600, 3_500),
                 (u128::MAX, 3_700),
             ];
             let (fed, mut marg) = bracket_tax(taxable, scale, &us_brackets);
             if gross <= std_ded {
                 marg = 0;
             }
-            let state = divide_rounded(gross * extra_bp, 10_000);
-            let ss_cap = 176_100 * scale;
+            let ss_cap = 184_500 * scale;
             let ss = divide_rounded(gross.min(ss_cap) * 620, 10_000);
             let med_base = divide_rounded(gross * 145, 10_000);
             let med_add = divide_rounded(gross.saturating_sub(200_000 * scale) * 90, 10_000);
             let fica_marg = if gross < ss_cap { 765 } else if gross >= 200_000 * scale { 235 } else { 145 };
-            (fed + state, ss + med_base + med_add, marg + extra_bp + fica_marg)
+            (fed + extra_on_gross, ss + med_base + med_add, marg + extra_bp + fica_marg)
         }
         // 2: UK PAYE + Class 1 Employee NI
         2 => {
@@ -656,42 +668,86 @@ fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> 
             let ni_main = divide_rounded(gross.min(ni_high).saturating_sub(ni_low) * 800, 10_000);
             let ni_upper = divide_rounded(gross.saturating_sub(ni_high) * 200, 10_000);
             let ni_marg = if gross <= ni_low { 0 } else if gross <= ni_high { 800 } else { 200 };
-            (it, ni_main + ni_upper, marg + ni_marg)
+            (it + extra_on_gross, ni_main + ni_upper, marg + ni_marg + extra_bp)
         }
-        // 3: Canada Federal + CPP/EI + provincial % (extra_bp)
+        // 3: Canada Federal (CRA T4127, 2026) + CPP/CPP2/EI + provincial % (extra_bp)
         3 => {
-            let bpa = 16_129 * scale;
-            let taxable = gross.saturating_sub(bpa);
+            let exemption = 3_500 * scale;
+            let ympe = 74_600 * scale;
+            let yampe = 85_000 * scale;
+            let ei_max = 68_900 * scale;
+            let pensionable = gross.min(ympe).saturating_sub(exemption);
+            let cpp_base = divide_rounded(pensionable * 495, 10_000);
+            let cpp_enhanced = divide_rounded(pensionable * 100, 10_000);
+            let cpp2 = divide_rounded(gross.min(yampe).saturating_sub(ympe) * 400, 10_000);
+            let ei = divide_rounded(gross.min(ei_max) * 163, 10_000);
+
+            // Enhanced CPP and CPP2 are deductions; base CPP and EI earn a 14% credit.
+            let taxable = gross.saturating_sub(cpp_enhanced + cpp2);
             let ca_brackets = [
-                (57_375, 1_500),
-                (114_750, 2_050),
-                (177_882, 2_600),
-                (253_414, 2_900),
+                (58_523, 1_400),
+                (117_045, 2_050),
+                (181_440, 2_600),
+                (258_482, 2_900),
                 (u128::MAX, 3_300),
             ];
-            let (fed, mut marg) = bracket_tax(taxable, scale, &ca_brackets);
-            if gross <= bpa {
+            let (before_credits, mut marg) = bracket_tax(taxable, scale, &ca_brackets);
+
+            // The basic personal amount is a credit at the lowest rate, not a deduction,
+            // and shrinks from $16,452 to $14,829 across the 29% bracket.
+            let bpa_max = 16_452 * scale;
+            let bpa_min = 14_829 * scale;
+            let phase_start = 181_440 * scale;
+            let phase_end = 258_482 * scale;
+            let bpa = if taxable <= phase_start {
+                bpa_max
+            } else if taxable >= phase_end {
+                bpa_min
+            } else {
+                bpa_max - divide_rounded((taxable - phase_start) * (bpa_max - bpa_min), phase_end - phase_start)
+            };
+            let employment_amount = taxable.min(1_501 * scale);
+            let credits = divide_rounded((bpa + cpp_base + ei + employment_amount) * 1_400, 10_000);
+            let fed = before_credits.saturating_sub(credits);
+            if fed == 0 {
                 marg = 0;
             }
+
             let prov = divide_rounded(taxable * extra_bp, 10_000);
-            let cpp = divide_rounded(gross.min(71_300 * scale).saturating_sub(3_500 * scale) * 595, 10_000);
-            let ei = divide_rounded(gross.min(65_700 * scale) * 164, 10_000);
-            let soc_marg = if gross <= 65_700 * scale { 759 } else if gross <= 71_300 * scale { 595 } else { 0 };
-            (fed + prov, cpp + ei, marg + extra_bp + soc_marg)
+            let mut soc_marg = 0;
+            if gross < ei_max {
+                soc_marg += 163;
+            }
+            if gross > exemption && gross < ympe {
+                soc_marg += 595;
+            } else if gross >= ympe && gross < yampe {
+                soc_marg += 400;
+            }
+            (fed + prov, cpp_base + cpp_enhanced + cpp2 + ei, marg + extra_bp + soc_marg)
         }
-        // 4: Australia Resident Stage 3 + 2% Medicare Levy
+        // 4: Australia Resident 2026-27 + 2% Medicare Levy (low-income shade-in)
         4 => {
             let au_brackets = [
                 (18_200, 0),
-                (45_000, 1_600),
+                (45_000, 1_500),
                 (135_000, 3_000),
                 (190_000, 3_700),
                 (u128::MAX, 4_500),
             ];
             let (it, marg) = bracket_tax(gross, scale, &au_brackets);
-            let med = if gross > 26_000 * scale { divide_rounded(gross * 200, 10_000) } else { 0 };
-            let med_marg = if gross > 26_000 * scale { 200 } else { 0 };
-            (it, med, marg + med_marg)
+            // No levy up to the lower threshold, then 10% of the excess until that
+            // reaches the full 2% (at the A$35,013 upper threshold).
+            let levy_floor = 28_011 * scale;
+            let full_levy = divide_rounded(gross * 200, 10_000);
+            let shade_in = divide_rounded(gross.saturating_sub(levy_floor) * 1_000, 10_000);
+            let (med, med_marg) = if gross <= levy_floor {
+                (0, 0)
+            } else if shade_in < full_levy {
+                (shade_in, 1_000)
+            } else {
+                (full_levy, 200)
+            };
+            (it + extra_on_gross, med, marg + med_marg + extra_bp)
         }
         // 5: Eurozone / Germany benchmark (progressive income tax + capped ~20% social insurance)
         5 => {
@@ -709,14 +765,16 @@ fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> 
                 marg = 0;
             }
             let extra = divide_rounded(it * extra_bp, 10_000);
+            let extra_marg = divide_rounded(marg * extra_bp, 10_000);
             let soc_marg = if gross < soc_cap { 2_000 } else { 0 };
-            (it + extra, social, marg + soc_marg)
+            (it + extra, social, marg + extra_marg + soc_marg)
         }
-        // 6: India New Tax Regime FY 2026-27 (₹75k std deduction + slabs + 87A rebate up to ₹12.75L gross + 4% cess)
+        // 6: India New Tax Regime FY 2026-27 (₹75k std deduction + slabs + 87A rebate + 4% cess)
         6 => {
             let taxable = gross.saturating_sub(75_000 * scale);
-            if taxable <= 1_200_000 * scale {
-                return (0, 0, 0);
+            let rebate_limit = 1_200_000 * scale;
+            if taxable <= rebate_limit {
+                return (extra_on_gross, 0, extra_bp);
             }
             let in_brackets = [
                 (400_000, 0),
@@ -727,10 +785,18 @@ fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> 
                 (2_400_000, 2_500),
                 (u128::MAX, 3_000),
             ];
-            let (base_tax, marg) = bracket_tax(taxable, scale, &in_brackets);
+            let (slab_tax, slab_marg) = bracket_tax(taxable, scale, &in_brackets);
+            // Marginal relief: just above the rebate limit, tax cannot exceed the
+            // income earned over that limit.
+            let excess = taxable - rebate_limit;
+            let (base_tax, marg) = if excess < slab_tax {
+                (excess, 10_000)
+            } else {
+                (slab_tax, slab_marg)
+            };
             let with_cess = divide_rounded(base_tax * 10_400, 10_000);
             let marg_cess = divide_rounded(marg * 10_400, 10_000);
-            (with_cess, 0, marg_cess)
+            (with_cess + extra_on_gross, 0, marg_cess + extra_bp)
         }
         // 7: Japan (Social insurance ~14.5% + employment deduction + national & 10% resident tax)
         7 => {
@@ -750,13 +816,10 @@ fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> 
             if taxable == 0 {
                 marg = 0;
             }
-            (it, social, marg + 1_450)
+            (it + extra_on_gross, social, marg + 1_450 + extra_bp)
         }
         // 0 or fallback: Custom flat effective rate (extra_bp)
-        _ => {
-            let tax = divide_rounded(gross * extra_bp, 10_000);
-            (tax, 0, extra_bp)
-        }
+        _ => (extra_on_gross, 0, extra_bp),
     }
 }
 

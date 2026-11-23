@@ -667,7 +667,7 @@
       <section class="tax-card" aria-labelledby="tax-title">
         <div class="tax-header">
           <h2 id="tax-title">Estimated take-home pay</h2>
-          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 22.45%</span>
+          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 21.86%</span>
         </div>
         <div class="tax-controls">
           <label for="tax-regime">Tax schedule
@@ -689,23 +689,23 @@
         <dl class="tax-net-grid">
           <div>
             <dt>Net yearly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,068.88</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,512.88</span></dd>
           </div>
           <div>
             <dt>Net monthly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,839.07</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,876.07</span></dd>
           </div>
           <div>
             <dt>Net bi-weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,233.42</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,250.50</span></dd>
           </div>
           <div>
             <dt>Net hourly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">27.92</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">28.13</span></dd>
           </div>
         </dl>
         <div class="tax-meta">
-          <span id="tax-income-summary">Income tax: $11,082.80</span>
+          <span id="tax-income-summary">Income tax: $10,638.80</span>
           <span id="tax-social-summary">Social / FICA: $5,728.32</span>
           <span id="tax-marginal-summary">Marginal: 33.65%</span>
         </div>
@@ -749,15 +749,27 @@
     const taxExtraEl = document.getElementById('tax-extra');
     const taxExtraLabel = document.getElementById('tax-extra-label');
 
+    // currency -> [tax schedule, default value for the extra-% input]
     const CURRENCY_TO_REGIME = {
-      USD: [1, '4', 'State / local (%)'],
-      GBP: [2, '0', 'Extra deduction (%)'],
-      CAD: [3, '7', 'Provincial (%)'],
-      AUD: [4, '0', 'Extra deduction (%)'],
-      EUR: [5, '0', 'Extra / church (%)'],
-      INR: [6, '0', 'Extra deduction (%)'],
-      JPY: [7, '0', 'Extra deduction (%)'],
+      USD: [1, '4'],
+      GBP: [2, '0'],
+      CAD: [3, '7'],
+      AUD: [4, '0'],
+      EUR: [5, '0'],
+      INR: [6, '0'],
+      JPY: [7, '0'],
     };
+    // What the extra-% input is a percentage of differs by schedule (see calc_tax in converter.rs).
+    const REGIME_EXTRA_LABEL = {
+      0: 'Flat tax rate (%)',
+      1: 'State / local (%)',
+      3: 'Provincial (%)',
+      5: 'Church tax (% of income tax)',
+    };
+    const DEFAULT_EXTRA_LABEL = 'Extra tax (% of gross)';
+    // Starting value for the extra-% input when a schedule is picked by hand, so a
+    // US state rate (for example) doesn't carry over into the UK schedule.
+    const REGIME_DEFAULT_EXTRA = { 0: '25', 1: '4', 3: '7' };
 
     function resizeAmount(field, symbolLength = 1) {
       const length = Math.max(2, field.value.length);
@@ -805,7 +817,6 @@
       let vacationDays = 0;
       let scheduleValid = true;
       let source = 0;
-      let lastNormalizedInput = '';
       let announcementTimer;
       let copyTimer;
 
@@ -821,20 +832,15 @@
         if (preset) {
           taxRegimeEl.value = String(preset[0]);
           taxExtraEl.value = preset[1];
-          taxExtraLabel.textContent = preset[2];
         } else {
           taxRegimeEl.value = '0';
           taxExtraEl.value = '25';
-          taxExtraLabel.textContent = 'Flat tax rate (%)';
         }
+        updateTaxLabel();
       }
 
       function updateTaxLabel() {
-        const r = Number(taxRegimeEl.value);
-        if (r === 0) taxExtraLabel.textContent = 'Flat tax rate (%)';
-        else if (r === 1) taxExtraLabel.textContent = 'State / local (%)';
-        else if (r === 3) taxExtraLabel.textContent = 'Provincial (%)';
-        else taxExtraLabel.textContent = 'Extra tax (%)';
+        taxExtraLabel.textContent = REGIME_EXTRA_LABEL[Number(taxRegimeEl.value)] ?? DEFAULT_EXTRA_LABEL;
       }
 
       function stripCurrency(raw, denomination) {
@@ -871,7 +877,6 @@
           ? stripCurrency(text, currency)
           : stripped;
         const normalized = normalizeLocaleDecimal(uncurrencied);
-        lastNormalizedInput = normalized;
         const value = encoder.encode(normalized);
         if (value.length > input.length) return -1;
         input.set(value);
@@ -880,6 +885,13 @@
           if (status >= 0) return status;
         }
         return engine.convert(value.length, period, currency.precision, hoursHundredths, paidWeeks);
+      }
+
+      // The amount in a field as the engine expects it: currency symbol/code removed and
+      // "1.250,50" rewritten to "1250.50". Every engine call must go through this (or
+      // calculate()), never the raw field text, or panels disagree with the gross figures.
+      function amountText(period) {
+        return normalizeLocaleDecimal(stripCurrency(fields[period].value.trim(), currency));
       }
 
       function readResult(slot) {
@@ -893,8 +905,7 @@
           adjustedPanel.hidden = true;
           return;
         }
-        const raw = fields[period].value.replaceAll(',', '').trim() || lastNormalizedInput;
-        const bytes = encoder.encode(raw);
+        const bytes = encoder.encode(amountText(period));
         if (bytes.length > input.length) {
           adjustedPanel.hidden = true;
           return;
@@ -913,21 +924,39 @@
         adjustedPanel.hidden = false;
       }
 
+      // Never leave figures from a previous amount on screen when this one can't be taxed.
+      function clearTax() {
+        for (const id of ['net-yearly', 'net-monthly', 'net-biweekly', 'net-hourly']) {
+          document.getElementById(id).textContent = '—';
+        }
+        document.getElementById('tax-income-summary').textContent = 'Income tax: —';
+        document.getElementById('tax-social-summary').textContent = 'Social / FICA: —';
+        document.getElementById('tax-rate-pill').textContent = 'Effective: —';
+        document.getElementById('tax-marginal-summary').textContent = 'Marginal: —';
+      }
+
       function updateTax(period, baseStatus) {
         if (baseStatus !== 1 || !scheduleValid) {
-          for (const id of ['net-yearly', 'net-monthly', 'net-biweekly', 'net-hourly']) {
-            document.getElementById(id).textContent = '—';
-          }
+          clearTax();
           return;
         }
-        const raw = fields[period].value.replaceAll(',', '').trim() || lastNormalizedInput;
-        const bytes = encoder.encode(raw);
-        if (bytes.length > input.length) return;
+        const bytes = encoder.encode(amountText(period));
+        const extra = Number(taxExtraEl.value);
+        const extraValid = taxExtraEl.value.trim() === '' || (Number.isFinite(extra) && extra >= 0 && extra <= 80);
+        if (extraValid) taxExtraEl.removeAttribute('aria-invalid');
+        else taxExtraEl.setAttribute('aria-invalid', 'true');
+        if (bytes.length > input.length || !extraValid) {
+          clearTax();
+          return;
+        }
         input.set(bytes);
         const regime = Number(taxRegimeEl.value);
-        const extraBp = Math.round(Math.min(80, Math.max(0, Number(taxExtraEl.value) || 0)) * 100);
+        const extraBp = Math.round((extra || 0) * 100);
         const st = engine.calc_tax(bytes.length, period, currency.precision, hoursHundredths, paidWeeks, regime, extraBp);
-        if (st !== 1) return;
+        if (st !== 1) {
+          clearTax();
+          return;
+        }
         const s = currency.symbol;
         document.getElementById('net-hourly').textContent = readResult(0);
         document.getElementById('net-monthly').textContent = readResult(1);
@@ -942,7 +971,7 @@
       function buildShareUrl() {
         const url = new URL(location.href);
         url.search = '';
-        const raw = fields[source].value.replaceAll(',', '').trim();
+        const raw = amountText(source).replaceAll(',', '');
         url.searchParams.set('currency', currency.code);
         if (raw) url.searchParams.set(periods[source], raw);
         url.searchParams.set('hours', String(hoursHundredths / 100));
@@ -1121,6 +1150,7 @@
         update(source, true, previous);
       });
       taxRegimeEl.addEventListener('change', () => {
+        taxExtraEl.value = REGIME_DEFAULT_EXTRA[Number(taxRegimeEl.value)] ?? '0';
         updateTaxLabel();
         update(source, false, undefined, false);
       });
