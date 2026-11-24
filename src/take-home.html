@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__SALARYTRIO_TH_DESCRIPTION__">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="__SALARYTRIO_TH_TITLE__">
+  <meta property="og:description" content="__SALARYTRIO_TH_DESCRIPTION__">
+  <meta property="og:url" content="https://salarytrio.com/__SALARYTRIO_TH_SLUG__">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="__SALARYTRIO_TH_TITLE__">
+  <meta name="twitter:description" content="__SALARYTRIO_TH_DESCRIPTION__">
+  <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="canonical" href="https://salarytrio.com/__SALARYTRIO_TH_SLUG__">
+  <title>__SALARYTRIO_TH_TITLE__ | SalaryTrio</title>
+  <script type="application/ld+json">
+__SALARYTRIO_TH_JSONLD__
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --panel: #22241f;
+      --panel-raised: #30322c;
+      --panel-muted: #c0c4b4;
+      --mono: "Consolas", "Liberation Mono", monospace;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); }
+    button, input, select { font: inherit; }
+    a { color: inherit; text-underline-offset: .18em; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      min-height: 5.25rem;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .masthead > a:last-child { font-size: .875rem; }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .63rem;
+      text-decoration: none;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+      gap: clamp(2rem, 6vw, 5.5rem);
+      align-items: start;
+      padding-block: clamp(2.5rem, 7vh, 5rem);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(3rem, 5.6vw, 5.2rem);
+      line-height: .92;
+      font-weight: 750;
+      letter-spacing: -.08em;
+    }
+    .intro p { max-width: 27rem; margin: 1.3rem 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.55; }
+    .intro .stamp { font-size: .86rem; }
+    .panel {
+      padding: clamp(1.25rem, 3vw, 2.2rem);
+      border-radius: 1.35rem;
+      background: var(--panel);
+      color: var(--paper);
+      box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
+    }
+    .panel h2 { margin: 0 0 1.2rem; font-size: 1.45rem; letter-spacing: -.04em; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .field { display: grid; gap: .38rem; font-size: .875rem; color: var(--panel-muted); }
+    .field.wide { grid-column: 1 / -1; }
+    .field input, .field select {
+      min-height: 2.75rem;
+      width: 100%;
+      min-width: 0;
+      padding: .45rem .7rem;
+      border: 1px solid #62665a;
+      border-radius: .45rem;
+      background: var(--panel-raised);
+      color: var(--paper);
+      font-family: var(--mono);
+    }
+    .field select { font-family: Arial, Helvetica, sans-serif; }
+    .field input[aria-invalid="true"] { border-color: #ff8a80; }
+    .field small { font-size: .78rem; line-height: 1.4; }
+    .hero-out {
+      margin-top: 1.25rem;
+      padding: 1rem 1.2rem;
+      border-radius: .75rem;
+      background: var(--lime);
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: .5rem 1rem;
+    }
+    .hero-out .lbl { font-weight: 700; font-size: .95rem; }
+    .hero-out .sub { font: 600 .92rem var(--mono); color: #364015; }
+    .hero-out .val { font: 700 clamp(1.7rem, 3vw, 2.5rem) / 1 var(--mono); font-variant-numeric: tabular-nums; }
+    .breakdown { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .breakdown th, .breakdown td { padding: .55rem .45rem; border-bottom: 1px solid #3c3f36; text-align: right; }
+    .breakdown th { text-align: left; font-weight: 400; color: var(--panel-muted); }
+    .breakdown td { font-family: var(--mono); }
+    .breakdown tr.net th, .breakdown tr.net td { color: var(--lime); font-weight: 700; }
+    .rates { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .9rem 0 0; color: var(--panel-muted); font: .85rem var(--mono); }
+    .status { min-height: 1.2em; margin: .6rem 0 0; color: #ff8a80; font-size: .85rem; }
+    .guide {
+      border-top: 1px solid var(--rule);
+      padding-block: clamp(2rem, 5vw, 3.5rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 2rem clamp(1.6rem, 6vw, 5rem);
+    }
+    .guide h2, .examples h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.03em; }
+    .guide h3 { margin: 1.4rem 0 0; font-size: 1rem; }
+    .guide p, .guide li { color: var(--muted); line-height: 1.58; }
+    .guide p { margin: .45rem 0 0; }
+    .guide ul { margin: .45rem 0 0; padding-left: 1.2rem; }
+    .guide aside h2 { font-size: 1.15rem; }
+    .guide aside h2 + * { margin-top: .5rem; }
+    .guide aside section + section { margin-top: 1.8rem; }
+    .band-table, .example-table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .band-table { margin-top: .7rem; }
+    .band-table th, .band-table td, .example-table th, .example-table td {
+      padding: .5rem .55rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+    }
+    .band-table thead th, .example-table thead th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; }
+    .examples { border-top: 1px solid var(--rule); padding-block: clamp(2rem, 5vw, 3.5rem); }
+    .examples > p { max-width: 46rem; margin: .5rem 0 1rem; color: var(--muted); line-height: 1.55; }
+    .table-wrap { overflow-x: auto; }
+    .example-table td, .example-table th[scope="row"] { font-family: var(--mono); text-align: right; white-space: nowrap; }
+    .example-table thead th:not(:first-child) { text-align: right; }
+    .example-table th[scope="row"] { text-align: left; font-weight: 700; }
+    .nav-strip {
+      border-top: 1px solid var(--rule);
+      padding-block: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem 1.1rem;
+      font-size: .9rem;
+      color: var(--muted);
+    }
+    .page-footer {
+      min-height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+    .footer-links a { color: inherit; text-underline-offset: .18em; }
+    @media (max-width: 50rem) {
+      .stage, .guide, .field-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print {
+      body { background: #fff; color: #000; }
+      .nav-strip, .page-footer a { display: none; }
+      .stage { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding-block: 1rem; }
+      .panel { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
+      .field input, .field select { background: #f8f8f5; color: #000; border-color: #ccc; }
+      .hero-out { background: #f2f2ea; border: 1px solid #999; }
+      .breakdown tr.net th, .breakdown tr.net td { color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <a href="/">Salary converter</a>
+  </header>
+
+  <main class="shell">
+    <div class="stage">
+      <div class="intro">
+        <h1>__SALARYTRIO_TH_H1__</h1>
+        <p>__SALARYTRIO_TH_INTRO__</p>
+        <p class="stamp">Tax year __SALARYTRIO_TH_TAX_YEAR__ · rates checked <time datetime="__SALARYTRIO_TH_CHECKED_ISO__">__SALARYTRIO_TH_CHECKED__</time> · <a href="#how">how it is worked out</a></p>
+      </div>
+
+      <form class="panel" id="th-form">
+        <h2>Your pay</h2>
+        <div class="field-grid">
+          <label class="field">Salary (__SALARYTRIO_TH_CURRENCY_CODE__)
+            <input id="th-amount" type="text" inputmode="decimal" value="__SALARYTRIO_TH_DEFAULT_AMOUNT__" autocomplete="off">
+          </label>
+          <label class="field">Paid
+            <select id="th-period">
+              <option value="2" selected>Per year</option>
+              <option value="1">Per month</option>
+              <option value="0">Per hour</option>
+            </select>
+          </label>
+          <label class="field">Hours per week
+            <input id="th-hours" type="number" step="any" min="0.01" max="168" value="__SALARYTRIO_TH_HOURS__">
+          </label>
+          <label class="field">Paid weeks per year
+            <input id="th-weeks" type="number" step="1" min="1" max="52" value="52">
+          </label>
+__SALARYTRIO_TH_EXTRA_FIELD__
+        </div>
+
+        <div class="hero-out" aria-live="polite">
+          <div>
+            <div class="lbl" id="th-net-label">__SALARYTRIO_TH_NET_LABEL__ per month</div>
+            <div class="sub" id="th-net-year">__SALARYTRIO_TH_NET_YEAR__ a year</div>
+          </div>
+          <div class="val" id="th-net-month">__SALARYTRIO_TH_NET_MONTH__</div>
+        </div>
+
+        <table class="breakdown" aria-label="Yearly breakdown">
+          <tbody>
+            <tr><th scope="row">Gross pay</th><td id="th-gross">__SALARYTRIO_TH_GROSS__</td></tr>
+            <tr><th scope="row" id="th-tax-label">__SALARYTRIO_TH_TAX_LABEL__</th><td id="th-tax">__SALARYTRIO_TH_TAX__</td></tr>
+__SALARYTRIO_TH_SOCIAL_ROW__
+            <tr class="net"><th scope="row" id="th-net-row-label">__SALARYTRIO_TH_NET_LABEL__</th><td id="th-net">__SALARYTRIO_TH_NET_YEAR__</td></tr>
+          </tbody>
+        </table>
+        <p class="rates"><span id="th-periodic">__SALARYTRIO_TH_PERIODIC__</span><span id="th-eff">Effective rate __SALARYTRIO_TH_EFF__%</span><span id="th-marg">Marginal rate __SALARYTRIO_TH_MARG__%</span></p>
+        <p class="status" id="th-status" role="status"></p>
+      </form>
+    </div>
+
+    <section class="guide" id="how">
+      <div>
+__SALARYTRIO_TH_GUIDE__
+      </div>
+      <aside>
+        <section>
+          <h2>What this leaves out</h2>
+          <ul>
+__SALARYTRIO_TH_LEAVES_OUT__
+          </ul>
+          <p>It is an estimate for one employee with a single job and no other income, for planning and comparing offers. Your payslip is the final word.</p>
+        </section>
+        <section>
+          <h2>Sources</h2>
+          <ul>
+__SALARYTRIO_TH_SOURCES__
+          </ul>
+          <p>Rates were last checked against these on <time datetime="__SALARYTRIO_TH_CHECKED_ISO__">__SALARYTRIO_TH_CHECKED__</time>. Spotted a change? <a href="/contact">Tell us</a>.</p>
+        </section>
+        <section>
+          <h2>Other countries</h2>
+          <ul>
+__SALARYTRIO_TH_OTHER_COUNTRIES__
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <section class="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">__SALARYTRIO_TH_EXAMPLES_TITLE__</h2>
+      <p>__SALARYTRIO_TH_EXAMPLES_LEDE__</p>
+      <div class="table-wrap">
+        <table class="example-table" data-take-home-examples="__SALARYTRIO_TH_REGIME__">
+__SALARYTRIO_TH_EXAMPLES__
+        </table>
+      </div>
+    </section>
+
+    <nav class="nav-strip" aria-label="Tools">
+      <a href="/">Convert</a>
+      <a href="/compare-job-offers">Compare Offers</a>
+      <a href="/pay-raise-calculator">Raise</a>
+      <a href="/overtime-calculator">Overtime</a>
+      <a href="/freelance-rate-calculator">Freelance</a>
+      <a href="/work-hours-by-country">Hours by Country</a>
+    </nav>
+  </main>
+
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser. Estimates, not tax advice.</p>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </footer>
+
+  <script>
+__SALARYTRIO_INPUT_HELPERS__
+    const TH = __SALARYTRIO_TH_CONFIG__;
+
+    // Indian digit grouping (12,34,567.00) for rupee amounts; the engine groups in thousands.
+    function groupForCurrency(text) {
+      if (TH.currency.code !== 'INR') return text;
+      const [whole, frac] = text.replaceAll(',', '').split('.');
+      const head = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+      const grouped = head ? `${head},${whole.slice(-3)}` : whole;
+      return frac === undefined ? grouped : `${grouped}.${frac}`;
+    }
+
+    const amountEl = document.getElementById('th-amount');
+    const periodEl = document.getElementById('th-period');
+    const hoursEl = document.getElementById('th-hours');
+    const weeksEl = document.getElementById('th-weeks');
+    const extraEl = document.getElementById('th-extra');
+    const statusEl = document.getElementById('th-status');
+    const out = (id) => document.getElementById(id);
+    document.getElementById('th-form').addEventListener('submit', (e) => e.preventDefault());
+
+    function startTakeHome(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const cap = engine.input_capacity();
+      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), cap);
+      const s = TH.currency.symbol;
+      const money = (slot) => `${s}${groupForCurrency(decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot))))}`;
+      const plain = (slot) => decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
+
+      function clear(message) {
+        for (const id of ['th-net-month', 'th-gross', 'th-tax', 'th-social', 'th-net']) {
+          if (out(id)) out(id).textContent = '—';
+        }
+        out('th-net-year').textContent = '— a year';
+        out('th-periodic').textContent = '';
+        out('th-eff').textContent = 'Effective rate —';
+        out('th-marg').textContent = 'Marginal rate —';
+        statusEl.textContent = message;
+      }
+
+      function compute() {
+        const bytes = encoder.encode(cleanAmount(amountEl.value, TH.currency));
+        const period = Number(periodEl.value);
+        const hours = readNumber(hoursEl, { min: 0.01, max: 168 });
+        const weeks = readNumber(weeksEl, { min: 1, max: 52, integer: true });
+        let extra = 0;
+        if (extraEl) {
+          extra = parsePercent(extraEl.value);
+          const valid = extra !== null && extra <= 80;
+          markValidity(extraEl, valid);
+          if (!valid) return clear('Enter a provincial rate between 0% and 80%.');
+        }
+        if (hours === null || weeks === null) return clear('Check the hours and weeks.');
+        if (!bytes.length) return clear('Enter your salary.');
+        if (bytes.length > cap) return clear(`Enter a ${TH.currency.code} amount, such as ${TH.defaultAmount}.`);
+        const hours100 = Math.round(hours * 100);
+
+        input.set(bytes);
+        if (engine.convert(bytes.length, period, TH.currency.precision, hours100, weeks) !== 1) {
+          markValidity(amountEl, false);
+          return clear(`Enter a ${TH.currency.code} amount, such as ${TH.defaultAmount}.`);
+        }
+        const gross = money(2);
+        input.set(bytes);
+        const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, TH.regime, Math.round(extra * 100));
+        if (status !== 1) {
+          markValidity(amountEl, false);
+          return clear('That amount is too large to work out.');
+        }
+        markValidity(amountEl, true);
+        statusEl.textContent = '';
+
+        const netLabel = extraEl && extra === 0 && TH.netLabelWhenZero ? TH.netLabelWhenZero : 'Take-home pay';
+        out('th-net-label').textContent = `${netLabel} per month`;
+        out('th-net-row-label').textContent = netLabel;
+        if (extraEl) out('th-tax-label').textContent = extra > 0 ? TH.taxLabelWithExtra : TH.taxLabel;
+        out('th-net-month').textContent = money(1);
+        out('th-net-year').textContent = `${money(2)} a year`;
+        out('th-net').textContent = money(2);
+        out('th-gross').textContent = gross;
+        out('th-tax').textContent = money(4);
+        if (out('th-social')) out('th-social').textContent = money(5);
+        const periodic = [TH.biweeklyLabel ? `${TH.biweeklyLabel} ${money(3)}` : null, `Per hour ${money(0)}`].filter(Boolean);
+        out('th-periodic').textContent = periodic.join(' · ');
+        out('th-eff').textContent = `Effective rate ${plain(7)}%`;
+        out('th-marg').textContent = `Marginal rate ${plain(8)}%`;
+      }
+
+      for (const el of [amountEl, periodEl, hoursEl, weeksEl, extraEl].filter(Boolean)) {
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      compute();
+    }
+
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startTakeHome(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

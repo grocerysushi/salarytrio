@@ -1,0 +1,207 @@
+// One take-home pay page per country, rendered by build.mjs from src/take-home.html.
+// The calculator, default result and example table are computed by the Wasm engine
+// (calc_tax in converter.rs); everything written here is that country's own guide.
+// Figures quoted in prose must match the constants in converter.rs (test.mjs checks).
+
+export const TAX_CHECKED = '2026-11-23';
+
+export const countries = [
+  {
+    slug: 'uk-take-home-pay-calculator',
+    name: 'United Kingdom',
+    short: 'UK',
+    regime: 2,
+    currency: { code: 'GBP', symbol: '£', precision: 2 },
+    taxYear: '2026/27',
+    title: 'UK Take-Home Pay Calculator 2026/27 — Salary After Tax and NI',
+    h1: 'UK take-home pay calculator.',
+    description: 'Work out your UK take-home pay for 2026/27: income tax and National Insurance on any salary, with monthly pay and a table of common salaries.',
+    intro: 'Enter your salary to see income tax, National Insurance and what reaches your bank account each month, using the 2026/27 rates for England, Wales and Northern Ireland.',
+    taxLabel: 'Income tax',
+    socialLabel: 'National Insurance',
+    hours: '37.5',
+    defaultAmount: '35000',
+    biweeklyLabel: 'Every two weeks',
+    extra: null,
+    examples: ['20000', '25000', '30000', '35000', '40000', '50000', '60000', '80000', '100000', '125140', '150000'],
+    examplesNote: '£125,140 is where the Personal Allowance runs out.',
+    guide: `
+      <h2>How UK take-home pay is worked out</h2>
+      <p>Income tax and National Insurance are both charged on gross pay, but on different slices of it.</p>
+      <h3>Income tax, 2026/27</h3>
+      <table class="band-table">
+        <thead><tr><th scope="col">Band</th><th scope="col">Taxable pay</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>Personal Allowance</td><td>Up to £12,570</td><td>0%</td></tr>
+          <tr><td>Basic rate</td><td>£12,571 to £50,270</td><td>20%</td></tr>
+          <tr><td>Higher rate</td><td>£50,271 to £125,140</td><td>40%</td></tr>
+          <tr><td>Additional rate</td><td>Over £125,140</td><td>45%</td></tr>
+        </tbody>
+      </table>
+      <p>The Personal Allowance shrinks by £1 for every £2 you earn above £100,000, so it is gone at £125,140. Between those two figures each extra £1 costs 40p in tax plus 20p from the lost allowance: a marginal rate of 60% before National Insurance.</p>
+      <h3>National Insurance</h3>
+      <p>Employees pay Class 1 National Insurance at 8% on pay between £12,570 and £50,270 a year, and 2% on everything above £50,270. Unlike income tax it is worked out on each pay period, so the yearly figure here assumes the same pay every month.</p>
+      <h3>Worked example</h3>
+      <p>On a £35,000 salary, £22,430 is taxed at 20% (£4,486.00) and the same £22,430 attracts 8% National Insurance (£1,794.40). That leaves £28,719.60 a year, or £2,393.30 a month.</p>`,
+    leavesOut: [
+      'Scottish income tax, which has six bands and different thresholds.',
+      'Pension contributions, including salary sacrifice, which lower both tax and National Insurance.',
+      'Student and postgraduate loan repayments.',
+      'Benefits in kind, other income, and tax codes other than 1257L.',
+    ],
+    sources: [
+      ['GOV.UK: Income Tax rates and Personal Allowances', 'https://www.gov.uk/income-tax-rates'],
+      ['GOV.UK: Income over £100,000', 'https://www.gov.uk/income-tax-rates/income-over-100000'],
+      ['GOV.UK: National Insurance rates', 'https://www.gov.uk/national-insurance/how-much-you-pay'],
+    ],
+  },
+  {
+    slug: 'canada-take-home-pay-calculator',
+    name: 'Canada',
+    short: 'Canada',
+    regime: 3,
+    currency: { code: 'CAD', symbol: '$', precision: 2 },
+    taxYear: '2026',
+    title: 'Canada Take-Home Pay Calculator 2026 — Federal Tax, CPP and EI',
+    h1: 'Canada take-home pay calculator.',
+    description: 'Estimate your Canadian take-home pay for 2026: federal income tax, CPP, CPP2 and EI on any salary, with an optional provincial rate.',
+    intro: 'Enter your salary to see 2026 federal income tax, CPP and EI contributions, and your net pay. Add your province’s rate to include provincial tax.',
+    taxLabel: 'Federal income tax',
+    taxLabelWithExtra: 'Income tax (federal + provincial)',
+    socialLabel: 'CPP and EI',
+    hours: '40',
+    defaultAmount: '65000',
+    biweeklyLabel: 'Bi-weekly',
+    extra: {
+      label: 'Provincial tax (% of taxable income)',
+      default: '0',
+      hint: 'Leave at 0 to see federal tax only, or enter a single average rate for your province.',
+      netLabelWhenZero: 'Take-home before provincial tax',
+    },
+    examples: ['40000', '50000', '60000', '70000', '80000', '100000', '120000', '150000', '200000'],
+    guide: `
+      <h2>How Canadian take-home pay is worked out</h2>
+      <p>Payroll takes three things off gross pay: federal income tax, provincial or territorial income tax, and your CPP and EI contributions. This page works out the federal and payroll parts exactly and leaves provincial tax to the rate you enter.</p>
+      <h3>Federal income tax, 2026</h3>
+      <table class="band-table">
+        <thead><tr><th scope="col">Taxable income</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>Up to $58,523</td><td>14%</td></tr>
+          <tr><td>$58,523 to $117,045</td><td>20.5%</td></tr>
+          <tr><td>$117,045 to $181,440</td><td>26%</td></tr>
+          <tr><td>$181,440 to $258,482</td><td>29%</td></tr>
+          <tr><td>Over $258,482</td><td>33%</td></tr>
+        </tbody>
+      </table>
+      <p>Tax is then reduced by non-refundable credits at 14%: the basic personal amount of $16,452 (reduced gradually to $14,829 as taxable income rises from $181,440 to $258,482), the Canada employment amount of up to $1,501, and the base part of your CPP and EI contributions.</p>
+      <h3>CPP, CPP2 and EI</h3>
+      <p>Employees pay CPP at 5.95% of pay between $3,500 and $74,600, then CPP2 at 4% on pay between $74,600 and $85,000. EI premiums are 1.63% of pay up to $68,900. The enhanced part of CPP (1 of the 5.95 points) and all of CPP2 are deducted from income before tax rather than claimed as credits.</p>
+      <h3>Worked example</h3>
+      <p>On $65,000, CPP is $3,659.25 (base $3,044.25 plus enhanced $615.00) and EI is $1,059.50, $4,718.75 in all. Federal income tax after credits is $6,306.98, leaving $53,974.27 a year before provincial tax, or $4,497.86 a month.</p>`,
+    leavesOut: [
+      'Real provincial and territorial brackets and credits. The rate you enter is applied to all taxable income.',
+      'Quebec, which has its own pension plan (QPP), parental insurance (QPIP) and a federal abatement.',
+      'RRSP and pension deductions, union dues, and other credits such as the Canada workers benefit.',
+    ],
+    sources: [
+      ['CRA: Tax rates and income brackets for individuals', 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets.html'],
+      ['CRA: CPP contribution rates, maximums and exemptions', 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html'],
+      ['CRA: EI premium rates and maximums', 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/employment-insurance-ei/ei-premium-rates-maximums.html'],
+    ],
+  },
+  {
+    slug: 'australia-take-home-pay-calculator',
+    name: 'Australia',
+    short: 'Australia',
+    regime: 4,
+    currency: { code: 'AUD', symbol: '$', precision: 2 },
+    taxYear: '2026–27',
+    title: 'Australia Take-Home Pay Calculator 2026–27 — Salary After Tax',
+    h1: 'Australia take-home pay calculator.',
+    description: 'Work out your Australian take-home pay for 2026–27: resident income tax and the Medicare levy on any salary, with fortnightly and monthly pay.',
+    intro: 'Enter your salary to see resident income tax for 2026–27, the Medicare levy, and your pay after tax each fortnight and month.',
+    taxLabel: 'Income tax',
+    socialLabel: 'Medicare levy',
+    hours: '38',
+    defaultAmount: '80000',
+    biweeklyLabel: 'Fortnightly',
+    extra: null,
+    examples: ['30000', '45000', '60000', '70000', '80000', '100000', '120000', '135000', '150000', '190000', '250000'],
+    guide: `
+      <h2>How Australian take-home pay is worked out</h2>
+      <p>For an Australian resident who claims the tax-free threshold, pay after tax is salary minus income tax and the Medicare levy. Superannuation is paid by your employer on top of your salary, so it does not come out of take-home pay.</p>
+      <h3>Resident income tax, 2026–27</h3>
+      <table class="band-table">
+        <thead><tr><th scope="col">Taxable income</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>$0 to $18,200</td><td>0%</td></tr>
+          <tr><td>$18,201 to $45,000</td><td>15%</td></tr>
+          <tr><td>$45,001 to $135,000</td><td>30%</td></tr>
+          <tr><td>$135,001 to $190,000</td><td>37%</td></tr>
+          <tr><td>Over $190,000</td><td>45%</td></tr>
+        </tbody>
+      </table>
+      <p>From 1 July 2026 the rate on income between $18,201 and $45,000 falls from 16% to 15%. It is legislated to fall again, to 14%, from 1 July 2027.</p>
+      <h3>Medicare levy</h3>
+      <p>The levy is 2% of taxable income. Below $28,011 there is none, and just above that it is 10% of the amount over $28,011 until that reaches the full 2%. The $28,011 threshold is the 2025–26 figure; the 2026–27 threshold is usually announced in the May Budget and will be updated here.</p>
+      <h3>Worked example</h3>
+      <p>On $80,000, income tax is $4,020 on the slice to $45,000 plus $10,500 on the slice above it, $14,520 in all. The Medicare levy is $1,600, leaving $63,880 a year, $5,323.33 a month or $2,456.92 a fortnight.</p>`,
+    leavesOut: [
+      'The low income tax offset of up to $700, which lowers tax on incomes under $66,667.',
+      'HELP and other study loan repayments, and the Medicare levy surcharge for higher earners without private hospital cover.',
+      'Salary sacrifice into super, deductions, and non-resident or working holiday maker rates.',
+    ],
+    sources: [
+      ['ATO: Tax rates for Australian residents', 'https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents'],
+      ['ATO: Medicare levy reduction for low-income earners', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners'],
+    ],
+  },
+  {
+    slug: 'india-take-home-pay-calculator',
+    name: 'India',
+    short: 'India',
+    regime: 6,
+    currency: { code: 'INR', symbol: '₹', precision: 2 },
+    taxYear: 'FY 2026–27',
+    title: 'India Take-Home Salary Calculator FY 2026–27 — New Tax Regime',
+    h1: 'India take-home salary calculator.',
+    description: 'Calculate your in-hand salary for FY 2026–27 under the new tax regime: slab tax, the ₹12 lakh rebate with marginal relief, and 4% cess.',
+    intro: 'Enter your annual CTC or gross salary to see income tax under the new regime for FY 2026–27 and your in-hand pay each month.',
+    taxLabel: 'Income tax including 4% cess',
+    socialLabel: null,
+    hours: '48',
+    defaultAmount: '1500000',
+    biweeklyLabel: null,
+    extra: null,
+    examples: ['600000', '800000', '1000000', '1200000', '1275000', '1300000', '1500000', '1800000', '2000000', '2500000', '3000000', '4000000', '5000000'],
+    examplesNote: 'Salaries up to ₹12.75 lakh pay no tax; the surcharge above ₹50 lakh is not included.',
+    guide: `
+      <h2>How in-hand salary is worked out under the new regime</h2>
+      <p>The new tax regime is the default for salaried employees. Starting from gross salary, a ₹75,000 standard deduction gives taxable income, slab rates apply to that, and a 4% health and education cess is added to the tax.</p>
+      <h3>Slab rates, FY 2026–27</h3>
+      <table class="band-table">
+        <thead><tr><th scope="col">Taxable income</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>Up to ₹4 lakh</td><td>0%</td></tr>
+          <tr><td>₹4 lakh to ₹8 lakh</td><td>5%</td></tr>
+          <tr><td>₹8 lakh to ₹12 lakh</td><td>10%</td></tr>
+          <tr><td>₹12 lakh to ₹16 lakh</td><td>15%</td></tr>
+          <tr><td>₹16 lakh to ₹20 lakh</td><td>20%</td></tr>
+          <tr><td>₹20 lakh to ₹24 lakh</td><td>25%</td></tr>
+          <tr><td>Above ₹24 lakh</td><td>30%</td></tr>
+        </tbody>
+      </table>
+      <h3>The ₹12 lakh rebate and marginal relief</h3>
+      <p>If taxable income is ₹12 lakh or less, a rebate cancels the tax, so a salary of up to ₹12.75 lakh pays nothing. Just above that limit, marginal relief caps the tax at the amount by which taxable income exceeds ₹12 lakh, so earning ₹1,000 more never costs more than about ₹1,040 in tax once cess is added. Relief runs out at a taxable income of about ₹12.7 lakh, where normal slab tax becomes the smaller figure.</p>
+      <h3>Worked example</h3>
+      <p>On ₹15 lakh, taxable income is ₹14.25 lakh. Slab tax is ₹20,000 + ₹40,000 + ₹33,750 = ₹93,750, and with 4% cess ₹97,500. That leaves ₹14,02,500 a year, or ₹1,16,875 a month.</p>`,
+    leavesOut: [
+      'The old tax regime and its deductions, such as 80C, HRA and home loan interest.',
+      'The surcharge on income above ₹50 lakh, so the examples stop at ₹50 lakh.',
+      'Employee provident fund contributions, professional tax, and employer contributions that are part of CTC but not paid out.',
+    ],
+    sources: [
+      ['Income Tax Department: Salaried individuals for AY 2027–28', 'https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1'],
+    ],
+  },
+];

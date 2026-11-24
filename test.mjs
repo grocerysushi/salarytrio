@@ -88,6 +88,7 @@ function tax(amount, regime, extraBp = 0, source = 2, precision = 2) {
   const status = engine.calc_tax(write1(amount), source, precision, 4000, 52, regime, extraBp);
   return {
     status,
+    monthly: readSlot(1),
     net: readSlot(2),
     income: readSlot(4),
     social: readSlot(5),
@@ -205,6 +206,10 @@ const pages = [
   ['overtime-calculator', 'overtime-calculator.html'],
   ['freelance-rate-calculator', 'freelance-rate-calculator.html'],
   ['work-hours-by-country', 'work-hours-by-country.html'],
+  ['uk-take-home-pay-calculator', 'uk-take-home-pay-calculator.html'],
+  ['canada-take-home-pay-calculator', 'canada-take-home-pay-calculator.html'],
+  ['australia-take-home-pay-calculator', 'australia-take-home-pay-calculator.html'],
+  ['india-take-home-pay-calculator', 'india-take-home-pay-calculator.html'],
   ['about', 'about.html'],
   ['contact', 'contact.html'],
 ];
@@ -343,12 +348,46 @@ for (const [, file] of pages) {
 
 // 10. Trust pages: every page links to About, Contact and Privacy, and Contact names a real address.
 for (const file of ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
-  'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html']) {
+  'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html',
+  'uk-take-home-pay-calculator.html', 'canada-take-home-pay-calculator.html', 'australia-take-home-pay-calculator.html',
+  'india-take-home-pay-calculator.html']) {
   const html = readFileSync(join(dist, file), 'utf8');
   for (const href of ['/about', '/contact', '/privacy']) {
     assert.ok(html.includes(`href="${href}"`), `${file} must link to ${href}`);
   }
 }
 assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailto:contact@salarytrio.com"'), 'Contact page must give the contact address');
+
+// 11. Country take-home pages: every example row and the default result match the engine,
+// and each worked example in the prose quotes the engine's take-home figure for that salary.
+{
+  const { countries } = await import(new URL('./src/take-home-countries.mjs', import.meta.url).href);
+  const indian = (text) => {
+    const [whole, frac] = text.replaceAll(',', '').split('.');
+    const head = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return `${head ? `${head},${whole.slice(-3)}` : whole}${frac === undefined ? '' : `.${frac}`}`;
+  };
+  for (const country of countries) {
+    const file = `${country.slug}.html`;
+    const html = readFileSync(join(dist, file), 'utf8');
+    const { symbol, code } = country.currency;
+    const money = (text) => `${symbol}${code === 'INR' ? indian(text) : text}`;
+    const rows = [...html.matchAll(/<tr data-amount="(\d+)">([\s\S]*?)<\/tr>/g)];
+    assert.equal(rows.length, country.examples.length, `${file} example table row count`);
+    for (const [, amount, cellsHtml] of rows) {
+      const cells = [...cellsHtml.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      const t = tax(amount, country.regime);
+      const expected = [money(t.income), ...(country.socialLabel ? [money(t.social)] : []), money(t.net), money(t.monthly), `${t.effective}%`];
+      assert.deepEqual(cells, expected, `${file} example row for ${amount}`);
+    }
+    const t = tax(country.defaultAmount, country.regime, country.extra ? Math.round(Number(country.extra.default) * 100) : 0);
+    assert.ok(html.includes(`id="th-net">${money(t.net)}<`), `${file} default result must match the engine`);
+    assert.ok(html.includes(money(t.net).replace(/\.00$/, '')), `${file} worked example must quote the engine's take-home for ${country.defaultAmount}`);
+    assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${country.slug}">`), `${file} canonical`);
+    for (const other of countries.filter((c) => c !== country)) {
+      assert.ok(html.includes(`href="/${other.slug}"`), `${file} must link to ${other.slug}`);
+    }
+  }
+}
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
