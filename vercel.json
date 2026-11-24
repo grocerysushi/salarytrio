@@ -7,16 +7,6 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:amount(\\d+)-an-hour",
-      "destination": "/?hourly=:amount",
-      "permanent": true
-    },
-    {
-      "source": "/:amount(\\d+)-a-year",
-      "destination": "/?yearly=:amount",
-      "permanent": true
-    },
-    {
       "source": "/uk-salary-calculator",
       "destination": "/uk-take-home-pay-calculator",
       "permanent": true

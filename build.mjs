@@ -586,6 +586,137 @@ for (const country of takeHomePages) {
   contentHash.update('state-paycheck-calculators').update(hub);
 }
 
+// Amount pages: "$25 an hour" and "$50,000 a year". Each one is data, not filler: the
+// conversions at several weekly hours, and 2026 take-home in every state page, all from
+// the same engine and state rules as the calculators. They live at the URLs Google
+// already knew from the old amount pages.
+function engineConvert(amount, source, hours100) {
+  if (buildEngine.convert(engineInput(amount), source, 2, hours100, 52) !== 1) throw new Error(`convert rejected ${amount}`);
+  return { hourly: engineSlot(0), monthly: engineSlot(1), yearly: engineSlot(2), biweekly: engineSlot(3), weekly: engineSlot(4), daily: engineSlot(5) };
+}
+const HOURLY_PAGES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
+const YEARLY_PAGES = [30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 110000, 120000, 125000, 130000, 140000, 150000, 175000, 200000];
+const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES.map((y) => `${y}-a-year`)];
+{
+  const { parseCents, formatCents } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);
+  const template = readFileSync(join(root, 'src', 'amount.html'), 'utf8');
+  const whole = (text) => text.replace(/\.00$/, '');
+  const stateRowsFor = (yearlyPlain) => states.map((st) => {
+    const r = takeHome(statePage(st), yearlyPlain, 4000, 0);
+    const federal = formatCents(parseCents(r.tax) + parseCents(r.social));
+    return { st, r, federal, net: parseCents(r.year) };
+  }).sort((a, b) => (b.net > a.net ? 1 : b.net < a.net ? -1 : a.st.name.localeCompare(b.st.name)));
+  const stateRowsHtml = (rows) => rows.map(({ st, r, federal }) => `            <tr data-state="${st.abbr}"><th scope="row"><a href="/${st.slug}">${escapeHtml(st.name)}</a></th><td class="num">$${federal}</td><td class="num">$${r.stateTotal}</td><td class="num">$${r.year}</td><td class="num">$${r.month}</td><td class="num">$${r.biweekly}</td></tr>`).join('\n');
+  const tile = (label, value, main = false) => `      <div class="tile${main ? ' main' : ''}"><span>${label}</span><strong>$${value}</strong></div>`;
+  const method = [
+    'Gross pay = hourly rate × hours per week × 52 weeks. Monthly is yearly ÷ 12; bi-weekly is weekly × 2; a day is 8 hours.',
+    'Take-home is for a single filer with this as their only job, using 2026 federal brackets, the $16,100 standard deduction, Social Security (6.2%) and Medicare (1.45%).',
+    `State figures add each state’s 2026 income tax and employee payroll contributions; see the <a href="${STATES_HUB}">state paycheck calculators</a> for the rules and sources. City taxes, 401(k) and health deductions are not included.`,
+  ].map((item) => `          <li>${item}</li>`).join('\n');
+  const statesCount = states.length;
+
+  function writePage(slug, fields) {
+    let html = template;
+    for (const [key, value] of Object.entries(fields)) html = html.replaceAll(`__SALARYTRIO_AM_${key}__`, () => value);
+    html = withAnalytics(`${slug}.html`, html);
+    if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error(`Unreplaced placeholder in ${slug}.html`);
+    writeFileSync(join(dist, `${slug}.html`), html);
+    contentHash.update(slug).update(html);
+  }
+  function jsonLd(slug, name, description) {
+    return JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: 'Common wages and salaries', item: `${siteUrl}/#wages` },
+            { '@type': 'ListItem', position: 3, name, item: `${siteUrl}/${slug}` },
+          ],
+        },
+        { '@type': 'Article', headline: name, description, dateModified: STATES_CHECKED, author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` }, mainEntityOfPage: `${siteUrl}/${slug}` },
+      ],
+    }, null, 2).replace(/^/gm, '    ');
+  }
+  function nearby(list, index, slugOf, labelOf) {
+    const from = Math.max(0, index - 4);
+    return list.slice(from, from + 9).filter((_, i) => from + i !== index)
+      .map((v) => `          <li><a href="/${slugOf(v)}">${labelOf(v)}</a></li>`).join('\n');
+  }
+
+  HOURLY_PAGES.forEach((h, index) => {
+    const slug = `${h}-an-hour`;
+    const base = engineConvert(String(h), 0, 4000);
+    const rows = stateRowsFor(base.yearly.replaceAll(',', ''));
+    const best = rows[0];
+    const worst = rows[rows.length - 1];
+    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).slice(0, 2).join(' or ');
+    const hoursRows = ['20', '25', '30', '35', '37.5', '40', '45', '50'].map((hours) => {
+      const c = engineConvert(String(h), 0, Math.round(Number(hours) * 100));
+      return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.weekly}</td><td class="num">$${c.monthly}</td><td class="num">$${c.yearly}</td></tr>`;
+    }).join('\n');
+    const title = `$${h} an Hour Is How Much a Year? $${whole(base.yearly)} Before Tax`;
+    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See 2026 take-home pay in ${statesCount} states and pay at other hours.`;
+    writePage(slug, {
+      SLUG: slug,
+      TITLE: escapeHtml(title),
+      DESCRIPTION: escapeHtml(description),
+      JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
+      KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
+      H1: `$${h} an hour is <em>$${whole(base.yearly)} a year.</em>`,
+      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After 2026 federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
+      TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
+      CTA_HREF: `/?hourly=${h}`,
+      HOURS_TITLE: `$${h} an hour at other weekly hours`,
+      HOURS_LEDE: 'Gross pay before tax for 52 paid weeks. Full-time is usually 35 to 40 hours.',
+      HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
+      STATES_TITLE: `$${h} an hour after tax, by state`,
+      STATES_LEDE: `Take-home pay on $${whole(base.yearly)} a year (40 hours at $${h}) in 2026, highest first.`,
+      STATE_ROWS: stateRowsHtml(rows),
+      METHOD: method,
+      NEARBY_TITLE: 'Other hourly wages',
+      NEARBY: nearby(HOURLY_PAGES, index, (v) => `${v}-an-hour`, (v) => `$${v} an hour`),
+    });
+  });
+
+  YEARLY_PAGES.forEach((y, index) => {
+    const slug = `${y}-a-year`;
+    const base = engineConvert(String(y), 2, 4000);
+    const rows = stateRowsFor(String(y));
+    const best = rows[0];
+    const worst = rows[rows.length - 1];
+    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).slice(0, 2).join(' or ');
+    const label = `$${y.toLocaleString('en-US')}`;
+    const hoursRows = ['30', '35', '37.5', '40', '45', '50'].map((hours) => {
+      const c = engineConvert(String(y), 2, Math.round(Number(hours) * 100));
+      return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.hourly}</td><td class="num">$${c.weekly}</td></tr>`;
+    }).join('\n');
+    const title = `${label} a Year Is How Much an Hour? $${base.hourly}`;
+    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See 2026 take-home pay after tax in ${statesCount} states and hourly rates at other hours.`;
+    writePage(slug, {
+      SLUG: slug,
+      TITLE: escapeHtml(title),
+      DESCRIPTION: escapeHtml(description),
+      JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
+      KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
+      H1: `${label} a year is <em>$${base.hourly} an hour.</em>`,
+      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After 2026 federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
+      TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
+      CTA_HREF: `/?yearly=${y}`,
+      HOURS_TITLE: `${label} a year as an hourly rate at other hours`,
+      HOURS_LEDE: 'The same salary spread over different working weeks, 52 paid weeks a year.',
+      HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Hourly rate</th><th scope="col" class="num">Weekly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
+      STATES_TITLE: `${label} a year after tax, by state`,
+      STATES_LEDE: `Take-home pay on ${label} in 2026, highest first.`,
+      STATE_ROWS: stateRowsHtml(rows),
+      METHOD: method,
+      NEARBY_TITLE: 'Other salaries',
+      NEARBY: nearby(YEARLY_PAGES, index, (v) => `${v}-a-year`, (v) => `$${v.toLocaleString('en-US')} a year`),
+    });
+  });
+}
+
 const staticFiles = [
   'work-hours-by-country.html',
   'privacy.html',
@@ -625,6 +756,7 @@ const indexableSlugs = [
   ...countries.map((country) => country.slug),
   STATES_HUB.slice(1),
   ...states.map((st) => st.slug),
+  ...amountSlugs,
   'about',
   'contact',
 ];

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,9 @@ assert.ok(!existsSync(join(root, 'src', 'clock-and-calendar.jpg')), 'AI clock im
 assert.ok(!existsSync(join(dist, 'clock-and-calendar.jpg')), 'AI clock image must not exist in dist/');
 assert.ok(!existsSync(join(root, 'src', 'amounts.json')), 'amounts.json must be deleted');
 assert.ok(!existsSync(join(root, 'src', 'pages.json')), 'pages.json must be deleted');
-assert.ok(!existsSync(join(dist, '25-an-hour.html')), 'Amount pages must not exist in dist/');
+// Amount pages are allowed only as data pages (conversions plus take-home by state), never
+// as thin text pages; section 13 checks their figures.
+assert.ok(!readFileSync(join(dist, '25-an-hour.html'), 'utf8').includes('__SALARYTRIO_'), 'Amount pages must be fully rendered');
 
 // 2. Verify required assets
 assert.ok(existsSync(join(root, 'LICENSE')), 'Missing LICENSE');
@@ -217,6 +219,7 @@ const pages = [
 const { states: usStates } = await import(new URL('./src/us-states.mjs', import.meta.url).href);
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
+pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -239,7 +242,7 @@ for (const [slug, file] of pages) {
     const table = html.match(new RegExp(`<table[^>]*data-wage-table="${kind}"[\\s\\S]*?<tbody>([\\s\\S]*?)</tbody>`));
     assert.ok(table, `Missing ${kind} wage table`);
     return [...table[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
-      .map((row) => [...row[1].matchAll(/<t[hd][^>]*>\$([^<]+)<\/t[hd]>/g)].map((cell) => cell[1]));
+      .map((row) => [...row[1].matchAll(/<t[hd][^>]*>(?:<a [^>]*>)?\$([^<]+)(?:<\/a>)?<\/t[hd]>/g)].map((cell) => cell[1]));
   }
   // Engine slots: 0 hourly, 1 monthly, 2 yearly, 3 bi-weekly, 4 weekly
   const hourlyRows = tableRows('hourly');
@@ -453,12 +456,44 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     'hourly-to-salary', 'salary-to-hourly', 'monthly-to-hourly', 'part-time-salary-calculator', 'uk-salary-calculator',
     'canada-salary-calculator', 'australia-salary-calculator', 'eu-salary-calculator', 'india-salary-calculator',
     'philippines-salary-calculator', 'new-zealand-salary-calculator', 'singapore-salary-calculator', 'japan-salary-calculator',
-    'switzerland-salary-calculator', '15-an-hour', '25-an-hour', '100-an-hour', '35000-a-year', '150000-a-year',
+    'switzerland-salary-calculator',
   ];
+  // The old amount URLs are real pages again.
+  for (const slug of ['15-an-hour', '25-an-hour', '100-an-hour', '35000-a-year', '150000-a-year']) {
+    assert.ok(existsSync(join(dist, `${slug}.html`)), `/${slug} must be a page`);
+    assert.ok(!matchers.some((m) => m.test(`/${slug}`)), `/${slug} must not redirect`);
+  }
   for (const slug of oldUrls) {
     assert.ok(matchers.some((m) => m.test(`/${slug}`)), `/${slug} (from the old sitemap) must redirect`);
   }
   assert.ok(!matchers.some((m) => m.test('/uk-take-home-pay-calculator') || m.test('/')), 'A redirect catches a live page');
+}
+
+// 13. Amount pages: every one lists every state, and its headline conversions and
+// take-home rows equal the engine plus state rules.
+{
+  const amountFiles = readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f));
+  assert.ok(amountFiles.length >= 50, `Expected the amount pages, found ${amountFiles.length}`);
+  for (const file of amountFiles) {
+    const html = readFileSync(join(dist, file), 'utf8');
+    const [, amount, kind] = file.match(/^(\d+)-(an-hour|a-year)\.html$/);
+    const source = kind === 'an-hour' ? 0 : 2;
+    assert.equal(engine.convert(write1(amount), source, 2, 4000, 52), 1);
+    const yearly = readSlot(2);
+    const hourly = readSlot(0);
+    const monthly = readSlot(1);
+    assert.ok(html.includes(`<strong>$${kind === 'an-hour' ? yearly : hourly}</strong>`), `${file} headline figure`);
+    assert.ok(html.includes(`<strong>$${monthly}</strong>`), `${file} monthly figure`);
+    const rows = [...html.matchAll(/<tr data-state="([A-Z]{2})">([\s\S]*?)<\/tr>/g)];
+    assert.equal(rows.length, usStates.length, `${file} must list every state`);
+    for (const [, abbr, cells] of rows.filter((_, i) => i === 0 || i === rows.length - 1)) {
+      const st = usStates.find((s) => s.abbr === abbr);
+      const t = tax(yearly.replaceAll(',', ''), 1);
+      const s = withStateTax({ gross: yearly, year: t.net, marginal: t.marginal }, st.rule, 4000, 52);
+      assert.ok(cells.includes(`$${s.year}`) && cells.includes(`$${s.month}`), `${file} take-home for ${abbr}`);
+    }
+    assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${file.replace('.html', '')}">`), `${file} canonical`);
+  }
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
