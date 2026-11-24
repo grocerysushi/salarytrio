@@ -94,16 +94,45 @@ const wasmPages = [
   'embed.html',
 ];
 
+// Google Analytics 4 on every page except the embed (which runs on other people's sites).
+// Visitors in the EEA, UK and Switzerland start with every storage type denied, so GA sets
+// no cookies for them until a consent tool grants it. The page address is sent without its
+// query string, so amounts in a shared link (?yearly=80000) never reach Analytics.
+// Keep src/privacy.html in step with this.
+const GA_MEASUREMENT_ID = 'G-2LV38W3MPB';
+const consentRegions = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
+  'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
+  'GB', 'CH',
+];
+const analyticsSnippet = `  <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', {
+      ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
+      region: ${JSON.stringify(consentRegions).replaceAll('"', "'")}
+    });
+    gtag('js', new Date());
+    gtag('config', '${GA_MEASUREMENT_ID}', { page_location: location.origin + location.pathname });
+  </script>
+`;
+function withAnalytics(file, html) {
+  if (!file.endsWith('.html') || file === 'embed.html') return html;
+  if (html.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
+  return html.replace('</head>', `${analyticsSnippet}</head>`);
+}
+
 // Every byte that ends up in dist/ feeds the service-worker cache name, so any
 // page change (not only an engine change) refreshes offline copies.
 const contentHash = createHash('sha256').update(wasm);
 
 for (const file of wasmPages) {
   const tpl = readFileSync(join(root, 'src', file), 'utf8');
-  const html = tpl
+  const html = withAnalytics(file, tpl
     .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
     .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64)
-    .replaceAll('__SALARYTRIO_CURRENCY_OPTIONS__', () => currencyOptionsHtml);
+    .replaceAll('__SALARYTRIO_CURRENCY_OPTIONS__', () => currencyOptionsHtml));
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) {
     throw new Error(`Unreplaced placeholder in ${file}`);
   }
@@ -125,8 +154,12 @@ const staticFiles = [
   'robots.txt',
   'ads.txt',
 ];
+function staticContent(file) {
+  const bytes = readFileSync(join(root, 'src', file));
+  return file.endsWith('.html') ? withAnalytics(file, bytes.toString('utf8')) : bytes;
+}
 for (const file of staticFiles) {
-  contentHash.update(file).update(readFileSync(join(root, 'src', file)));
+  contentHash.update(file).update(staticContent(file));
 }
 
 const buildHash = contentHash.digest('hex').slice(0, 10);
@@ -150,7 +183,16 @@ writeFileSync(join(root, 'src', 'sitemap.xml'), sitemapXml);
 writeFileSync(join(dist, 'sitemap.xml'), sitemapXml);
 
 for (const file of staticFiles) {
-  copyFileSync(join(root, 'src', file), join(dist, file));
+  writeFileSync(join(dist, file), staticContent(file));
 }
+
+// The commit this build came from, so indexnow.mjs can tell when a deploy is live.
+function buildCommit() {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA;
+  const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  if (git.status === 0 && /^[0-9a-f]{40}$/.test(git.stdout.trim())) return git.stdout.trim();
+  return process.env.GITHUB_SHA || 'unknown';
+}
+writeFileSync(join(dist, 'version.txt'), `${buildCommit()}\n`);
 
 console.log(`Built ${indexableSlugs.length} pages + embed (${wasm.length} bytes Wasm, ${options.length} currencies).`);

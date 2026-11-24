@@ -37,6 +37,14 @@ for (const asset of [
 assert.ok(existsSync(join(dist, 'embed.html')), 'Missing dist/embed.html');
 assert.ok(existsSync(join(dist, 'sw.js')), 'Missing dist/sw.js');
 
+// IndexNow: the published key file must hold the key indexnow.mjs sends, and the build must
+// record its commit so CI can tell when the deploy is live.
+{
+  const key = readFileSync(join(root, 'indexnow.mjs'), 'utf8').match(/const key = '([0-9a-f]{32})'/)[1];
+  assert.equal(readFileSync(join(dist, `${key}.txt`), 'utf8').trim(), key, 'IndexNow key file must contain the key');
+  assert.match(readFileSync(join(dist, 'version.txt'), 'utf8'), /^([0-9a-f]{40}|unknown)\n$/, 'dist/version.txt must hold the build commit');
+}
+
 // 3. Load compiled Wasm and verify all calculators + progressive tax engine
 const wasmBytes = readFileSync(join(root, 'src', 'converter.wasm'));
 const { instance } = await WebAssembly.instantiate(wasmBytes);
@@ -281,6 +289,30 @@ for (const [, file] of pages) {
   for (const call of html.matchAll(/history\.(?:replaceState|pushState)\(([^)]*)\)/g)) {
     assert.equal(call[1].replace(/\s+/g, ''), "null,'',location.pathname", `${file} rewrites the address with more than the path: ${call[0]}`);
   }
+}
+
+// 9. Google Analytics: on every page but the embed, exactly once, with EEA/UK/CH storage
+// denied by default and the query string (shared amounts) stripped from the page address.
+// The privacy notice must describe it.
+{
+  const tagged = ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
+    'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html'];
+  let id = null;
+  for (const file of tagged) {
+    const html = readFileSync(join(dist, file), 'utf8');
+    const ids = [...html.matchAll(/googletagmanager\.com\/gtag\/js\?id=(G-[A-Z0-9]+)/g)].map((m) => m[1]);
+    assert.equal(ids.length, 1, `${file} must load the Google Analytics tag exactly once`);
+    id ??= ids[0];
+    assert.equal(ids[0], id, `${file} uses a different measurement ID`);
+    const consent = html.indexOf("gtag('consent', 'default'");
+    assert.ok(consent !== -1 && consent < html.indexOf("gtag('config'"), `${file} must set consent defaults before config`);
+    for (const region of ["'DE'", "'FR'", "'GB'", "'CH'", "'NO'"]) assert.ok(html.includes(region), `${file} consent defaults miss ${region}`);
+    assert.ok(html.includes('page_location: location.origin + location.pathname'), `${file} must strip the query from page_location`);
+  }
+  assert.ok(!readFileSync(join(dist, 'embed.html'), 'utf8').includes('googletagmanager'), 'The embed must not load analytics');
+  const privacy = readFileSync(join(dist, 'privacy.html'), 'utf8');
+  assert.ok(privacy.includes('Google Analytics') && privacy.includes('gaoptout'), 'Privacy notice must disclose Google Analytics and its opt-out');
+  assert.ok(!privacy.includes('runs no analytics'), 'Privacy notice still claims there are no analytics');
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

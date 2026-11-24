@@ -20,3 +20,29 @@ jobs:
         run: node build.mjs
       - name: Run automated test suite
         run: node test.mjs
+
+  # After a push to main, wait for Vercel to serve it, then tell IndexNow which pages changed.
+  # No Rust here on purpose: like Vercel, both builds use the committed src/converter.wasm.
+  indexnow:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the commit before this push
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" "$BEFORE"
+          node "$RUNNER_TEMP/before/build.mjs"
+      - name: Build this commit
+        run: node build.mjs
+      - name: Submit changed pages to IndexNow
+        run: node indexnow.mjs --wait "$GITHUB_SHA" --changed-from "$RUNNER_TEMP/before/dist"
