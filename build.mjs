@@ -96,8 +96,10 @@ const wasmPages = [
 
 // Google Analytics 4 on every page except the embed (which runs on other people's sites).
 // Visitors in the EEA, UK and Switzerland start with every storage type denied, so GA sets
-// no cookies for them until a consent tool grants it. The page address is sent without its
-// query string, so amounts in a shared link (?yearly=80000) never reach Analytics.
+// no cookies for them until a consent tool grants it. The page and referrer addresses are
+// sent with every query parameter except campaign tags (utm_*, gclid) removed, so amounts in
+// a shared link (?yearly=80000) never reach Analytics. This must use gtag('set'): a
+// page_location passed to gtag('config') is ignored by the automatic page_view.
 // Keep src/privacy.html in step with this.
 const GA_MEASUREMENT_ID = 'G-2LV38W3MPB';
 const consentRegions = [
@@ -113,8 +115,19 @@ const analyticsSnippet = `  <script async src="https://www.googletagmanager.com/
       ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
       region: ${JSON.stringify(consentRegions).replaceAll('"', "'")}
     });
+    function gaUrl(href) {
+      try {
+        const url = new URL(href);
+        const kept = new URLSearchParams();
+        for (const [name, value] of url.searchParams) if (/^(utm_|gclid$|gbraid$|wbraid$)/.test(name)) kept.append(name, value);
+        url.search = kept.toString();
+        url.hash = '';
+        return url.href;
+      } catch { return ''; }
+    }
+    gtag('set', { page_location: gaUrl(location.href), page_referrer: gaUrl(document.referrer) });
     gtag('js', new Date());
-    gtag('config', '${GA_MEASUREMENT_ID}', { page_location: location.origin + location.pathname });
+    gtag('config', '${GA_MEASUREMENT_ID}');
   </script>
 `;
 function withAnalytics(file, html) {

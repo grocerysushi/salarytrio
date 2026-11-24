@@ -292,7 +292,7 @@ for (const [, file] of pages) {
 }
 
 // 9. Google Analytics: on every page but the embed, exactly once, with EEA/UK/CH storage
-// denied by default and the query string (shared amounts) stripped from the page address.
+// denied by default and shared amounts stripped from the page and referrer addresses.
 // The privacy notice must describe it.
 {
   const tagged = ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
@@ -307,7 +307,19 @@ for (const [, file] of pages) {
     const consent = html.indexOf("gtag('consent', 'default'");
     assert.ok(consent !== -1 && consent < html.indexOf("gtag('config'"), `${file} must set consent defaults before config`);
     for (const region of ["'DE'", "'FR'", "'GB'", "'CH'", "'NO'"]) assert.ok(html.includes(region), `${file} consent defaults miss ${region}`);
-    assert.ok(html.includes('page_location: location.origin + location.pathname'), `${file} must strip the query from page_location`);
+    const set = html.indexOf("gtag('set', { page_location: gaUrl(location.href), page_referrer: gaUrl(document.referrer) })");
+    assert.ok(set !== -1 && set < html.indexOf("gtag('config'"), `${file} must clean page_location and page_referrer with gtag('set') before config`);
+    assert.ok(!/gtag\('config', '[^']+', \{/.test(html), `${file} passes parameters to config, where page_location is ignored`);
+  }
+  // The address cleaner keeps campaign tags and drops everything else (amounts, fragments).
+  {
+    const html = readFileSync(join(dist, 'index.html'), 'utf8');
+    const source = html.match(/function gaUrl\(href\) \{[\s\S]*?\n    \}/)[0];
+    const gaUrl = new Function(`${source}; return gaUrl;`)();
+    assert.equal(gaUrl('https://salarytrio.com/?yearly=80000&currency=GBP#x'), 'https://salarytrio.com/');
+    assert.equal(gaUrl('https://salarytrio.com/compare-job-offers?utm_source=news&a_base=90000&gclid=abc'),
+      'https://salarytrio.com/compare-job-offers?utm_source=news&gclid=abc');
+    assert.equal(gaUrl(''), '');
   }
   assert.ok(!readFileSync(join(dist, 'embed.html'), 'utf8').includes('googletagmanager'), 'The embed must not load analytics');
   const privacy = readFileSync(join(dist, 'privacy.html'), 'utf8');
