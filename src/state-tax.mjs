@@ -1,0 +1,163 @@
+// State income tax and employee payroll contributions for the US state pages, in integer
+// cents with BigInt so results are exact. Federal tax and FICA come from the Wasm engine
+// (calc_tax regime 1); this adds what the state takes. build.mjs inlines this file into
+// each state page (without the `export` keywords) and also imports it for the static
+// figures, so the page and its prerendered numbers always agree.
+//
+// A state rule is plain data (dollar amounts are whole dollars, rates are percent strings
+// with up to 6 decimals, e.g. '5.525'):
+//   deduction:     dollars taken off gross before brackets (standard deduction plus the
+//                  filer's own exemption), or tiers [[gross up to (or null), dollars], ...]
+//   ficaDeduction: dollars; deduct employee FICA paid (7.65% of gross) up to this amount
+//   brackets:      [{ upTo: dollars or null, pct, add: dollars added once in this band }]
+//   credits:       dollars subtracted from the tax (never below zero)
+//   payroll:       [{ label, pct, cap: wage cap in dollars or null }]
+// Rounding: each bracket slice and each payroll item rounds half up to the cent.
+
+const SCALE = 100000000n; // percent with 6 decimals -> parts of 1e8
+
+export function roundDiv(n, d) {
+  return (n * 2n + d) / (2n * d);
+}
+
+function pctUnits(pct) {
+  const [whole, frac = ''] = String(pct).split('.');
+  return BigInt(whole) * 1000000n + BigInt(frac.padEnd(6, '0').slice(0, 6));
+}
+
+function applyPct(cents, pct) {
+  return roundDiv(cents * pctUnits(pct), SCALE);
+}
+
+function dollars(value) {
+  return BigInt(value) * 100n;
+}
+
+function pickTier(tiers, gross) {
+  if (!Array.isArray(tiers)) return dollars(tiers ?? 0);
+  for (const [upTo, amount] of tiers) {
+    if (upTo === null || gross <= dollars(upTo)) return dollars(amount);
+  }
+  return 0n;
+}
+
+export function stateTax(grossCents, rule) {
+  const gross = BigInt(grossCents);
+  let deduction = pickTier(rule.deduction, gross);
+  if (rule.ficaDeduction) {
+    const fica = applyPct(gross, '7.65');
+    const cap = dollars(rule.ficaDeduction);
+    deduction += fica < cap ? fica : cap;
+  }
+  const taxable = gross > deduction ? gross - deduction : 0n;
+
+  let incomeTax = tableTax(taxable, rule.brackets ?? []);
+  if (rule.recapture) incomeTax = recapture(gross, taxable, incomeTax, rule.recapture);
+  const credits = dollars(rule.credits ?? 0);
+  incomeTax = incomeTax > credits ? incomeTax - credits : 0n;
+
+  const payroll = (rule.payroll ?? []).map(({ label, pct, cap, max }) => {
+    const limit = cap === null || cap === undefined ? null : dollars(cap);
+    const base = limit === null || gross < limit ? gross : limit;
+    let cents = applyPct(base, pct);
+    if (max !== undefined) {
+      const ceiling = moneyCents(max);
+      if (cents > ceiling) cents = ceiling;
+    }
+    return { label, cents };
+  });
+  const payrollTotal = payroll.reduce((sum, item) => sum + item.cents, 0n);
+  return { taxable, incomeTax, payroll, total: incomeTax + payrollTotal };
+}
+
+// Brackets: each band adds its slice at its rate, plus `add` dollars once. A band with a
+// `base` instead follows a published rate table: tax = base + rate x (income over the
+// band's floor), which is how New York prints its schedule (in whole-dollar bases).
+function tableTax(taxable, brackets) {
+  let tax = 0n;
+  let lower = 0n;
+  for (const band of brackets) {
+    const cap = band.upTo === null ? null : dollars(band.upTo);
+    if (taxable > lower) {
+      const top = cap === null || taxable < cap ? taxable : cap;
+      if (band.base !== undefined) {
+        if (cap === null || taxable <= cap) return dollars(band.base) + applyPct(taxable - lower, band.pct);
+      } else {
+        tax += applyPct(top - lower, band.pct) + dollars(band.add ?? 0);
+      }
+    }
+    if (cap === null || taxable <= cap) break;
+    lower = cap;
+  }
+  return tax;
+}
+
+// New York's tax benefit recapture (IT-2105-I 2026, worksheets 7 to 11): above a New
+// York AGI of $107,650 the benefit of the lower brackets is phased out over $50,000
+// bands. Wages-only, so New York AGI = gross pay.
+function recapture(agi, taxable, tableAmount, r) {
+  if (agi <= dollars(r.start)) return tableAmount;
+  if (agi > dollars(r.topAgi)) return applyPct(taxable, r.topPct);
+  const fraction = (excess) => {
+    const capped = excess < dollars(r.phase) ? excess : dollars(r.phase);
+    return roundDiv(capped * 10000n, dollars(r.phase)); // fraction x 10000, 4 decimals
+  };
+  const tier = r.tiers.find((t) => taxable > dollars(t.over) && (t.upTo === null || taxable <= dollars(t.upTo)));
+  if (!tier) {
+    const flat = applyPct(taxable, r.flatPct);
+    if (agi >= dollars(r.full)) return flat;
+    return tableAmount + roundDiv((flat - tableAmount) * fraction(agi - dollars(r.start)), 10000n);
+  }
+  const excess = agi > dollars(tier.over) ? agi - dollars(tier.over) : 0n;
+  return tableAmount + dollars(tier.base) + roundDiv(dollars(tier.incremental) * fraction(excess), 10000n);
+}
+
+function moneyCents(text) {
+  const [whole, frac = ''] = String(text).split('.');
+  return BigInt(whole) * 100n + BigInt(frac.padEnd(2, '0').slice(0, 2));
+}
+
+// Marginal rate measured directly: extra state tax on the next $100 of pay. This handles
+// cliffs, phase-outs and caps without special cases. Returns basis points.
+export function stateMarginalBp(grossCents, rule) {
+  const now = stateTax(grossCents, rule).total;
+  const next = stateTax(BigInt(grossCents) + 10000n, rule).total;
+  return next - now; // cents per $100 = basis points
+}
+
+// Layer a state's taxes onto the engine's federal figures (all strings as the engine
+// formats them). Take-home per month, bi-weekly and per hour are re-derived from the new
+// yearly figure the same way the engine derives them, rounding half up.
+export function withStateTax(federal, rule, hours100, weeks) {
+  const gross = parseCents(federal.gross);
+  const state = stateTax(gross, rule);
+  const net = parseCents(federal.year) - state.total;
+  const bp = (value) => `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+  return {
+    stateTaxable: formatCents(state.taxable),
+    stateIncome: formatCents(state.incomeTax),
+    payroll: state.payroll.map((item) => ({ label: item.label, amount: formatCents(item.cents) })),
+    stateTotal: formatCents(state.total),
+    year: formatCents(net),
+    month: formatCents(roundDiv(net, 12n)),
+    biweekly: formatCents(roundDiv(net * 2n, BigInt(weeks))),
+    hourly: formatCents(roundDiv(net * 100n, BigInt(hours100) * BigInt(weeks))),
+    effective: gross > 0n ? bp(roundDiv((gross - net) * 10000n, gross)) : '0.00',
+    marginal: bp(parseCents(federal.marginal) + stateMarginalBp(gross, rule)),
+  };
+}
+
+// 1234567n cents -> "12,345.67"
+export function formatCents(cents) {
+  const negative = cents < 0n;
+  const abs = negative ? -cents : cents;
+  const whole = (abs / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const frac = (abs % 100n).toString().padStart(2, '0');
+  return `${negative ? '-' : ''}${whole}.${frac}`;
+}
+
+// "61,592.50" (engine output) -> 6159250n cents
+export function parseCents(text) {
+  const [whole, frac = '0'] = text.replaceAll(',', '').split('.');
+  return BigInt(whole) * 100n + BigInt(frac.padEnd(2, '0').slice(0, 2));
+}

@@ -214,6 +214,9 @@ const pages = [
   ['about', 'about.html'],
   ['contact', 'contact.html'],
 ];
+const { states: usStates } = await import(new URL('./src/us-states.mjs', import.meta.url).href);
+const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
+pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -388,6 +391,45 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     for (const other of countries.filter((c) => c !== country)) {
       assert.ok(html.includes(`href="/${other.slug}"`), `${file} must link to ${other.slug}`);
     }
+  }
+}
+
+// 11b. US state pages and the states hub: federal figures from the engine plus state tax
+// from src/state-tax.mjs, for every example row, the default result, the worked example
+// and the hub ranking.
+{
+  const stateFigures = (amount, extraBp, rule) => {
+    const t = tax(amount, 1, extraBp);
+    const federal = { gross: formatCents(BigInt(amount) * 100n), year: t.net, marginal: t.marginal };
+    return { t, s: withStateTax(federal, rule, 4000, 52) };
+  };
+  const hub = readFileSync(join(dist, 'state-paycheck-calculators.html'), 'utf8');
+  const hubRows = [...hub.matchAll(/<tr data-state="([A-Z]{2})">([\s\S]*?)<\/tr>/g)];
+  assert.equal(hubRows.length, usStates.length, 'The states hub must list every state page');
+  let previous = Infinity;
+  for (const st of usStates) {
+    const file = `${st.slug}.html`;
+    const html = readFileSync(join(dist, file), 'utf8');
+    const rows = [...html.matchAll(/<tr data-amount="(\d+)">([\s\S]*?)<\/tr>/g)];
+    assert.ok(rows.length >= 8, `${file} needs an example table`);
+    for (const [, amount, cellsHtml] of rows) {
+      const cells = [...cellsHtml.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      const { t, s } = stateFigures(amount, 0, st.rule);
+      assert.deepEqual(cells, [`$${t.income}`, `$${t.social}`, `$${s.stateTotal}`, `$${s.year}`, `$${s.month}`, `${s.effective}%`], `${file} example row for ${amount}`);
+    }
+    const extraBp = st.local ? Math.round(Number(st.local.default) * 100) : 0;
+    assert.ok(html.includes(`id="th-net">$${stateFigures('75000', extraBp, st.rule).s.year}<`), `${file} default result must match`);
+    assert.ok(html.includes(`$${stateFigures('75000', 0, st.rule).s.year} a year`), `${file} worked example must quote the computed take-home`);
+    assert.ok(html.includes('function stateTax('), `${file} must inline the state tax code`);
+    assert.ok(hub.includes(`href="/${st.slug}"`), `The states hub must link to ${st.slug}`);
+  }
+  for (const [, abbr, cellsHtml] of hubRows) {
+    const st = usStates.find((s) => s.abbr === abbr);
+    const net = stateFigures('75000', 0, st.rule).s.year;
+    assert.ok(cellsHtml.includes(`$${net}`), `Hub take-home for ${abbr}`);
+    const value = Number(net.replaceAll(',', ''));
+    assert.ok(value <= previous, 'The hub must rank highest take-home first');
+    previous = value;
   }
 }
 

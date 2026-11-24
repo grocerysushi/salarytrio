@@ -260,6 +260,7 @@ __SALARYTRIO_TH_EXTRA_FIELD__
             <tr><th scope="row">Gross pay</th><td id="th-gross">__SALARYTRIO_TH_GROSS__</td></tr>
             <tr><th scope="row" id="th-tax-label">__SALARYTRIO_TH_TAX_LABEL__</th><td id="th-tax">__SALARYTRIO_TH_TAX__</td></tr>
 __SALARYTRIO_TH_SOCIAL_ROW__
+__SALARYTRIO_TH_STATE_ROWS__
             <tr class="net"><th scope="row" id="th-net-row-label">__SALARYTRIO_TH_NET_LABEL__</th><td id="th-net">__SALARYTRIO_TH_NET_YEAR__</td></tr>
           </tbody>
         </table>
@@ -288,7 +289,7 @@ __SALARYTRIO_TH_SOURCES__
           <p>Rates were last checked against these on <time datetime="__SALARYTRIO_TH_CHECKED_ISO__">__SALARYTRIO_TH_CHECKED__</time>. Spotted a change? <a href="/contact">Tell us</a>.</p>
         </section>
         <section>
-          <h2>Other countries</h2>
+          <h2>__SALARYTRIO_TH_OTHER_TITLE__</h2>
           <ul>
 __SALARYTRIO_TH_OTHER_COUNTRIES__
           </ul>
@@ -327,6 +328,7 @@ __SALARYTRIO_TH_EXAMPLES__
 
   <script>
 __SALARYTRIO_INPUT_HELPERS__
+__SALARYTRIO_STATE_TAX_JS__
     const TH = __SALARYTRIO_TH_CONFIG__;
 
     // Indian digit grouping (12,34,567.00) for rupee amounts; the engine groups in thousands.
@@ -357,8 +359,8 @@ __SALARYTRIO_INPUT_HELPERS__
       const plain = (slot) => decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
 
       function clear(message) {
-        for (const id of ['th-net-month', 'th-gross', 'th-tax', 'th-social', 'th-net']) {
-          if (out(id)) out(id).textContent = '—';
+        for (const el of document.querySelectorAll('#th-net-month, #th-gross, #th-tax, #th-social, #th-net, #th-state-income, [id^="th-state-payroll-"]')) {
+          el.textContent = '—';
         }
         out('th-net-year').textContent = '— a year';
         out('th-periodic').textContent = '';
@@ -390,6 +392,7 @@ __SALARYTRIO_INPUT_HELPERS__
           return clear(`Enter a ${TH.currency.code} amount, such as ${TH.defaultAmount}.`);
         }
         const gross = money(2);
+        const grossPlain = plain(2);
         input.set(bytes);
         const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, TH.regime, Math.round(extra * 100));
         if (status !== 1) {
@@ -403,16 +406,24 @@ __SALARYTRIO_INPUT_HELPERS__
         out('th-net-label').textContent = `${netLabel} per month`;
         out('th-net-row-label').textContent = netLabel;
         if (extraEl) out('th-tax-label').textContent = extra > 0 ? TH.taxLabelWithExtra : TH.taxLabel;
-        out('th-net-month').textContent = money(1);
-        out('th-net-year').textContent = `${money(2)} a year`;
-        out('th-net').textContent = money(2);
         out('th-gross').textContent = gross;
         out('th-tax').textContent = money(4);
         if (out('th-social')) out('th-social').textContent = money(5);
-        const periodic = [TH.biweeklyLabel ? `${TH.biweeklyLabel} ${money(3)}` : null, `Per hour ${money(0)}`].filter(Boolean);
+        let figures = { year: plain(2), month: plain(1), biweekly: plain(3), hourly: plain(0), effective: plain(7), marginal: plain(8) };
+        if (TH.state) {
+          const withState = withStateTax({ gross: grossPlain, year: figures.year, marginal: figures.marginal }, TH.state, hours100, weeks);
+          out('th-state-income').textContent = `${s}${withState.stateIncome}`;
+          withState.payroll.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
+          figures = withState;
+        }
+        const cash = (text) => `${s}${groupForCurrency(text)}`;
+        out('th-net-month').textContent = cash(figures.month);
+        out('th-net-year').textContent = `${cash(figures.year)} a year`;
+        out('th-net').textContent = cash(figures.year);
+        const periodic = [TH.biweeklyLabel ? `${TH.biweeklyLabel} ${cash(figures.biweekly)}` : null, `Per hour ${cash(figures.hourly)}`].filter(Boolean);
         out('th-periodic').textContent = periodic.join(' · ');
-        out('th-eff').textContent = `Effective rate ${plain(7)}%`;
-        out('th-marg').textContent = `Marginal rate ${plain(8)}%`;
+        out('th-eff').textContent = `Effective rate ${figures.effective}%`;
+        out('th-marg').textContent = `Marginal rate ${figures.marginal}%`;
       }
 
       for (const el of [amountEl, periodEl, hoursEl, weeksEl, extraEl].filter(Boolean)) {
