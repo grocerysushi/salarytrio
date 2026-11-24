@@ -542,6 +542,12 @@
     }
     .notes h3 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
     .notes h3.notes-sub { margin-top: 2rem; font-size: 1.15rem; letter-spacing: -.03em; }
+    .more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: 1.2rem; }
+    .more-grid a { display: grid; gap: .25rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: .7rem; background: #fbfbf7; color: var(--ink); text-decoration: none; }
+    .more-grid a:hover { border-color: var(--ink); }
+    .more-grid span { color: var(--muted); font-size: .84rem; line-height: 1.4; }
+    @media (max-width: 60rem) { .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 34rem) { .more-grid { grid-template-columns: minmax(0, 1fr); } }
     .notes-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -805,6 +811,20 @@
         <p class="tax-note">An estimate for one common case. <a href="#tax-method">See what each schedule includes and leaves out.</a></p>
       </section>
     </div>
+
+    <section class="notes" id="more" aria-labelledby="more-title">
+      <h2 id="more-title">More pay calculators</h2>
+      <div class="more-grid">
+        <a href="/state-paycheck-calculators"><strong>State paycheck calculators</strong><span>Take-home pay in every US state, 2027 and 2026</span></a>
+        <a href="/us-take-home-pay-calculator"><strong>US paycheck calculator</strong><span>Federal tax, Social Security and Medicare</span></a>
+        <a href="/bonus-tax-calculator"><strong>Bonus tax calculator</strong><span>The 22% withholding and what you really owe</span></a>
+        <a href="/self-employment-tax-calculator"><strong>Self-employment tax</strong><span>1099 income, SE tax and quarterly payments</span></a>
+        <a href="/1099-vs-w2-calculator"><strong>1099 vs W-2</strong><span>The contract rate that matches a salary</span></a>
+        <a href="/uk-take-home-pay-calculator"><strong>UK take-home pay</strong><span>PAYE income tax and National Insurance</span></a>
+        <a href="/pro-rata-salary-calculator"><strong>Pro-rata salary</strong><span>Part-time and term-time pay and holiday</span></a>
+        <a href="/compare-job-offers"><strong>Compare job offers</strong><span>Total pay as an effective hourly rate</span></a>
+      </div>
+    </section>
 
     <section class="notes" id="method" aria-labelledby="method-title">
       <h2 id="method-title">How the numbers are worked out</h2>
