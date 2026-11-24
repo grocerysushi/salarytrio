@@ -511,6 +511,7 @@ pub extern "C" fn diff_offers(minor_units: u32) -> i32 {
 ///   5 = Eurozone / Germany benchmark (Basic allowance €12,096 + progressive 14%..45% + ~20% social insurance capped + `extra_bp` church tax as % of income tax)
 ///   6 = India (New Regime FY 2026-27 ₹75,000 std deduction + 0..30% slabs + 87A rebate up to ₹12L taxable with marginal relief + 4% cess + `extra_bp` % of gross)
 ///   7 = Japan (Employment deduction + basic ¥480k + 5%..45% national + 10% resident + ~14.5% social insurance + `extra_bp` % of gross)
+///   8 = United States, tax year 2027 (Rev. Proc. 2026-35: Single standard deduction $16,600 + 7 brackets + FICA SS 6.2% up to $192,300 + Medicare 1.45%/2.35% + `extra_bp` state/local % of gross)
 ///
 /// Returns -1 for amounts too large to tax without overflow (above u128::MAX / 1,000,000 minor units).
 ///
@@ -617,6 +618,50 @@ fn bracket_tax(taxable: u128, scale: u128, brackets: &[(u128, u128)]) -> (u128, 
     (tax, marginal)
 }
 
+const US_BRACKETS_2026: [(u128, u128); 7] = [
+    (12_400, 1_000),
+    (50_400, 1_200),
+    (105_700, 2_200),
+    (201_775, 2_400),
+    (256_225, 3_200),
+    (640_600, 3_500),
+    (u128::MAX, 3_700),
+];
+
+const US_BRACKETS_2027: [(u128, u128); 7] = [
+    (12_800, 1_000),
+    (52_025, 1_200),
+    (109_125, 2_200),
+    (208_325, 2_400),
+    (264_550, 3_200),
+    (661_375, 3_500),
+    (u128::MAX, 3_700),
+];
+
+/// US federal income tax (single, standard deduction) + FICA for one tax year.
+fn us_tax(
+    gross: u128,
+    scale: u128,
+    extra_on_gross: u128,
+    extra_bp: u128,
+    std_whole: u128,
+    brackets: &[(u128, u128)],
+    ss_cap_whole: u128,
+) -> (u128, u128, u128) {
+    let std_ded = std_whole * scale;
+    let taxable = gross.saturating_sub(std_ded);
+    let (fed, mut marg) = bracket_tax(taxable, scale, brackets);
+    if gross <= std_ded {
+        marg = 0;
+    }
+    let ss_cap = ss_cap_whole * scale;
+    let ss = divide_rounded(gross.min(ss_cap) * 620, 10_000);
+    let med_base = divide_rounded(gross * 145, 10_000);
+    let med_add = divide_rounded(gross.saturating_sub(200_000 * scale) * 90, 10_000);
+    let fica_marg = if gross < ss_cap { 765 } else if gross >= 200_000 * scale { 235 } else { 145 };
+    (fed + extra_on_gross, ss + med_base + med_add, marg + extra_bp + fica_marg)
+}
+
 fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> (u128, u128, u128) {
     // For every schedule except Canada (provincial % of taxable income) and the
     // Eurozone benchmark (church tax as % of income tax), `extra_bp` is a flat
@@ -624,29 +669,9 @@ fn compute_regime_tax(gross: u128, scale: u128, regime: u32, extra_bp: u128) -> 
     let extra_on_gross = divide_rounded(gross * extra_bp, 10_000);
     match regime {
         // 1: US Federal Single + FICA + optional state/local % (extra_bp), tax year 2026
-        1 => {
-            let std_ded = 16_100 * scale;
-            let taxable = gross.saturating_sub(std_ded);
-            let us_brackets = [
-                (12_400, 1_000),
-                (50_400, 1_200),
-                (105_700, 2_200),
-                (201_775, 2_400),
-                (256_225, 3_200),
-                (640_600, 3_500),
-                (u128::MAX, 3_700),
-            ];
-            let (fed, mut marg) = bracket_tax(taxable, scale, &us_brackets);
-            if gross <= std_ded {
-                marg = 0;
-            }
-            let ss_cap = 184_500 * scale;
-            let ss = divide_rounded(gross.min(ss_cap) * 620, 10_000);
-            let med_base = divide_rounded(gross * 145, 10_000);
-            let med_add = divide_rounded(gross.saturating_sub(200_000 * scale) * 90, 10_000);
-            let fica_marg = if gross < ss_cap { 765 } else if gross >= 200_000 * scale { 235 } else { 145 };
-            (fed + extra_on_gross, ss + med_base + med_add, marg + extra_bp + fica_marg)
-        }
+        1 => us_tax(gross, scale, extra_on_gross, extra_bp, 16_100, &US_BRACKETS_2026, 184_500),
+        // 8: the same for tax year 2027 (Rev. Proc. 2026-35; SSA wage base $192,300)
+        8 => us_tax(gross, scale, extra_on_gross, extra_bp, 16_600, &US_BRACKETS_2027, 192_300),
         // 2: UK PAYE + Class 1 Employee NI
         2 => {
             let taper = gross.saturating_sub(100_000 * scale) / 2;
