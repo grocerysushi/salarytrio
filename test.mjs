@@ -422,10 +422,10 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
 {
   // State pages open on 2027: engine regime 8 and the state's 2027 rule where published.
   const stateFigures = (amount, extraBp, rule, regime = 8) => {
-    const engineExtra = rule.localOnTaxable ? 0 : extraBp;
+    const engineExtra = rule.localOnTaxable || rule.localOnTax ? 0 : extraBp;
     const t = tax(amount, regime, engineExtra);
     const federal = { gross: formatCents(BigInt(amount) * 100n), year: t.net, marginal: t.marginal, tax: t.income, extraBp: engineExtra };
-    return { t, s: withStateTax(federal, rule, 4000, 52, rule.localOnTaxable ? String(extraBp / 100) : undefined) };
+    return { t, s: withStateTax(federal, rule, 4000, 52, rule.localOnTaxable || rule.localOnTax ? String(extraBp / 100) : undefined) };
   };
   const hub = readFileSync(join(dist, 'state-paycheck-calculators.html'), 'utf8');
   const hubRows = [...hub.matchAll(/<tr data-state="([A-Z]{2})">([\s\S]*?)<\/tr>/g)];
@@ -522,6 +522,24 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     }
     assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${file.replace('.html', '')}">`), `${file} canonical`);
   }
+}
+
+// 13b. Each researched state's hand-worked 2026 figures (from its official sources) equal
+// what src/state-tax.mjs computes, so a rule typo or an engine change cannot slip through.
+{
+  const { stateTax, formatCents: fc } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
+  let checked = 0;
+  for (const st of usStates.filter((s) => s.check)) {
+    for (const c of st.check) {
+      const gross = BigInt(c.gross) * 100n;
+      const federalTax = BigInt(tax(String(c.gross), 1).income.replaceAll(',', '').replace('.', ''));
+      const r = stateTax(gross, st.rule, { federalTax });
+      assert.equal(fc(r.incomeTax).replaceAll(',', ''), c.stateIncomeTax, `${st.abbr} income tax on $${c.gross}: ${c.how}`);
+      assert.deepEqual(r.payroll.map((p) => fc(p.cents).replaceAll(',', '')), c.payroll, `${st.abbr} payroll on $${c.gross}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 50, `Expected hand-worked state checks, found ${checked}`);
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).

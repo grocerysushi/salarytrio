@@ -379,7 +379,7 @@ __SALARYTRIO_STATE_TAX_JS__
       function syncStateRows(rule, payroll) {
         const netRow = out('th-net').closest('tr');
         const want = [[rule.incomeLabel, 'th-state-income']]
-          .concat(rule.localOnTaxable ? [[rule.localLabel, 'th-state-local']] : [])
+          .concat(rule.localOnTaxable || rule.localOnTax ? [[rule.localLabel, 'th-state-local']] : [])
           .concat(payroll.map((item, i) => [item.label, `th-state-payroll-${i}`]));
         const rows = [...document.querySelectorAll('tr.state-row')];
         const same = rows.length === want.length && rows.every((row, i) => row.cells[0].textContent === want[i][0] && row.cells[1].id === want[i][1]);
@@ -423,7 +423,7 @@ __SALARYTRIO_STATE_TAX_JS__
         const gross = money(2);
         const grossPlain = plain(2);
         input.set(bytes);
-        const onTaxable = Boolean(active.state && active.state.localOnTaxable);
+        const onTaxable = Boolean(active.state && (active.state.localOnTaxable || active.state.localOnTax));
         const engineExtraBp = onTaxable ? 0 : Math.round(extra * 100);
         const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, active.regime, engineExtraBp);
         if (status !== 1) {

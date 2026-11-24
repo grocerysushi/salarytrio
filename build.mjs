@@ -158,6 +158,14 @@ const usSources = [
   ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
   ['SSA: Contribution and benefit base', 'https://www.ssa.gov/oact/cola/cbb.html'],
 ];
+// "Florida, Nevada and Texas"; a long tie is cut to "Florida, Nevada and five other states".
+function listText(names) {
+  return new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' }).format(names);
+}
+function tiedText(names) {
+  const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  return names.length <= 3 ? listText(names) : `${names[0]}, ${names[1]} and ${words[names.length - 2] ?? names.length - 2} other states`;
+}
 function usd(dollarsValue) {
   return `$${Number(dollarsValue).toLocaleString('en-US')}`;
 }
@@ -171,6 +179,7 @@ function bandRows(brackets) {
   }).join('\n          ');
 }
 function payrollText(item) {
+  if (item.flat) return `a flat $${item.flat} a year`;
   if (item.max) return `${item.pct}% of pay, at most $${item.max} a year`;
   if (item.cap) return `${item.pct}% of pay up to ${usd(item.cap)}`;
   return `${item.pct}% of all pay`;
@@ -392,7 +401,7 @@ function takeHome(country, amount, hours100, extraBp = 0) {
   const { precision } = country.currency;
   // A county tax on state taxable income (Indiana, Maryland) is applied by the state code,
   // not by the engine's flat percentage of gross pay.
-  const onTaxable = Boolean(country.state?.localOnTaxable);
+  const onTaxable = Boolean(country.state?.localOnTaxable || country.state?.localOnTax);
   const engineExtra = onTaxable ? 0 : extraBp;
   if (buildEngine.convert(engineInput(amount), 2, precision, hours100, 52) !== 1) {
     throw new Error(`${country.slug}: engine rejected ${amount}`);
@@ -490,7 +499,7 @@ for (const country of takeHomePages) {
   const stateRows = country.state
     ? [
         `            <tr class="state-row"><th scope="row">${escapeHtml(country.state.incomeLabel)}</th><td id="th-state-income">${money(result.stateIncome)}</td></tr>`,
-        ...(country.state.localOnTaxable ? [`            <tr class="state-row"><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
+        ...(country.state.localOnTaxable || country.state.localOnTax ? [`            <tr class="state-row"><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
         ...result.payroll.map((item, i) => `            <tr class="state-row"><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`),
       ].join('\n')
     : '';
@@ -603,13 +612,13 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   const rowsHtml = hubRows.map(({ st, r, incomeTax, payroll }, i) => `            <tr data-state="${st.abbr}"><td class="rank">${i + 1}</td><th scope="row"><a href="/${st.slug}">${escapeHtml(st.name)}</a></th><td>${escapeHtml(incomeTax)}</td><td>${escapeHtml(payroll)}</td><td class="num">$${r.stateTotal}</td><td class="num">$${r.year}</td><td class="num">$${r.month}</td></tr>`).join('\n');
   const best = hubRows[0];
   const worst = hubRows[hubRows.length - 1];
-  const bestNames = hubRows.filter((h) => h.net === best.net).map((h) => h.st.name).join(' and ');
+  const bestNames = hubRows.filter((h) => h.net === best.net).map((h) => h.st.name).sort();
   const gap = Number(best.r.year.replaceAll(',', '')) - Number(worst.r.year.replaceAll(',', ''));
-  const noTax = hubRows.filter((h) => h.st.noIncomeTax).map((h) => h.st.name);
+  const noTax = hubRows.filter((h) => h.st.noIncomeTax).map((h) => h.st.name).sort();
   const findings = [
-    [`$${gap.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `a year separates the highest take-home (${bestNames}) from the lowest (${worst.st.name}) on the same $75,000 salary.`],
-    [`$${best.r.year}`, `take-home in ${bestNames}, the highest here${best.st.noIncomeTax ? ', with no state income tax' : ''}.`],
-    [`${noTax.length} of ${states.length}`, `states here have no income tax on wages: ${noTax.join(', ')}.`],
+    [`$${gap.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `a year separates the highest take-home (${tiedText(bestNames)}) from the lowest (${worst.st.name}) on the same $75,000 salary.`],
+    [`$${best.r.year}`, `take-home in ${listText(bestNames)}, the highest here${best.st.noIncomeTax ? ', with no state income tax' : ''}.`],
+    [`${noTax.length} of ${states.length}`, `states here have no income tax on wages: ${listText(noTax)}.`],
   ].map(([value, text]) => `      <div class="finding"><strong>${value}</strong><span>${escapeHtml(text)}</span></div>`).join('\n');
   const hubDescription = `Compare ${US_YEAR} take-home pay in ${states.length} states: state income tax, payroll deductions and a $75,000 salary ranked by state, with a paycheck calculator for each.`;
   const statesCheckedLabel = new Date(`${STATES_CHECKED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -712,7 +721,8 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     const rows = stateRowsFor(base.yearly.replaceAll(',', ''));
     const best = rows[0];
     const worst = rows[rows.length - 1];
-    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).slice(0, 2).join(' or ');
+    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).sort();
+    const bestText = tiedText(bestNames);
     const hoursRows = ['20', '25', '30', '35', '37.5', '40', '45', '50'].map((hours) => {
       const c = engineConvert(String(h), 0, Math.round(Number(hours) * 100));
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.weekly}</td><td class="num">$${c.monthly}</td><td class="num">$${c.yearly}</td></tr>`;
@@ -726,7 +736,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
       KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
       H1: `$${h} an hour is <em>$${whole(base.yearly)} a year.</em>`,
-      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
+      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
       TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?hourly=${h}`,
       HOURS_TITLE: `$${h} an hour at other weekly hours`,
@@ -747,7 +757,8 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     const rows = stateRowsFor(String(y));
     const best = rows[0];
     const worst = rows[rows.length - 1];
-    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).slice(0, 2).join(' or ');
+    const bestNames = rows.filter((x) => x.net === best.net).map((x) => x.st.name).sort();
+    const bestText = tiedText(bestNames);
     const label = `$${y.toLocaleString('en-US')}`;
     const hoursRows = ['30', '35', '37.5', '40', '45', '50'].map((hours) => {
       const c = engineConvert(String(y), 2, Math.round(Number(hours) * 100));
@@ -762,7 +773,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
       H1: `${label} a year is <em>$${base.hourly} an hour.</em>`,
-      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
+      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
       TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,
       HOURS_TITLE: `${label} a year as an hourly rate at other hours`,

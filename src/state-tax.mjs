@@ -11,7 +11,9 @@
 //   ficaDeduction: dollars; deduct employee FICA paid (7.65% of gross) up to this amount
 //   brackets:      [{ upTo: dollars or null, pct, add: dollars added once in this band }]
 //   credits:       dollars subtracted from the tax (never below zero)
-//   payroll:       [{ label, pct, cap: wage cap in dollars or null }]
+//   phaseCredit:   { amount, over, pct }: a credit of `amount` dollars less pct% of gross over `over`
+//   payroll:       [{ label, pct, cap: wage cap in dollars or null, max: 'yearly maximum' }]
+//                  or [{ label, flat: 'dollars a year' }]
 // Rounding: each bracket slice and each payroll item rounds half up to the cent.
 
 const SCALE = 100000000n; // percent with 6 decimals -> parts of 1e8
@@ -93,11 +95,24 @@ export function stateTax(grossCents, rule, opts = {}) {
 
   let incomeTax = tableTax(taxable, rule.brackets ?? []);
   if (rule.recapture) incomeTax = recapture(gross, taxable, incomeTax, rule.recapture);
-  const credits = pickTier(rule.credits ?? 0, gross);
+  let credits = pickTier(rule.credits ?? 0, gross);
+  // A credit that shrinks by a percentage of income over a base amount (Utah's taxpayer
+  // credit: 6% of the federal standard deduction, less 1.3% of income over the base).
+  if (rule.phaseCredit) {
+    const p = rule.phaseCredit;
+    const left = dollars(p.amount) - applyPct(gross > dollars(p.over) ? gross - dollars(p.over) : 0n, p.pct);
+    if (left > 0n) credits += left;
+  }
   incomeTax = incomeTax > credits ? incomeTax - credits : 0n;
-  const local = rule.localOnTaxable && opts.localPct ? applyPct(taxable, opts.localPct) : 0n;
+  // A local tax charged on state taxable income (Indiana, Maryland counties) or on the state
+  // income tax itself (Iowa school district surtax).
+  const local = !opts.localPct ? 0n
+    : rule.localOnTaxable ? applyPct(taxable, opts.localPct)
+      : rule.localOnTax ? applyPct(incomeTax, opts.localPct) : 0n;
 
-  const payroll = (rule.payroll ?? []).map(({ label, pct, cap, max }) => {
+  const payroll = (rule.payroll ?? []).map(({ label, pct, cap, max, flat }) => {
+    // A flat yearly fee (New Mexico's workers' compensation fee), taken whenever there is pay.
+    if (flat !== undefined) return { label, cents: gross > 0n ? moneyCents(flat) : 0n };
     const limit = cap === null || cap === undefined ? null : dollars(cap);
     const base = limit === null || gross < limit ? gross : limit;
     let cents = applyPct(base, pct);

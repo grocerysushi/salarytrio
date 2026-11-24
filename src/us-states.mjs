@@ -4,11 +4,14 @@
 // that state on 2026-11-24. Where 2026 figures are not yet published the notes say so.
 // Worked examples on each page are generated from these rules, so they cannot drift.
 
+import { moreStates } from './us-states-more.mjs';
+import { updates, pending2027, deductionText2027 } from './us-states-2027.mjs';
+
 const SS_WAGE_BASE = 184500;
 
 export const STATES_CHECKED = '2026-11-24';
 
-export const states = [
+const baseStates = [
   {
     slug: 'california-paycheck-calculator',
     name: 'California',
@@ -675,3 +678,23 @@ export const states = [
     ],
   },
 ];
+
+// Every state page, A to Z: the original pages above with their 2027 updates from
+// src/us-states-2027.mjs, and the pages added from src/us-states-more.mjs. A state's
+// rule2027 is its full 2027 rule where any 2027 figure is published (pending2027 says which
+// parts are still 2026 amounts); without one, the 2027 tax year uses its 2026 rule.
+export const states = [
+  ...baseStates.map((st) => {
+    const u = updates.find((x) => x.abbr === st.abbr);
+    if (!u) throw new Error(`No 2027 update for ${st.abbr}`);
+    return {
+      ...st,
+      rule2027: u.rule2027,
+      notes2027: u.notes2027,
+      sources2027: u.sources2027,
+      pending2027: pending2027[st.abbr] ?? '',
+      ...(deductionText2027[st.abbr] ? { deductionText2027: deductionText2027[st.abbr] } : {}),
+    };
+  }),
+  ...moreStates,
+].sort((a, b) => a.name.localeCompare(b.name));
