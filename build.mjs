@@ -139,8 +139,83 @@ const analyticsSnippet = `  <script async src="https://www.googletagmanager.com/
 `;
 function withAnalytics(file, html) {
   if (!file.endsWith('.html') || file === 'embed.html') return html;
+  html = withSiteChrome(file, html);
   if (html.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   return html.replace('</head>', `${analyticsSnippet}</head>`);
+}
+
+// Shared site chrome: one header (with menus for the country pages and tools) and one
+// footer on every page except the embed, plus src/site.css after each page's own styles.
+// Pages keep their own <header class="masthead"> and <footer class="page-footer"> in
+// source; the build swaps them, keeping any currency picker and the footer's note.
+const { countries, TAX_CHECKED } = await import(pathToFileURL(join(root, 'src', 'take-home-countries.mjs')).href);
+const siteCss = readFileSync(join(root, 'src', 'site.css'), 'utf8');
+const toolLinks = [
+  ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
+  ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
+  ['/overtime-calculator', 'Overtime calculator', 'Time-and-a-half and double time'],
+  ['/freelance-rate-calculator', 'Freelance rate calculator', 'Salary to contractor rate'],
+  ['/work-hours-by-country', 'Work hours by country', '30-country reference table'],
+];
+const countryLinks = countries.map((c) => [`/${c.slug}`, `${c.name}`, `Take-home pay, ${c.taxYear}`]);
+const navScript = `<script>
+    // Close the header menus on outside click or Escape.
+    document.addEventListener('click', (e) => {
+      for (const menu of document.querySelectorAll('.nav-menu[open]')) if (!menu.contains(e.target)) menu.open = false;
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (const menu of document.querySelectorAll('.nav-menu[open]')) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+  </script>`;
+function pagePath(file) {
+  const slug = file.replace(/\.html$/, '');
+  return slug === 'index' ? '/' : `/${slug}`;
+}
+function menu(label, links, path) {
+  const current = links.some(([href]) => href === path);
+  const items = links.map(([href, title, sub]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}><strong>${escapeHtml(title)}</strong><span>${escapeHtml(sub)}</span></a>`).join('');
+  return `<details class="nav-menu${current ? ' current' : ''}"><summary>${label}</summary><div class="nav-panel">${items}</div></details>`;
+}
+function withSiteChrome(file, html) {
+  if (file === 'embed.html') return html;
+  const path = pagePath(file);
+  const header = html.match(/<header class="masthead shell">([\s\S]*?)<\/header>/);
+  if (!header) throw new Error(`No masthead in ${file}`);
+  const actions = header[1].match(/<label class="currency">[\s\S]*?<\/label>/)?.[0] ?? '';
+  const siteHeader = `<header class="site-header">
+    <div class="site-header-inner shell">
+      <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/"${path === '/' ? ' aria-current="page"' : ''}>Salary converter</a>
+        ${menu('Take-home pay', countryLinks, path)}
+        ${menu('Tools', toolLinks, path)}
+      </nav>
+      ${actions}
+    </div>
+  </header>`;
+  const note = html.match(/<footer class="page-footer shell">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1] ?? 'All calculations run in your browser.';
+  const list = (links) => links.map(([href, title]) => `<li><a href="${href}">${escapeHtml(title)}</a></li>`).join('');
+  const siteFooter = `<footer class="site-footer">
+    <div class="shell site-footer-grid">
+      <div class="footer-brand">
+        <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+        <p>${note.replace(/ via Rust WebAssembly/, '')} Tax figures checked ${new Date(`${TAX_CHECKED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>
+      </div>
+      <nav aria-label="Take-home pay by country"><h2>Take-home pay</h2><ul>${list(countryLinks)}</ul></nav>
+      <nav aria-label="Calculators"><h2>Calculators</h2><ul><li><a href="/">Salary converter</a></li>${list(toolLinks)}</ul></nav>
+      <nav aria-label="SalaryTrio"><h2>SalaryTrio</h2><ul><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/embed">Embed widget</a></li><li><a href="https://github.com/grocerysushi/salarytrio">GitHub</a></li></ul></nav>
+    </div>
+    <div class="shell footer-base"><span>© ${new Date().getUTCFullYear()} SalaryTrio</span><span>Estimates for planning, not tax or financial advice.</span></div>
+  </footer>
+  ${navScript}`;
+  let out = html.replace(header[0], siteHeader);
+  out = out.replace(/\s*<nav class="nav-strip"[\s\S]*?<\/nav>/, '');
+  out = /<footer class="page-footer shell">[\s\S]*?<\/footer>/.test(out)
+    ? out.replace(/<footer class="page-footer shell">[\s\S]*?<\/footer>/, siteFooter)
+    : out.replace('</body>', `  ${siteFooter}\n</body>`);
+  if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
+  return out.replace('</head>', `  <style>\n${siteCss}  </style>\n</head>`);
 }
 
 // Every byte that ends up in dist/ feeds the service-worker cache name, so any
@@ -163,7 +238,6 @@ for (const file of wasmPages) {
 // Country take-home pages: one template (src/take-home.html), each country's own guide
 // (src/take-home-countries.mjs). The default result and the example rows are computed
 // here with the same Wasm engine the page runs, so the static HTML matches the calculator.
-const { countries, TAX_CHECKED } = await import(pathToFileURL(join(root, 'src', 'take-home-countries.mjs')).href);
 const takeHomeTemplate = readFileSync(join(root, 'src', 'take-home.html'), 'utf8');
 const { instance: buildEngineInstance } = await WebAssembly.instantiate(wasm);
 const buildEngine = buildEngineInstance.exports;
