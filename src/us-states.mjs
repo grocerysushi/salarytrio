@@ -6,6 +6,7 @@
 
 import { moreStates } from './us-states-more.mjs';
 import { updates, pending2027, deductionText2027 } from './us-states-2027.mjs';
+import { pretax } from './us-states-pretax.mjs';
 
 const SS_WAGE_BASE = 184500;
 
@@ -697,4 +698,19 @@ export const states = [
     };
   }),
   ...moreStates,
-].sort((a, b) => a.name.localeCompare(b.name));
+].map((st) => {
+  // Pre-tax deduction treatment (federal treatment where the research found no exception).
+  const p = pretax[st.abbr] ?? {};
+  const rules = {
+    income: { k401: true, sec125: true, hsa: true, ...(p.income ?? {}) },
+    payroll: { k401: false, sec125: true, ...(p.payroll ?? {}) },
+    ...(p.payrollByProgram ? { payrollByProgram: p.payrollByProgram } : {}),
+  };
+  return {
+    ...st,
+    rule: { ...st.rule, pretax: rules },
+    rule2027: st.rule2027 ? { ...st.rule2027, pretax: rules } : st.rule2027,
+    pretaxSources: p.sources ?? [],
+    pretaxNote: (p.note ?? '').replace('its SDI (1.3% in 2026, no wage cap) is', 'its SDI is'),
+  };
+}).sort((a, b) => a.name.localeCompare(b.name));

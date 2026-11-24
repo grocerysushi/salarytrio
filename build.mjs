@@ -233,6 +233,8 @@ function statePage(st) {
     isState: true,
     stateData: st,
     regime: current.regime,
+    usPaycheck: true,
+    flatLocalLabel: st.local && !st.rule.localOnTaxable && !st.rule.localOnTax ? st.local.label.replace(/ \(.*\)$/, '') : null,
     years,
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: Y,
@@ -250,8 +252,8 @@ function statePage(st) {
     biweeklyLabel: 'Bi-weekly',
     extra: st.local ?? null,
     examples: US_EXAMPLES,
-    leavesOut: [...st.leavesOut, 'Federal filing statuses other than single, pre-tax 401(k) and health deductions, and federal credits.'],
-    sources: [...st.sources, ...(st.sources2027 ?? []), ...usSources],
+    leavesOut: [...st.leavesOut, `Married and head-of-household returns: ${st.noIncomeTax ? 'this page uses a single filer' : `${st.name} tax here is for a single filer`}; the US paycheck calculator has every federal filing status.`, 'Federal credits such as the child tax credit, and 401(k) catch-up contributions at 50 and over.'],
+    sources: [...st.sources, ...(st.sources2027 ?? []), ...(st.pretaxSources ?? []), ...usSources],
     state: current.state,
     guide: '',
   };
@@ -280,6 +282,14 @@ function stateGuide(page, example) {
   if (payroll.length) {
     parts.push('<h3>State payroll deductions</h3>');
     parts.push(`<ul>${payroll.map((item) => `<li>${item.label}: ${payrollText(item)}.</li>`).join('')}</ul>`);
+  }
+  // How the state treats 401(k), health and HSA deductions (src/us-states-pretax.mjs).
+  if (!st.noIncomeTax) {
+    const inc = rule.pretax?.income ?? { k401: true, sec125: true, hsa: true };
+    const lowers = [inc.k401 && 'traditional 401(k) contributions', inc.sec125 && 'pre-tax health premiums', inc.hsa && 'payroll HSA contributions'].filter(Boolean);
+    const taxed = [!inc.k401 && '401(k) contributions', !inc.sec125 && 'health premiums', !inc.hsa && 'HSA contributions'].filter(Boolean);
+    parts.push('<h3>401(k), health insurance and HSA</h3>');
+    parts.push(`<p>${lowers.length ? `In ${st.name}, ${listText(lowers)} lower your taxable pay, as they do for federal tax.` : ''}${taxed.length ? ` ${st.name} taxes ${listText(taxed)}, so they do not lower its income tax.` : ''}${st.pretaxNote ? ` ${escapeHtml(st.pretaxNote)}` : ''}</p>`);
   }
   parts.push('<h3>Federal tax</h3>');
   parts.push(`<p>Federal income tax, Social Security and Medicare are the same in every state. This page uses the ${current.year} single-filer <a href="/2027-tax-brackets">brackets</a>, the ${usd(FEDERAL[current.year].std)} standard deduction and the ${usd(FEDERAL[current.year].ssBase)} Social Security wage base; choose 2026 in the tax year box for this year’s figures. The <a href="/us-take-home-pay-calculator">US take-home pay calculator</a> explains them.</p>`);
@@ -391,6 +401,38 @@ const takeHomeTemplate = readFileSync(join(root, 'src', 'take-home.html'), 'utf8
 // the same file is inlined into each page so the calculator and the static figures agree.
 const { withStateTax } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);
 const { countryTakeHome } = await import(pathToFileURL(join(root, 'src', 'country-tax.mjs')).href);
+const { usTakeHome, usRows } = await import(pathToFileURL(join(root, 'src', 'us-federal.mjs')).href);
+const { STATUSES: FILING_STATUSES } = await import(pathToFileURL(join(root, 'src', 'federal-brackets.mjs')).href);
+// The US and state pages inline the federal brackets, the state code and the paycheck code.
+const usPaycheckJs = ['federal-brackets.mjs', 'state-tax.mjs', 'us-federal.mjs']
+  .map((f) => readFileSync(join(root, 'src', f), 'utf8').replace(/^import .*\r?\n/gm, '').replace(/^export /gm, ''))
+  .join('\n');
+// Fields for the US and state paycheck pages. Filing status only where every tax on the page
+// follows it (the federal-only US page); state rules are for a single filer.
+function usOptions(withStatus) {
+  const input = (id, opt, label, hint = '') => `          <label class="field">${label}
+            <input id="${id}" data-opt="${opt}" type="text" inputmode="decimal" value="0" autocomplete="off">${hint ? `\n            <small>${hint}</small>` : ''}
+          </label>`;
+  return [
+    withStatus ? `          <label class="field">Filing status
+            <select id="th-filing" data-opt="status" autocomplete="off">
+${FILING_STATUSES.map(([key, label]) => `              <option value="${key}"${key === 'single' ? ' selected' : ''}>${label}</option>`).join('\n')}
+            </select>
+          </label>` : '',
+    `          <label class="field">Pay frequency
+            <select id="th-frequency" data-opt="frequency" autocomplete="off">
+              <option value="weekly">Weekly</option>
+              <option value="biweekly" selected>Every two weeks</option>
+              <option value="semimonthly">Twice a month</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>`,
+    input('th-k401', 'k401Pct', '401(k) or 403(b) (% of pay)', 'Traditional (pre-tax), capped at the yearly limit: $25,500 in 2027, $24,500 in 2026.'),
+    input('th-health', 'health', 'Health insurance per paycheck ($)', 'Pre-tax medical, dental and vision premiums.'),
+    input('th-hsa', 'hsa', 'HSA per paycheck ($)', 'Pre-tax through payroll. 2027 limit $4,500 self-only, $9,000 family.'),
+  ].filter(Boolean).join('\n');
+}
+const FREQUENCY_LABEL = { weekly: 'weekly', biweekly: 'every two weeks', semimonthly: 'twice a month', monthly: 'monthly' };
 const countryTaxJs = readFileSync(join(root, 'src', 'country-tax.mjs'), 'utf8').replace(/^export /gm, '');
 const stateTaxJs = readFileSync(join(root, 'src', 'state-tax.mjs'), 'utf8').replace(/^export /gm, '');
 const { instance: buildEngineInstance } = await WebAssembly.instantiate(wasm);
@@ -414,6 +456,13 @@ function takeHome(country, amount, hours100, extraBp = 0) {
     throw new Error(`${country.slug}: engine rejected ${amount}`);
   }
   const gross = engineSlot(2);
+  // US and state pages: src/us-federal.mjs, single filer, no deductions, paid every two weeks.
+  if (country.usPaycheck) {
+    const [whole, frac = ''] = gross.replaceAll(',', '').split('.');
+    const cents = BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2));
+    const year = country.years?.[0].year ?? '2027';
+    return usTakeHome(cents, { year, status: 'single', frequency: 'biweekly' }, country.state ?? null, extraBp ? String(extraBp / 100) : undefined, hours100, 52);
+  }
   // Countries computed in JS (src/country-tax.mjs) with their default options.
   if (country.jsCountry) {
     const [whole, frac = ''] = gross.replaceAll(',', '').split('.');
@@ -512,7 +561,9 @@ for (const country of takeHomePages) {
   const socialRow = country.socialLabel
     ? `            <tr><th scope="row">${escapeHtml(country.socialLabel)}</th><td id="th-social">${money(result.social)}</td></tr>`
     : '';
-  const stateRows = country.jsCountry
+  const stateRows = country.usPaycheck
+    ? usRows(result, country.state ?? null, country.usPaycheck && !country.state ? (country.extra ? 'State and local tax' : null) : country.flatLocalLabel).map((item, i) => `            <tr class="state-row"><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`).join('\n')
+    : country.jsCountry
     ? result.payroll.map((item, i) => `            <tr class="state-row"><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`).join('\n')
     : country.state
     ? [
@@ -542,6 +593,8 @@ for (const country of takeHomePages) {
     biweeklyLabel: country.biweeklyLabel,
     state: country.state ?? null,
     jsCountry: country.jsCountry ?? null,
+    us: Boolean(country.usPaycheck),
+    flatLocalLabel: country.usPaycheck ? (country.state ? country.flatLocalLabel : (country.extra ? 'State and local tax' : null)) : null,
     years: country.years ? country.years.map(({ year, regime, state, note }) => ({ year, regime, state: state ?? null, note: note ?? '' })) : null,
   });
   const yearField = country.years
@@ -570,13 +623,16 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     CURRENCY_CODE: code,
     DEFAULT_AMOUNT: country.defaultAmount,
     HOURS: country.hours,
-    YEAR_FIELD: yearField + (country.options ? `\n${country.options}` : ''),
+    YEAR_FIELD: yearField + (country.options ? `\n${country.options}` : '') + (country.usPaycheck ? `\n${usOptions(!country.state)}` : ''),
     YEAR_NOTE: escapeHtml(yearNote),
     YEAR_NOTE_HIDDEN: yearNote ? '' : ' hidden',
     EXTRA_FIELD: extraField,
     NET_LABEL: escapeHtml(netLabel),
     NET_YEAR: money(result.year),
     NET_MONTH: money(result.month),
+    HERO_LABEL: escapeHtml(country.usPaycheck ? `${netLabel} per paycheck` : `${netLabel} per month`),
+    HERO_SUB: escapeHtml(country.usPaycheck ? `Paid ${FREQUENCY_LABEL.biweekly} · ${money(result.month)} a month · ${money(result.year)} a year` : `${money(result.year)} a year`),
+    HERO_VALUE: country.usPaycheck ? money(result.paycheck) : money(result.month),
     GROSS: money(result.gross),
     TAX_LABEL: escapeHtml(country.taxLabel),
     TAX: money(result.tax),
@@ -602,7 +658,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   }
   html = withAnalytics(`${country.slug}.html`, html
     .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
-    .replaceAll('__SALARYTRIO_STATE_TAX_JS__', () => (country.state ? stateTaxJs : country.jsCountry ? countryTaxJs : ''))
+    .replaceAll('__SALARYTRIO_STATE_TAX_JS__', () => (country.usPaycheck ? usPaycheckJs : country.jsCountry ? countryTaxJs : ''))
     .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64));
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) {
     throw new Error(`Unreplaced placeholder in ${country.slug}.html`);

@@ -13,13 +13,16 @@ const baseCountries = [
     name: 'United States',
     short: 'US',
     regime: 8,
+    // Computed by src/us-federal.mjs (filing status, pre-tax deductions, pay frequency); for a
+    // single filer with no deductions it equals engine regime 8/1 exactly (test.mjs).
+    usPaycheck: true,
     // The page opens on 2027; the tax year box switches the engine to 2026 (regime 1).
     years: [{ year: '2027', regime: 8 }, { year: '2026', regime: 1 }],
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: '2027',
     title: 'US Paycheck Calculator 2027: Take-Home Pay After Tax',
     h1: 'US take-home pay calculator.',
-    description: 'Work out your US take-home pay for 2027 or 2026: federal income tax, Social Security and Medicare on any salary, with an optional state tax rate.',
+    description: 'US paycheck calculator for 2027 or 2026: federal tax for any filing status, Social Security, Medicare, 401(k), health and HSA deductions, per paycheck.',
     intro: 'Enter your salary to see 2027 federal income tax, Social Security and Medicare, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks, and add a state rate to include state and local income tax.',
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: 'Income tax (federal + state)',
@@ -56,11 +59,15 @@ const baseCountries = [
       <h3>Social Security and Medicare</h3>
       <p>Social Security takes 6.2% of wages up to the wage base: $192,300 in 2027 (at most $11,922.60 a year) and $184,500 in 2026 ($11,439). Medicare takes 1.45% of all wages, plus an extra 0.9% on wages above $200,000. Neither has a standard deduction, which is why FICA can be larger than income tax on lower salaries.</p>
       <h3>Worked example, 2027</h3>
-      <p>On $75,000, taxable income is $58,400 after the standard deduction. Federal tax is $1,280 + $4,707 + $1,402.50 = $7,389.50. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,873 a year before state tax, or $2,379.73 every two weeks: $280.50 more than in 2026, when the same salary kept $61,592.50.</p>`,
+      <p>On $75,000, taxable income is $58,400 after the standard deduction. Federal tax is $1,280 + $4,707 + $1,402.50 = $7,389.50. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,873 a year before state tax, or $2,379.73 every two weeks: $280.50 more than in 2026, when the same salary kept $61,592.50.</p>
+      <h3>Filing status</h3>
+      <p>Married couples filing jointly get twice the single standard deduction ($33,200 for 2027) and brackets roughly twice as wide, so on the same $75,000 a joint return pays $4,504 of federal income tax instead of $7,389.50. Head of household, for a single parent, sits in between. The <a href="/2027-tax-brackets">2027 tax brackets</a> page lists every status. The Additional Medicare Tax starts at $250,000 for a joint return and $125,000 when married filing separately.</p>
+      <h3>401(k), health insurance and HSA</h3>
+      <p>Traditional 401(k) and 403(b) contributions come out before income tax but not before Social Security and Medicare. Health, dental and vision premiums paid through your employer’s cafeteria plan, and HSA contributions made through payroll, come out before both. So a 6% 401(k) contribution on $75,000 ($4,500) cuts the federal income tax of a single filer by $990, its 22% bracket rate, and the paycheck by less than the contribution.</p>`,
     leavesOut: [
-      'Filing statuses other than single, such as married filing jointly or head of household.',
       'Real state and city brackets. The rate you enter is applied to all gross pay.',
-      '401(k), HSA and health insurance deductions taken before tax, and credits such as the child tax credit.',
+      'Tax credits such as the child tax credit, and catch-up 401(k) contributions for people aged 50 and over.',
+      'Roth 401(k) contributions, which come out after tax: enter them as 0% here and subtract them yourself.',
       'The new deductions for tips, overtime pay and taxpayers aged 65 and over.',
     ],
     sources: [

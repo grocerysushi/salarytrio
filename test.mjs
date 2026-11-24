@@ -628,6 +628,71 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   }
 }
 
+// 13f. No duplicate element ids on any page: the page scripts address elements by id.
+for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
+  const ids = [...readFileSync(join(dist, file), 'utf8').matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.deepEqual(dupes, [], `duplicate ids in ${file}`);
+}
+
+// 13g. US paycheck code (src/us-federal.mjs), used by the US and state pages.
+{
+  const { usTakeHome, usFederal } = await import(new URL('./src/us-federal.mjs', import.meta.url).href);
+  const { withStateTax: wst } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
+  // Single filer, no deductions: identical to the engine plus the state code, every state.
+  for (const [year, regime] of [['2027', 8], ['2026', 1]]) {
+    for (const st of [null, ...usStates]) {
+      const rule = st ? (year === '2027' ? st.rule2027 ?? st.rule : st.rule) : null;
+      for (const gross of [0, 18000, 52000, 75000, 133333, 250000]) {
+        const e = tax(String(gross), regime);
+        const expected = rule
+          ? wst({ gross: formatCents(BigInt(gross) * 100n), year: e.net, marginal: e.marginal, tax: e.income, extraBp: 0 }, rule, 4000, 52).year
+          : e.net;
+        const js = usTakeHome(BigInt(gross) * 100n, { year }, rule, undefined, 4000, 52);
+        assert.deepEqual([js.tax, js.social, js.year], [e.income, e.social, expected], `US paycheck code vs engine, ${year} ${st ? st.abbr : 'federal'} $${gross}`);
+      }
+    }
+  }
+  // State treatment of pre-tax deductions (src/us-states-pretax.mjs), 2027, $75,000.
+  const { usPaycheck } = await import(new URL('./src/us-federal.mjs', import.meta.url).href);
+  const ruleOf = (abbr) => { const s = usStates.find((x) => x.abbr === abbr); return s.rule2027 ?? s.rule; };
+  const pay = (abbr, opts) => usPaycheck(7500000n, { year: '2027', ...opts }, ruleOf(abbr));
+  const items = (r) => r.state.payroll.map((p) => String(p.cents));
+  // Pennsylvania taxes 401(k) deferrals: a 10% 401(k) lowers federal tax but not PA tax or UC.
+  assert.equal(pay('PA', { k401Pct: '10' }).state.incomeTax, pay('PA', {}).state.incomeTax, 'PA taxes 401(k) deferrals');
+  assert.ok(pay('PA', { k401Pct: '10' }).f.income < pay('PA', {}).f.income);
+  // New Jersey taxes section 125 health premiums and charges UI/TDI/FLI before them.
+  assert.equal(pay('NJ', { health: 300000n }).state.incomeTax, pay('NJ', {}).state.incomeTax, 'NJ taxes health premiums');
+  assert.deepEqual(items(pay('NJ', { health: 300000n })), items(pay('NJ', {})), 'NJ payroll before health premiums');
+  // California taxes HSA contributions but not 401(k); SDI comes after health and HSA, before 401(k).
+  assert.equal(pay('CA', { hsa: 200000n }).state.incomeTax, pay('CA', {}).state.incomeTax, 'CA taxes HSA contributions');
+  assert.ok(pay('CA', { k401Pct: '6' }).state.incomeTax < pay('CA', {}).state.incomeTax);
+  assert.deepEqual(items(pay('CA', { k401Pct: '6' })), items(pay('CA', {})), 'CA SDI before 401(k)');
+  assert.equal(items(pay('CA', { health: 300000n }))[0], String(1.4 * 72000), 'CA SDI 1.4% after health premiums');
+  // Oregon: Paid Leave keeps 401(k) in its base, the transit tax does not.
+  const or = items(pay('OR', { k401Pct: '10' }));
+  assert.deepEqual(or, [String(Math.min(7500000, 19230000) * 6 / 1000), String(6750000 / 1000)], 'Oregon payroll bases differ by program');
+
+  // Filing statuses, 2027, $75,000 (Rev. Proc. 2026-35):
+  //   joint: 75,000 - 33,200 = 41,800 -> 2,560 + 12% x 16,200 = 4,504
+  //   head:  75,000 - 24,925 = 50,075 -> 1,825 + 12% x 31,825 = 5,644
+  //   separate: same brackets as single up to $264,550 -> 7,389.50
+  const fed = (status, extra = {}) => usFederal(7500000n, { year: '2027', status, ...extra });
+  assert.deepEqual(['joint', 'head', 'separate'].map((s) => String(fed(s).income)), ['450400', '564400', '738950']);
+  // Joint with 6% 401(k), $3,900 health and $2,600 HSA a year: federal wages 64,000 -> taxable
+  // 30,800 -> 2,560 + 12% x 5,200 = 3,184; FICA on 68,500 = 4,247 + 993.25.
+  const d = fed('joint', { k401Pct: '6', health: 390000n, hsa: 260000n });
+  assert.deepEqual([d.income, d.ss + d.medicare].map(String), ['318400', '524025']);
+  // 401(k) capped at the elective deferral limit; HSA at the family limit.
+  assert.equal(String(usFederal(30000000n, { year: '2027', k401Pct: '10' }).k401), '2550000');
+  assert.equal(String(usFederal(30000000n, { year: '2026', k401Pct: '10' }).k401), '2450000');
+  assert.equal(String(usFederal(10000000n, { year: '2027', hsa: 2000000n }).hsa), '900000');
+  // Additional Medicare on $300,000: 1.45% = 4,350 plus 0.9% over $200,000 single (900),
+  // $250,000 joint (450) and $125,000 separate (1,575).
+  const med = (status) => usFederal(30000000n, { year: '2027', status }).medicare;
+  assert.deepEqual(['single', 'joint', 'separate'].map((s) => String(med(s))), ['525000', '480000', '592500']);
+}
+
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
 {
   const page = (slug) => readFileSync(join(dist, `${slug}.html`), 'utf8');

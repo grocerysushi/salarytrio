@@ -253,10 +253,10 @@ __SALARYTRIO_TH_EXTRA_FIELD__
 
         <div class="hero-out" aria-live="polite">
           <div>
-            <div class="lbl" id="th-net-label">__SALARYTRIO_TH_NET_LABEL__ per month</div>
-            <div class="sub" id="th-net-year">__SALARYTRIO_TH_NET_YEAR__ a year</div>
+            <div class="lbl" id="th-net-label">__SALARYTRIO_TH_HERO_LABEL__</div>
+            <div class="sub" id="th-net-year">__SALARYTRIO_TH_HERO_SUB__</div>
           </div>
-          <div class="val" id="th-net-month">__SALARYTRIO_TH_NET_MONTH__</div>
+          <div class="val" id="th-net-month">__SALARYTRIO_TH_HERO_VALUE__</div>
         </div>
 
         <table class="breakdown" aria-label="Yearly breakdown">
@@ -448,6 +448,46 @@ __SALARYTRIO_STATE_TAX_JS__
         }
         const gross = money(2);
         const grossPlain = plain(2);
+        if (TH.us) {
+          const opts = readOptions();
+          const periods = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12 }[opts.frequency] || 26;
+          const k401 = parsePercent(opts.k401Pct);
+          const k401Ok = k401 !== null && k401 <= 100;
+          markValidity(out('th-k401'), k401Ok);
+          if (!k401Ok) return clear('Enter a 401(k) percentage between 0% and 100%.');
+          const perPay = (id) => {
+            const el = out(id);
+            const text = cleanAmount(el.value, TH.currency).replaceAll(',', '') || '0';
+            const ok = /^\d{1,9}(\.\d{0,2})?$/.test(text);
+            markValidity(el, ok);
+            if (!ok) return null;
+            const [w, f2 = ''] = text.split('.');
+            return (BigInt(w) * 100n + BigInt((f2 + '00').slice(0, 2))) * BigInt(periods);
+          };
+          const health = perPay('th-health');
+          const hsa = perPay('th-hsa');
+          if (health === null || hsa === null) return clear('Enter deductions as a dollar amount per paycheck, or 0.');
+          markValidity(amountEl, true);
+          statusEl.textContent = '';
+          const [whole, frac = ''] = grossPlain.replaceAll(',', '').split('.');
+          const grossCents = BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2));
+          const onState = Boolean(active.state && (active.state.localOnTaxable || active.state.localOnTax));
+          const r = usTakeHome(grossCents, { year: active.year || '2027', status: opts.status || 'single', frequency: opts.frequency, k401Pct: String(k401), health, hsa }, active.state || null, extra > 0 ? String(extra) : undefined, hours100, weeks);
+          const netLabel = extraEl && extra === 0 && TH.netLabelWhenZero ? TH.netLabelWhenZero : 'Take-home pay';
+          out('th-net-row-label').textContent = netLabel;
+          out('th-gross').textContent = gross;
+          out('th-tax').textContent = `${s}${r.tax}`;
+          out('th-social').textContent = `${s}${r.social}`;
+          const rows = usRows(r, active.state || null, onState ? null : TH.flatLocalLabel);
+          syncExtraRows(rows);
+          rows.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
+          const label = { weekly: 'weekly', biweekly: 'every two weeks', semimonthly: 'twice a month', monthly: 'monthly' }[opts.frequency] || 'every two weeks';
+          showFigures(r);
+          out('th-net-label').textContent = `${netLabel} per paycheck`;
+          out('th-net-month').textContent = `${s}${r.paycheck}`;
+          out('th-net-year').textContent = `Paid ${label} · ${s}${r.month} a month · ${s}${r.year} a year`;
+          return;
+        }
         if (TH.jsCountry) {
           const opts = readOptions();
           const pensionEl = out('th-pension');

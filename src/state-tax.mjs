@@ -158,7 +158,10 @@ export function stateTax(grossCents, rule, opts = {}) {
     // A flat yearly fee (New Mexico's workers' compensation fee), taken whenever there is pay.
     if (flat !== undefined) return { label, cents: gross > 0n ? moneyCents(flat) : 0n };
     const limit = cap === null || cap === undefined ? null : dollars(cap);
-    const base = limit === null || gross < limit ? gross : limit;
+    // The payroll base can differ from state wages (cafeteria-plan health premiums reduce it,
+    // 401(k) deferrals usually do not): opts.payrollGross, else gross.
+    const pg = opts.payrollGrossFor?.(label) ?? opts.payrollGross ?? gross;
+    const base = limit === null || pg < limit ? pg : limit;
     let cents = applyPct(base, pct);
     if (max !== undefined) {
       const ceiling = moneyCents(max);
