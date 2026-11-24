@@ -152,6 +152,10 @@ const { countries, TAX_CHECKED } = await import(pathToFileURL(join(root, 'src', 
 const siteCss = readFileSync(join(root, 'src', 'site.css'), 'utf8');
 const { states, STATES_CHECKED } = await import(pathToFileURL(join(root, 'src', 'us-states.mjs')).href);
 const STATES_HUB = '/state-paycheck-calculators';
+// "all 50 states and DC" once every jurisdiction is in; "24 states" before that.
+const ALL_STATES = states.length === 51 && states.some((s) => s.abbr === 'DC');
+const statesPhrase = ALL_STATES ? 'all 50 states and DC' : `${states.length} states`;
+const statesHere = ALL_STATES ? 'the 50 states and DC' : `the ${states.length} states here`;
 const US_EXAMPLES = ['30000', '40000', '50000', '60000', '75000', '100000', '125000', '150000', '200000', '250000'];
 const usSources = [
   ['IRS: Tax inflation adjustments for tax year 2027', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts'],
@@ -300,7 +304,7 @@ const toolLinks = [
   ['/work-hours-by-country', 'Work hours by country', '30-country reference table'],
 ];
 const countryLinks = countries.map((c) => [`/${c.slug}`, `${c.name}`, `Take-home pay, ${c.taxYear}`])
-  .concat([[STATES_HUB, 'US states', `Paycheck calculators for ${states.length} states`]]);
+  .concat([[STATES_HUB, 'US states', `Paycheck calculators for ${statesPhrase}`]]);
 const navScript = `<script>
     // Close the header menus on outside click or Escape.
     document.addEventListener('click', (e) => {
@@ -618,9 +622,9 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   const findings = [
     [`$${gap.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, `a year separates the highest take-home (${tiedText(bestNames)}) from the lowest (${worst.st.name}) on the same $75,000 salary.`],
     [`$${best.r.year}`, `take-home in ${listText(bestNames)}, the highest here${best.st.noIncomeTax ? ', with no state income tax' : ''}.`],
-    [`${noTax.length} of ${states.length}`, `states here have no income tax on wages: ${listText(noTax)}.`],
+    [`${noTax.length}`, `states have no income tax on wages: ${listText(noTax)}.`],
   ].map(([value, text]) => `      <div class="finding"><strong>${value}</strong><span>${escapeHtml(text)}</span></div>`).join('\n');
-  const hubDescription = `Compare ${US_YEAR} take-home pay in ${states.length} states: state income tax, payroll deductions and a $75,000 salary ranked by state, with a paycheck calculator for each.`;
+  const hubDescription = `Compare ${US_YEAR} take-home pay in ${statesPhrase}: state income tax, payroll deductions and a $75,000 salary ranked by state, with a paycheck calculator for each.`;
   const statesCheckedLabel = new Date(`${STATES_CHECKED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const hubJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -728,7 +732,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.weekly}</td><td class="num">$${c.monthly}</td><td class="num">$${c.yearly}</td></tr>`;
     }).join('\n');
     const title = `$${h} an Hour Is How Much a Year? $${whole(base.yearly)} Before Tax`;
-    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See ${US_YEAR} take-home pay in ${statesCount} states and pay at other hours.`;
+    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See ${US_YEAR} take-home pay in ${statesPhrase} and pay at other hours.`;
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
@@ -736,7 +740,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
       KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
       H1: `$${h} an hour is <em>$${whole(base.yearly)} a year.</em>`,
-      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
+      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}.`,
       TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?hourly=${h}`,
       HOURS_TITLE: `$${h} an hour at other weekly hours`,
@@ -765,7 +769,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.hourly}</td><td class="num">$${c.weekly}</td></tr>`;
     }).join('\n');
     const title = `${label} a Year Is How Much an Hour? $${base.hourly}`;
-    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See ${US_YEAR} take-home pay after tax in ${statesCount} states and hourly rates at other hours.`;
+    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See ${US_YEAR} take-home pay after tax in ${statesPhrase} and hourly rates at other hours.`;
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
@@ -773,7 +777,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
       H1: `${label} a year is <em>$${base.hourly} an hour.</em>`,
-      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
+      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}: $${best.r.month} to $${worst.r.month} a month.`,
       TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,
       HOURS_TITLE: `${label} a year as an hourly rate at other hours`,

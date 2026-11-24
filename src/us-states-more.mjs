@@ -3,6 +3,446 @@
 // `check` holds hand-worked state tax figures on $40,000, $75,000 and $150,000 (single,
 // 2026) that test.mjs compares with src/state-tax.mjs.
 
+// Batch A
+const SS_WAGE_BASE_2026 = 184500;
+const SS_WAGE_BASE_2027 = 192300; // SSA, Cost-of-Living Increase and Other Determinations for 2027
+
+// ---------------------------------------------------------------- Alabama
+// Standard deduction (single): $3,000 if gross income <= $25,999, less $25 for each $500
+// (or part) above $25,999, $2,500 from $35,500. Plus the $1,500 personal exemption.
+// Source: ALDOR withholding booklet (rev. January 2026), formula page; same chart as the
+// 2025 Form 40 standard deduction chart.
+const alDeduction = [
+  [25999, 4500],
+  [26499, 4475],
+  [26999, 4450],
+  [27499, 4425],
+  [27999, 4400],
+  [28499, 4375],
+  [28999, 4350],
+  [29499, 4325],
+  [29999, 4300],
+  [30499, 4275],
+  [30999, 4250],
+  [31499, 4225],
+  [31999, 4200],
+  [32499, 4175],
+  [32999, 4150],
+  [33499, 4125],
+  [33999, 4100],
+  [34499, 4075],
+  [34999, 4050],
+  [35499, 4025],
+  [null, 4000],
+];
+
+const alRule = {
+  incomeLabel: 'Alabama income tax',
+  deduction: alDeduction,
+  // The whole federal income tax liability is deductible (Form 40 line 12 worksheet).
+  federalDeduction: { pctTiers: [[null, '100']], cap: 100000000 },
+  brackets: [
+    { upTo: 500, pct: '2' },
+    { upTo: 3000, pct: '4' },
+    { upTo: null, pct: '5' },
+  ],
+  payroll: [],
+};
+
+// ---------------------------------------------------------------- Arkansas
+// Act 1 of the 2026 First Extraordinary Session (HB 1001), A.C.A. 26-51-201(a)(4)(A), table
+// for net income <= $94,700. Net income above $94,700 uses the highIncome table below.
+const arRule = {
+  incomeLabel: 'Arkansas income tax',
+  deduction: 2470,
+  brackets: [
+    { upTo: 5599, pct: '0' },
+    { upTo: 11199, pct: '2' },
+    { upTo: 15999, pct: '3' },
+    { upTo: 26399, pct: '3.4' },
+    { upTo: null, pct: '3.7' },
+  ],
+  // Net income over $94,700: 2% of the first $4,700 and 3.7% of the rest, less a bracket
+  // adjustment of $290 from $94,701 falling $10 per $100 (A.C.A. 26-51-201(a)(4)(B)).
+  highIncome: {
+    over: 94700,
+    brackets: [{ upTo: 4700, pct: '2' }, { upTo: null, pct: '3.7' }],
+    adjustment: { from: 94701, start: 290, step: 10, per: 100 },
+  },
+  // Low-income tax table by gross income up to $17,500 (DFA 2025 tables, standard
+  // deduction built in): $0 to $14,643, $29 to $14,700, then $33 rising $7 per $100.
+  lowTable: {
+    maxGross: 17500,
+    rows: [[14643, 0], [14700, 29], ...Array.from({ length: 28 }, (_, k) => [14800 + 100 * k, 33 + 7 * k])],
+  },
+  // $29 personal tax credit, plus the additional tax credit for qualified individuals
+  // ($60 at net income up to $26,500, falling $5 per $100 to $0 above $27,600; 2025 table),
+  // converted from net income to gross by adding the $2,470 standard deduction.
+  credits: [
+    [28970, 89],
+    [29070, 84],
+    [29170, 79],
+    [29270, 74],
+    [29370, 69],
+    [29470, 64],
+    [29570, 59],
+    [29670, 54],
+    [29770, 49],
+    [29870, 44],
+    [29970, 39],
+    [30070, 34],
+    [null, 29],
+  ],
+  payroll: [],
+};
+
+// ---------------------------------------------------------------- Connecticut
+// 2026 CT-1040ES Table A (single): $15,000, less $1,000 for each $1,000 (or part) of
+// Connecticut AGI over $30,000.
+const ctRule = {
+  incomeLabel: 'Connecticut income tax',
+  deduction: [
+    [30000, 15000],
+    [31000, 14000],
+    [32000, 13000],
+    [33000, 12000],
+    [34000, 11000],
+    [35000, 10000],
+    [36000, 9000],
+    [37000, 8000],
+    [38000, 7000],
+    [39000, 6000],
+    [40000, 5000],
+    [41000, 4000],
+    [42000, 3000],
+    [43000, 2000],
+    [44000, 1000],
+    [null, 0],
+  ],
+  // Table B (single).
+  brackets: [
+    { upTo: 10000, pct: '2' },
+    { upTo: 50000, pct: '4.5' },
+    { upTo: 100000, pct: '5.5' },
+    { upTo: 200000, pct: '6' },
+    { upTo: 250000, pct: '6.5' },
+    { upTo: 500000, pct: '6.9' },
+    { upTo: null, pct: '6.99' },
+  ],
+  // Table C (2% phase-out add-back) and Table D (tax recapture), 2026 CT-1040ES.
+  steppedAdds: [
+    [{ over: 56500, upTo: null, base: 0, per: 5000, amount: 25, max: 250 }],
+    [
+      { over: 105000, upTo: 150000, base: 0, per: 5000, amount: 25 },
+      { over: 150000, upTo: 200000, base: 250 },
+      { over: 200000, upTo: 345000, base: 250, per: 5000, amount: 90 },
+      { over: 345000, upTo: 500000, base: 2950 },
+      { over: 500000, upTo: 540000, base: 2950, per: 5000, amount: 50 },
+      { over: 540000, upTo: null, base: 3400 },
+    ],
+  ],
+  // Table E: personal tax credit as a percentage of the tax, by Connecticut AGI.
+  pctCreditTiers: [
+    [18800, '75'], [19300, '70'], [19800, '65'], [20300, '60'], [20800, '55'], [21300, '50'],
+    [21800, '45'], [22300, '40'], [25000, '35'], [25500, '30'], [26000, '25'], [26500, '20'],
+    [31300, '15'], [31800, '14'], [32300, '13'], [32800, '12'], [33300, '11'], [60000, '10'],
+    [60500, '9'], [61000, '8'], [61500, '7'], [62000, '6'], [62500, '5'], [63000, '4'],
+    [63500, '3'], [64000, '2'], [64500, '1'], [null, '0'],
+  ],
+  payroll: [{ label: 'CT Paid Leave', pct: '0.5', cap: SS_WAGE_BASE_2026 }],
+};
+
+// ---------------------------------------------------------------- Delaware
+const deRule = {
+  incomeLabel: 'Delaware income tax',
+  deduction: 3250,
+  credits: 110,
+  brackets: [
+    { upTo: 2000, pct: '0' },
+    { upTo: 5000, pct: '2.2' },
+    { upTo: 10000, pct: '3.9' },
+    { upTo: 20000, pct: '4.8' },
+    { upTo: 25000, pct: '5.2' },
+    { upTo: 60000, pct: '5.55' },
+    { upTo: null, pct: '6.6' },
+  ],
+  // 0.8% for employers with 25+ employees; employer may take up to half from pay.
+  payroll: [{ label: 'Delaware Paid Leave', pct: '0.4', cap: SS_WAGE_BASE_2026 }],
+};
+
+// ---------------------------------------------------------------- District of Columbia
+const dcRule = {
+  incomeLabel: 'DC income tax',
+  deduction: 15000,
+  brackets: [
+    { upTo: 10000, pct: '4' },
+    { upTo: 40000, pct: '6' },
+    { upTo: 60000, pct: '6.5' },
+    { upTo: 250000, pct: '8.5' },
+    { upTo: 500000, pct: '9.25' },
+    { upTo: 1000000, pct: '9.75' },
+    { upTo: null, pct: '10.75' },
+  ],
+  payroll: [],
+};
+
+// ---------------------------------------------------------------- Kansas
+const ksRule = {
+  incomeLabel: 'Kansas income tax',
+  deduction: 12765, // $3,605 standard deduction + $9,160 exemption allowance
+  brackets: [
+    { upTo: 23000, pct: '5.2' },
+    { upTo: null, pct: '5.58' },
+  ],
+  payroll: [],
+};
+
+// ---------------------------------------------------------------- Maine
+// MRS 2026 rate schedule (revised 20 May 2026), printed with whole-dollar bases. The top band
+// adds the 2% surcharge on taxable income over $1,000,000: base = 4,117 + 7.15% x 935,150
+// = 66,863.23, printed here as 66,863.
+const meRule = {
+  incomeLabel: 'Maine income tax',
+  // Standard deduction and personal exemption, each phased out with the fraction rounded to
+  // four decimals as on the MRS worksheets (36 M.R.S. 5124-C and 5126-A).
+  phaseOutDeduction: [
+    { max: 15700, start: 102250, end: 177250, fractionDecimals: 4 },
+    { max: 5300, start: 341000, end: 466000, fractionDecimals: 4 },
+  ],
+  brackets: [
+    { upTo: 27400, pct: '5.8', base: 0 },
+    { upTo: 64850, pct: '6.75', base: 1589 },
+    { upTo: 1000000, pct: '7.15', base: 4117 },
+    { upTo: null, pct: '9.15', base: 66863 },
+  ],
+  payroll: [{ label: 'Maine Paid Family and Medical Leave', pct: '0.5', cap: SS_WAGE_BASE_2026 }],
+};
+
+const batch_a = [
+  {
+    slug: 'alabama-paycheck-calculator',
+    name: 'Alabama',
+    abbr: 'AL',
+    rule: alRule,
+    deductionText: 'the standard deduction ($3,000, shrinking to $2,500 once income reaches $35,500), the $1,500 personal exemption and the federal income tax you pay',
+    notes: 'Alabama taxes the first $500 of taxable income at 2%, the next $2,500 at 4% and everything above $3,000 at 5%, so most of a salary is taxed at 5%. It is one of the few states that lets you deduct your federal income tax. The standard deduction is $3,000 up to $25,999 of income and falls by $25 for each $500 above that, to $2,500 from $35,500, and there is a $1,500 personal exemption. Birmingham and about two dozen other cities charge an occupational tax of 0.5% to 2% on gross pay; there are no state payroll deductions.',
+    local: {
+      label: 'City occupational tax (% of gross pay)',
+      default: '0',
+      hint: 'Birmingham, Bessemer, Auburn, Fairfield, Leeds and Midfield charge 1%; Gadsden, Attalla, Rainbow City, Southside, Glencoe and Tuskegee charge 2%; Opelika 1.5%. It applies to people who work in the city, residents or not.',
+      before: 'before city tax',
+      error: 'Enter a local rate between 0% and 80%.',
+    },
+    leavesOut: [
+      'The tax table and the over-$100,000 worksheet in the Form 40 booklet, which round differently from the straight brackets (by up to about $2).',
+      'The new deduction for up to $1,000 of overtime pay (2026 to 2028), dependent exemptions and credits.',
+      'Your exact occupational tax rate; city rates come from the Alabama League of Municipalities’ survey and should be checked with your city.',
+      'The 2026 standard deduction chart comes from the January 2026 withholding booklet; the 2026 Form 40 booklet is not out yet (the 2025 chart is identical).',
+    ],
+    sources: [
+      ['ALDOR: Withholding Tax Tables and Instructions for Employers (revised January 2026)', 'https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf'],
+      ['ALDOR: Income tax withholding (rates)', 'https://www.revenue.alabama.gov/tax-types/income-tax-withholding/'],
+      ['ALDOR: 2025 Form 40 booklet (federal income tax deduction worksheet, tax computation)', 'https://www.revenue.alabama.gov/wp-content/uploads/2026/01/25f40bk.pdf'],
+      ['ALDOR: 2025 Form 40 standard deduction chart', 'https://www.revenue.alabama.gov/wp-content/uploads/2026/01/25stddeduction40.pdf'],
+      ['Office of the Governor: overtime deduction signed (April 2026)', 'https://governor.alabama.gov/newsroom/2026/04/governor-ivey-signs-bill-to-provide-tax-relief-to-hardworking-alabamians/'],
+      ['Alabama League of Municipalities: municipal tax rates (occupational tax survey)', 'https://alalm.sophicity.com/TaxRates.aspx'],
+      ['City of Leeds: Occupational tax', 'https://leedsalabama.gov/471/Occupational-Tax'],
+    ],
+    // Statutory amounts, not indexed; no change enacted for 2027.
+    rule2027: alRule,
+    notes2027: 'No change has been enacted for 2027. Alabama’s rates, standard deduction chart and exemption are fixed in law and not indexed, so 2027 uses the same rule; only the federal tax you deduct changes.',
+    sources2027: [],
+    check: [
+      { gross: 40000, stateIncomeTax: '1629.00', payroll: [], how: 'Federal tax 2026: (40,000 - 16,100) = 23,900 taxable; 1,240 + 12% x 11,500 = 2,620. Deduction: 2,500 (gross >= 35,500) + 1,500 + 2,620 = 6,620. Taxable 33,380. Tax: 2% x 500 = 10 + 4% x 2,500 = 100 + 5% x 30,380 = 1,519 -> 1,629.00.' },
+      { gross: 75000, stateIncomeTax: '3126.50', payroll: [], how: 'Federal tax: 58,900 taxable; 1,240 + 4,560 + 22% x 8,500 = 1,870 -> 7,670. Deduction 2,500 + 1,500 + 7,670 = 11,670. Taxable 63,330. Tax 10 + 100 + 5% x 60,330 = 3,016.50 -> 3,126.50.' },
+      { gross: 150000, stateIncomeTax: '6023.30', payroll: [], how: 'Federal tax: 133,900 taxable; 1,240 + 4,560 + 22% x 55,300 = 12,166 + 24% x 28,200 = 6,768 -> 24,734. Deduction 2,500 + 1,500 + 24,734 = 28,734. Taxable 121,266. Tax 10 + 100 + 5% x 118,266 = 5,913.30 -> 6,023.30. (The Form 40 worksheet for taxable income over $100,000 starts from $4,958 instead of $4,960 and would give 6,021.30.)' },
+    ],
+  },
+  {
+    slug: 'arkansas-paycheck-calculator',
+    name: 'Arkansas',
+    abbr: 'AR',
+    rule: arRule,
+    deductionText: 'the $2,470 standard deduction, with a $29 personal tax credit taken off the tax',
+    notes: 'Arkansas cut its top rate from 3.9% to 3.7% for 2026 in a special session (Act 1, signed 6 May 2026 and retroactive to January). Single filers deduct $2,470, pay 0% to 3.7% on net income up to $94,700 and take a $29 personal credit off the tax. Above $94,700 most of the lower brackets fall away: tax is 2% of the first $4,700 and 3.7% of the rest, with a small bracket adjustment between $94,701 and $97,600. There are no state payroll deductions and no local income taxes.',
+    leavesOut: [
+      'The return’s tax table, which looks up net income in $100 bands (tax on the midpoint) below $100,001.',
+      'The 2026 standard deduction and $29 credit come from the DFA’s 2026 withholding formula; the 2026 return instructions are not out yet. The additional tax credit for qualified individuals uses the 2025 table.',
+      'Credits for dependents and other Arkansas credits and deductions.',
+    ],
+    sources: [
+      ['Arkansas General Assembly: Act 1 of 2026 (First Extraordinary Session), HB 1001', 'https://arkleg.state.ar.us/Acts/FTPDocument?path=%2FACTS%2F2026S1%2FPublic%2F&file=1.pdf&ddBienniumSession=2025%2F2026S1'],
+      ['DFA: Withholding tax formula, effective 1 January 2026 (revised for 3.7%)', 'https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf'],
+      ['DFA: Low income withholding tax tables, effective 1 January 2026', 'https://www.dfa.arkansas.gov/wp-content/uploads/withholdTaxTablesLowIncome_2026_1.pdf'],
+      ['DFA: 2025 tax tables (low income and regular)', 'https://www.dfa.arkansas.gov/wp-content/uploads/2025_TaxTables.pdf'],
+      ['DFA: 2025 additional tax credit for qualified individuals worksheet', 'https://www.dfa.arkansas.gov/wp-content/uploads/2025_Final_AdditionalTaxCreditforQualifiedIndividuals_FI.pdf'],
+    ],
+    rule2027: null,
+    notes2027: 'No individual rate change has been enacted for 2027 (Act 1’s 2027 change is for corporations). The brackets and standard deduction are indexed each year under A.C.A. 26-51-201(d); the DFA usually publishes the 2027 figures in its withholding formula in December.',
+    sources2027: [],
+    check: [
+      { gross: 40000, stateIncomeTax: '992.45', payroll: [], how: 'Net 40,000 - 2,470 = 37,530. 0% to 5,599; 2% x 5,600 = 112.00; 3% x 4,800 = 144.00; 3.4% x 10,400 = 353.60; 3.7% x (37,530 - 26,399 = 11,131) = 411.85. Total 1,021.45 (same as the DFA formula 3.7% x 37,530 - 367.16). Less $29 credit (net over 27,600, so no additional credit) = 992.45.' },
+      { gross: 75000, stateIncomeTax: '2287.45', payroll: [], how: 'Net 72,530 (under 94,700, regular table). 112.00 + 144.00 + 353.60 + 3.7% x 46,131 = 1,706.85 -> 2,316.45. Less $29 = 2,287.45.' },
+      { gross: 150000, stateIncomeTax: '5349.71', payroll: [], how: 'Net 147,530 > 94,700, so the high-income table applies (needs): 2% x 4,700 = 94.00 + 3.7% x 142,830 = 5,284.71 -> 5,378.71; bracket adjustment 0 (net over 97,600); less $29 = 5,349.71. Without the needs rule the regular brackets would give 5,062.45.' },
+    ],
+  },
+  {
+    slug: 'connecticut-paycheck-calculator',
+    name: 'Connecticut',
+    abbr: 'CT',
+    rule: ctRule,
+    deductionText: 'the $15,000 personal exemption, reduced by $1,000 for each $1,000 of income over $30,000 (none from $44,000)',
+    notes: 'Connecticut has seven brackets for single filers, from 2% to 6.99%. The $15,000 personal exemption shrinks by $1,000 for each $1,000 of income over $30,000 and is gone at $44,000, and a personal tax credit takes 1% to 75% off the tax for incomes up to $64,500. Higher earners lose the benefit of the 2% bracket from $56,500 and of the other lower brackets from $105,000, through add-backs set by income. Employees also pay 0.5% of wages to CT Paid Leave, up to the $184,500 Social Security wage base.',
+    leavesOut: [
+      'The property tax credit and the Connecticut earned income tax credit.',
+      'Withholding under TPG-211, which uses its own tables by withholding code and can differ from the tax owed.',
+    ],
+    sources: [
+      ['DRS: 2026 Form CT-1040ES (Tables A to E and tax calculation schedule)', 'https://portal.ct.gov/-/media/drs/forms/2025/income/ct1040es-flat0126.pdf'],
+      ['DRS: TPG-211, 2026 withholding calculation rules', 'https://portal.ct.gov/-/media/drs/forms/2025/wth/tpg-211_1225.pdf'],
+      ['CT Paid Leave Authority: Contributions', 'https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions'],
+      ['Office of Legislative Research: 2026 Acts Affecting Taxes', 'https://prdext3.cga.ct.gov/olr/Documents/year/AA/2026AA-0076_2026%20Acts%20Affecting%20Taxes.pdf'],
+    ],
+    rule2027: { ...ctRule, payroll: [{ label: 'CT Paid Leave', pct: '0.5', cap: SS_WAGE_BASE_2027 }] },
+    notes2027: 'Connecticut’s brackets, exemption and credit tables are fixed in law and the 2026 session did not change them for 2027. The CT Paid Leave Board kept the rate at 0.5% for 2027, on wages up to the 2027 Social Security wage base of $192,300.',
+    sources2027: [
+      ['CT Paid Leave Authority: Contributions (0.5% kept for 2027)', 'https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions'],
+      ['Federal Register (public inspection): SSA cost-of-living increase and other determinations for 2027', 'https://public-inspection.federalregister.gov/2026-21796.pdf'],
+    ],
+    check: [
+      { gross: 40000, stateIncomeTax: '1192.50', payroll: ['200.00'], how: 'Table A: AGI 39,000-40,000 -> exemption 5,000. Taxable 35,000. Table B: 200 + 4.5% x 25,000 = 1,325. Table C 0, D 0. Table E: 33,300-60,000 -> .10, credit 132.50. Tax 1,192.50 (rule alone, without needs: 1,325.00). Paid Leave 0.5% x 40,000 = 200.00.' },
+      { gross: 75000, stateIncomeTax: '3475.00', payroll: ['375.00'], how: 'Exemption 0. Taxable 75,000. Table B: 2,000 + 5.5% x 25,000 = 3,375. Table C: 71,500-76,500 -> 100. D 0. E .00. Tax 3,475.00 (rule alone: 3,375.00). Paid Leave 375.00.' },
+      { gross: 150000, stateIncomeTax: '8225.00', payroll: ['750.00'], how: 'Taxable 150,000. Table B: 4,750 + 6% x 50,000 = 7,750. Table C: 250. Table D: 145,000-150,000 -> 225. E .00. Tax 8,225.00 (rule alone: 7,750.00). Paid Leave 750.00.' },
+    ],
+  },
+  {
+    slug: 'delaware-paycheck-calculator',
+    name: 'Delaware',
+    abbr: 'DE',
+    rule: deRule,
+    deductionText: 'the $3,250 standard deduction, with a $110 personal credit taken off the tax',
+    notes: 'Delaware has seven brackets, from 0% on the first $2,000 of taxable income to 6.6% above $60,000, unchanged since 2014. Single filers deduct $3,250 and take a $110 personal credit off the tax. Delaware Paid Leave contributions started in January 2025: 0.8% of wages at employers with 25 or more employees, of which up to half (0.4%) can come out of your pay, on wages up to the Social Security wage base. Wilmington adds a 1.25% earned income tax for residents and for non-residents who work in the city.',
+    local: {
+      label: 'Wilmington earned income tax (% of gross pay)',
+      default: '0',
+      hint: 'Wilmington charges 1.25% of wages to residents and to non-residents for work done in the city. No other Delaware town taxes wages.',
+      before: 'before city tax',
+      error: 'Enter a local rate between 0% and 80%.',
+    },
+    leavesOut: [
+      'Employers with 10 to 24 employees, who pay only the 0.32% parental leave rate (at most 0.16% from pay), employers with fewer than 10, and employers that pay the whole contribution.',
+      'The tax table used for taxable income up to $60,000, which can differ from the bracket calculation by a few dollars.',
+      'Itemized deductions and credits other than the personal credit.',
+    ],
+    sources: [
+      ['Delaware Code: Title 30, § 1102 (rates)', 'https://delcode.delaware.gov/title30/c011/sc01/index.html'],
+      ['Delaware Code: Title 30, §§ 1108 and 1110 (standard deduction, personal credit)', 'https://delcode.delaware.gov/title30/c011/sc02/index.html'],
+      ['Delaware General Assembly: HS 2 for HB 13 (proposed brackets, not passed)', 'https://legis.delaware.gov/BillDetail/142529'],
+      ['Delaware Department of Labor: Employer and TPA guide to Delaware Paid Leave', 'https://laborfiles.delaware.gov/main/pfl/Employer_and_TPAs_Guide_to_DPL.pdf'],
+      ['Delaware Department of Labor: Paid leave regulations', 'https://laborfiles.delaware.gov/main/pfl/Regulations.pdf'],
+      ['City of Wilmington: Earned income tax', 'https://wilmingtonde.gov/residents/earned-income-tax-and-net-profits-tax'],
+    ],
+    rule2027: { ...deRule, payroll: [{ label: 'Delaware Paid Leave', pct: '0.4', cap: SS_WAGE_BASE_2027 }] },
+    notes2027: 'Income tax rates, the standard deduction and the personal credit are fixed in law; the bill to add higher brackets (HS 2 for HB 13) did not pass. No new paid leave rate has been announced for 2027; under the regulation the 0.8% rate renews unless changed with 90 days’ notice, so 2027 keeps 0.4% from pay on wages up to $192,300.',
+    sources2027: [
+      ['Delaware Department of Labor: Paid leave regulations (19 DE Admin. Code 1401, section 6)', 'https://laborfiles.delaware.gov/main/pfl/Regulations.pdf'],
+      ['Federal Register (public inspection): SSA cost-of-living increase and other determinations for 2027', 'https://public-inspection.federalregister.gov/2026-21796.pdf'],
+    ],
+    check: [
+      { gross: 40000, stateIncomeTax: '1543.13', payroll: ['160.00'], how: 'Taxable 40,000 - 3,250 = 36,750. 0 + 2.2% x 3,000 = 66 + 3.9% x 5,000 = 195 + 4.8% x 10,000 = 480 + 5.2% x 5,000 = 260 + 5.55% x 11,750 = 652.13 -> 1,653.13. Less $110 = 1,543.13. Paid leave 0.4% x 40,000 = 160.00.' },
+      { gross: 75000, stateIncomeTax: '3609.00', payroll: ['300.00'], how: 'Taxable 71,750. 66 + 195 + 480 + 260 + 5.55% x 35,000 = 1,942.50 + 6.6% x 11,750 = 775.50 -> 3,719.00. Less 110 = 3,609.00. Paid leave 300.00.' },
+      { gross: 150000, stateIncomeTax: '8559.00', payroll: ['600.00'], how: 'Taxable 146,750. 2,943.50 to 60,000 + 6.6% x 86,750 = 5,725.50 -> 8,669.00. Less 110 = 8,559.00. Paid leave 600.00.' },
+    ],
+  },
+  {
+    slug: 'district-of-columbia-paycheck-calculator',
+    name: 'District of Columbia',
+    abbr: 'DC',
+    rule: dcRule,
+    deductionText: 'the District’s own $15,000 standard deduction (DC has no personal exemption)',
+    notes: 'DC taxes wages in seven brackets, from 4% to 10.75%, unchanged since 2022. For 2026 the District sets its own standard deduction, $15,000 for single filers, instead of using the federal $16,100, and there is no personal exemption. The Universal Paid Leave tax of 0.75% of wages is paid by employers only, so nothing comes out of your pay, and there is no separate local income tax.',
+    leavesOut: [
+      'The new District deductions for qualified tips and overtime (from 2026), which follow the federal ones.',
+      'Credits such as the DC earned income tax credit, Schedule H and the Keeping Child Care Affordable credit.',
+      'Congress passed a resolution in February 2026 (Public Law 119-78) disapproving the District’s 2025 decoupling act; OTR’s November 2026 notice still sets $15,000 for 2026 under the FY 2027 Budget Support Act.',
+    ],
+    sources: [
+      ['OTR: DC individual and fiduciary income tax rates', 'https://otr.cfo.dc.gov/page/dc-individual-and-fiduciary-income-tax-rates'],
+      ['OTR: Notice of Oct. 1, 2026, tax changes (2026 standard deduction)', 'https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes'],
+      ['OCFO: Universal Paid Leave (employer-paid 0.75%)', 'https://cfo.dc.gov/sites/default/files/dc/sites/ocfo/publication/attachments/ul_upl_chapter_2026o.pdf'],
+    ],
+    rule2027: null,
+    notes2027: 'Rates are fixed in law. The District will set its 2027 standard deduction separately from the federal one (2026 to 2029), but OTR has not published the 2027 amount yet.',
+    sources2027: [],
+    check: [
+      { gross: 40000, stateIncomeTax: '1300.00', payroll: [], how: 'Taxable 40,000 - 15,000 = 25,000. 4% x 10,000 = 400 + 6% x 15,000 = 900 -> 1,300.00.' },
+      { gross: 75000, stateIncomeTax: '3500.00', payroll: [], how: 'Taxable 60,000. 400 + 6% x 30,000 = 1,800 + 6.5% x 20,000 = 1,300 -> 3,500.00.' },
+      { gross: 150000, stateIncomeTax: '9875.00', payroll: [], how: 'Taxable 135,000. 3,500 + 8.5% x 75,000 = 6,375 -> 9,875.00.' },
+    ],
+  },
+  {
+    slug: 'kansas-paycheck-calculator',
+    name: 'Kansas',
+    abbr: 'KS',
+    rule: ksRule,
+    deductionText: 'the $3,605 standard deduction and the $9,160 personal exemption',
+    notes: 'Since 2024 Kansas has two brackets for single filers: 5.2% on the first $23,000 of taxable income and 5.58% above that. Single filers deduct a $3,605 standard deduction and a $9,160 personal exemption. A 2025 law can cut rates when revenue runs ahead of inflation, but no cut was triggered for 2026 or 2027. There are no state payroll deductions for employees and no local income taxes on wages.',
+    leavesOut: [
+      'The tax table used for taxable income up to $100,000, which looks up income in $50 bands.',
+      'Food sales tax credit and other Kansas credits.',
+    ],
+    sources: [
+      ['KDOR: 2026 K-40ES (standard deduction and tax computation schedule)', 'https://www.ksrevenue.gov/pdf/k-40es26.pdf'],
+      ['KDOR: 2025 individual income tax booklet (exemption allowance)', 'https://www.ksrevenue.gov/pdf/ip25.pdf'],
+      ['KDOR: KW-100 withholding tax guide', 'https://ksrevenue.gov/pdf/kw100.pdf'],
+      ['KDOR: Notice 26-11, no rate reduction for tax year 2027', 'https://www.ksrevenue.gov/taxnotices/notice26-11.pdf'],
+    ],
+    rule2027: ksRule,
+    notes2027: 'The Department of Revenue certified in October 2026 that revenue did not exceed the trigger, so there is no rate cut for 2027 (Notice 26-11). The standard deduction and exemption are fixed in law, so 2027 uses the same rule.',
+    sources2027: [
+      ['KDOR: Notice 26-11, no rate reduction for tax year 2027', 'https://www.ksrevenue.gov/taxnotices/notice26-11.pdf'],
+    ],
+    check: [
+      { gross: 40000, stateIncomeTax: '1432.31', payroll: [], how: 'Taxable 40,000 - 3,605 - 9,160 = 27,235. 5.2% x 23,000 = 1,196 + 5.58% x 4,235 = 236.31 -> 1,432.31.' },
+      { gross: 75000, stateIncomeTax: '3385.31', payroll: [], how: 'Taxable 62,235. 1,196 + 5.58% x 39,235 = 2,189.31 -> 3,385.31.' },
+      { gross: 150000, stateIncomeTax: '7570.31', payroll: [], how: 'Taxable 137,235. 1,196 + 5.58% x 114,235 = 6,374.31 -> 7,570.31.' },
+    ],
+  },
+  {
+    slug: 'maine-paycheck-calculator',
+    name: 'Maine',
+    abbr: 'ME',
+    rule: meRule,
+    deductionText: 'the $15,700 standard deduction (phased out between $102,250 and $177,250 of income) and the $5,300 personal exemption',
+    notes: 'Maine has three brackets for single filers in 2026: 5.8%, 6.75% above $27,400 and 7.15% above $64,850, plus a new 2% surcharge on taxable income over $1 million. The single standard deduction is $15,700, phased out between $102,250 and $177,250 of income, and the personal exemption is $5,300. Employees pay up to 0.5% of wages for Maine Paid Family and Medical Leave, on wages up to the Social Security wage base; there are no local income taxes.',
+    leavesOut: [
+      'Employers that pay some or all of the employee’s paid leave share.',
+      'Maine’s tax tables, which round income to bands, and the tax rate schedule’s whole-dollar amounts.',
+      'The property tax fairness and sales tax fairness credits and other Maine credits.',
+    ],
+    sources: [
+      ['MRS: 2026 individual income tax rates (revised 20 May 2026)', 'https://www.maine.gov/revenue/sites/maine.gov.revenue/files/2026-05/ind_tax_rate_sched_2026_rev.pdf'],
+      ['MRS: 2026 phaseout of itemized/standard deductions worksheet', 'https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_item_stand_%20ded_phaseout_wksht_0.pdf'],
+      ['MRS: 2026 phaseout of personal exemption worksheet', 'https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_1040es_pers_exempt_phaseout_wksht.pdf'],
+      ['Maine Legislature: 36 M.R.S. § 5124-C (standard deduction)', 'https://legislature.maine.gov/statutes/36/title36sec5124-C.html'],
+      ['Maine Legislature: 36 M.R.S. § 5111 (rates and surcharge)', 'https://legislature.maine.gov/statutes/36/title36sec5111.html'],
+      ['Maine Department of Labor: Paid Family and Medical Leave employer FAQ (July 2026)', 'https://www.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf'],
+    ],
+    rule2027: null,
+    notes2027: 'MRS has published 2027 rates: 5.8% below $28,250, $1,639 plus 6.75% to $66,850, $4,245 plus 7.15% above, a 2% surcharge over $1,030,400, a $5,450 exemption and a $16,600 standard deduction (now equal to the federal one). The 2027 phase-out thresholds are not published yet, so the full rule waits; paid leave stays 0.5% through 2027, on wages up to $192,300.',
+    sources2027: [
+      ['MRS: 2027 individual income tax rates (5 November 2026)', 'https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/ind_tax_rate_sched_2027.pdf'],
+      ['Maine Department of Labor: Paid Family and Medical Leave employer FAQ (rate set for 2025 to 2027)', 'https://www.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf'],
+      ['Federal Register (public inspection): SSA cost-of-living increase and other determinations for 2027', 'https://public-inspection.federalregister.gov/2026-21796.pdf'],
+    ],
+    check: [
+      { gross: 40000, stateIncomeTax: '1102.00', payroll: ['200.00'], how: 'Deduction 15,700 (no phase-out) + 5,300 = 21,000. Taxable 19,000 x 5.8% = 1,102.00. Paid leave 0.5% x 40,000 = 200.00.' },
+      { gross: 75000, stateIncomeTax: '3384.50', payroll: ['375.00'], how: 'Taxable 75,000 - 21,000 = 54,000. 1,589 + 6.75% x 26,600 = 1,795.50 -> 3,384.50. Paid leave 375.00.' },
+      { gross: 150000, stateIncomeTax: '9418.45', payroll: ['750.00'], how: 'Phase-out: (150,000 - 102,250) / 75,000 = 0.6367 (4 decimals); 15,700 x 0.6367 = 9,996.19; standard deduction 5,703.81. Deduction 5,703.81 + 5,300 = 11,003.81. Taxable 138,996.19. 4,117 + 7.15% x 74,146.19 = 5,301.45 -> 9,418.45. With the engine’s exact fraction the deduction is 5,704.34 and the tax 9,418.41. Paid leave 0.5% x 150,000 = 750.00.' },
+    ],
+  },
+];
+
 // Batch B
 const batch_b = [
   {
@@ -860,4 +1300,4 @@ const batch_d = [
   },
 ];
 
-export const moreStates = [...batch_b, ...batch_c, ...batch_d];
+export const moreStates = [...batch_a, ...batch_b, ...batch_c, ...batch_d];

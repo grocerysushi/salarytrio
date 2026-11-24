@@ -11,6 +11,11 @@
 //   ficaDeduction: dollars; deduct employee FICA paid (7.65% of gross) up to this amount
 //   brackets:      [{ upTo: dollars or null, pct, add: dollars added once in this band }]
 //   credits:       dollars subtracted from the tax (never below zero)
+//   highIncome:    { over, brackets, adjustment: { from, start, step, per } }: another table
+//                  above a taxable income, less a stepped bracket adjustment
+//   lowTable:      { maxGross, rows: [[gross up to, tax dollars], ...] }
+//   steppedAdds:   [[{ over, upTo, base, per, amount, max }, ...], ...]: bands adding tax
+//   pctCreditTiers:[[gross up to (or null), pct of tax], ...]
 //   phaseCredit:   { amount, over, pct }: a credit of `amount` dollars less pct% of gross over `over`
 //   payroll:       [{ label, pct, cap: wage cap in dollars or null, max: 'yearly maximum' }]
 //                  or [{ label, flat: 'dollars a year' }]
@@ -67,15 +72,23 @@ export function stateTax(grossCents, rule, opts = {}) {
     const limit = s.maxCutPct ? applyPct(full, s.maxCutPct) : full;
     deduction += full - (cut < limit ? cut : limit);
   }
-  // A deduction phased out in a straight line between two incomes, the reduction rounded
-  // down to a whole number of dollars steps (South Carolina).
-  if (rule.phaseOutDeduction) {
-    const p = rule.phaseOutDeduction;
+  // Deductions phased out in a straight line between two incomes: the reduction rounded
+  // down to a whole number of dollars steps (South Carolina), or the phase-out fraction
+  // rounded to `fractionDecimals` places as a worksheet does (Maine). One rule or a list.
+  for (const p of [rule.phaseOutDeduction ?? []].flat()) {
     const full = dollars(p.max);
-    if (gross <= dollars(p.start)) deduction += full;
+    const start = dollars(p.start);
+    const span = dollars(p.end) - start;
+    if (gross <= start) deduction += full;
     else if (gross < dollars(p.end)) {
-      const step = dollars(p.roundDownTo ?? 0) || 1n;
-      const cut = (full * (gross - dollars(p.start)) / (dollars(p.end) - dollars(p.start)) / step) * step;
+      let cut;
+      if (p.fractionDecimals !== undefined) {
+        const unit = 10n ** BigInt(p.fractionDecimals);
+        cut = roundDiv(full * roundDiv((gross - start) * unit, span), unit);
+      } else {
+        const step = dollars(p.roundDownTo ?? 0) || 1n;
+        cut = (full * (gross - start) / span / step) * step;
+      }
       deduction += full - cut;
     }
   }
@@ -94,7 +107,38 @@ export function stateTax(grossCents, rule, opts = {}) {
   const taxable = gross > deduction ? gross - deduction : 0n;
 
   let incomeTax = tableTax(taxable, rule.brackets ?? []);
+  // A separate table above a net income (Arkansas: most lower brackets fall away), less a
+  // bracket adjustment that steps down to zero.
+  if (rule.highIncome && taxable > dollars(rule.highIncome.over)) {
+    const h = rule.highIncome;
+    incomeTax = tableTax(taxable, h.brackets);
+    if (h.adjustment && taxable >= dollars(h.adjustment.from)) {
+      const a = h.adjustment;
+      const steps = (taxable - dollars(a.from)) / dollars(a.per);
+      const cut = dollars(a.start) - steps * dollars(a.step);
+      if (cut > 0n) incomeTax -= cut;
+    }
+  }
+  // A published low-income table by gross pay, with the deduction built in (Arkansas).
+  if (rule.lowTable && gross <= dollars(rule.lowTable.maxGross)) {
+    incomeTax = dollars(rule.lowTable.rows.find(([upTo]) => gross <= dollars(upTo))[1]);
+  }
   if (rule.recapture) incomeTax = recapture(gross, taxable, incomeTax, rule.recapture);
+  // Amounts added by income band (Connecticut Tables C and D): in each table, the band with
+  // over < gross <= upTo adds base + amount for each `per` dollars (or part) over `over`.
+  for (const table of rule.steppedAdds ?? []) {
+    const band = table.find((b) => gross > dollars(b.over) && (b.upTo === null || gross <= dollars(b.upTo)));
+    if (!band) continue;
+    let add = dollars(band.base ?? 0);
+    if (band.per) add += dollars(band.amount) * ((gross - dollars(band.over) + dollars(band.per) - 1n) / dollars(band.per));
+    if (band.max !== undefined && add > dollars(band.max)) add = dollars(band.max);
+    incomeTax += add;
+  }
+  // A credit worth a percentage of the tax, set by income (Connecticut Table E).
+  if (rule.pctCreditTiers) {
+    const pct = rule.pctCreditTiers.find(([upTo]) => upTo === null || gross <= dollars(upTo))[1];
+    incomeTax -= applyPct(incomeTax, pct);
+  }
   let credits = pickTier(rule.credits ?? 0, gross);
   // A credit that shrinks by a percentage of income over a base amount (Utah's taxpayer
   // credit: 6% of the federal standard deduction, less 1.3% of income over the base).
