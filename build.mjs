@@ -178,7 +178,7 @@ function payrollText(item) {
 // state tax from src/state-tax.mjs. The guide is assembled from the state's own rules
 // and notes; the worked example is filled in once the figures are computed.
 function statePage(st) {
-  const long = `${st.name} Paycheck Calculator 2026: Take-Home Pay`;
+  const long = `${st.name} (${st.abbr}) Paycheck Calculator 2026`;
   const payroll = st.rule.payroll ?? [];
   const stateBits = st.noIncomeTax
     ? (payroll.length ? `${st.name}'s payroll deductions` : 'no state income tax')
@@ -192,7 +192,7 @@ function statePage(st) {
     regime: 1,
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: '2026',
-    title: `${long} | SalaryTrio`.length <= 66 ? long : `${st.name} Paycheck Calculator 2026`,
+    title: long,
     h1: `${st.name} paycheck calculator.`,
     description: st.noIncomeTax
       ? `${st.name} take-home pay for 2026 on any salary. ${st.name} has no state income tax, so it is federal tax, Social Security and Medicare${payroll.length ? ', plus state payroll deductions' : ' only'}.`
