@@ -102,6 +102,11 @@ const wasmPages = [
 // page_location passed to gtag('config') is ignored by the automatic page_view.
 // Keep src/privacy.html in step with this.
 const GA_MEASUREMENT_ID = 'G-2LV38W3MPB';
+// Google's consent tool (AdSense Privacy & messaging, a Google-certified TCF CMP) shows the
+// "European regulations" message set up in AdSense to visitors in the EEA, UK and Switzerland
+// and, with consent mode turned on there, updates the gtag consent states below. It must be
+// the same publisher as src/ads.txt.
+const ADSENSE_PUBLISHER_ID = readFileSync(join(root, 'src', 'ads.txt'), 'utf8').match(/pub-\d+/)[0];
 const consentRegions = [
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
   'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
@@ -129,6 +134,8 @@ const analyticsSnippet = `  <script async src="https://www.googletagmanager.com/
     gtag('js', new Date());
     gtag('config', '${GA_MEASUREMENT_ID}');
   </script>
+  <script async src="https://fundingchoicesmessages.google.com/i/${ADSENSE_PUBLISHER_ID}?ers=1"></script>
+  <script>(function() {function signalGooglefcPresent() {if (!window.frames['googlefcPresent']) {if (document.body) {const iframe = document.createElement('iframe'); iframe.style = 'width: 0; height: 0; border: none; z-index: -1000; left: -1000px; top: -1000px;'; iframe.style.display = 'none'; iframe.name = 'googlefcPresent'; document.body.appendChild(iframe);} else {setTimeout(signalGooglefcPresent, 0);}}}signalGooglefcPresent();})();</script>
 `;
 function withAnalytics(file, html) {
   if (!file.endsWith('.html') || file === 'embed.html') return html;

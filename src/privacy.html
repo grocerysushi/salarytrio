@@ -70,6 +70,17 @@
     h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
     section p { margin: .55rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
     section code { font-family: "Consolas", "Liberation Mono", monospace; font-size: .92em; }
+    .consent-link {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ink);
+      font: inherit;
+      text-decoration: underline;
+      text-underline-offset: .2em;
+      cursor: pointer;
+    }
+    .consent-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   </style>
 </head>
 <body>
@@ -102,7 +113,13 @@
       <section aria-labelledby="analytics">
         <h2 id="analytics">Analytics</h2>
         <p>SalaryTrio uses Google Analytics to count visits and see which pages and tools people use. It records the page you view, the page that sent you, your browser and device type, approximate location derived from your IP address, and how you interact with the page, such as scrolling and clicking links. It does not receive the amounts you type, and the page and referring addresses it receives have any amounts from a shared link removed.</p>
-        <p>Outside the European Economic Area, the UK and Switzerland, Google Analytics sets first-party cookies (named <code>_ga</code>) to tell repeat visits apart. In those regions it sets no cookies and sends only cookieless signals unless you give consent. You can block it on every site with the <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out browser add-on</a>. Google explains what it receives in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</p>
+        <p>Outside the European Economic Area, the UK and Switzerland, Google Analytics sets first-party cookies (named <code>_ga</code>) to tell repeat visits apart. In those regions it sets no cookies and sends only cookieless signals unless you give consent through the message described below. You can block it on every site with the <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out browser add-on</a>. Google explains what it receives in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites that use its services</a>.</p>
+      </section>
+
+      <section aria-labelledby="consent">
+        <h2 id="consent">Your consent choices</h2>
+        <p>If you visit from the European Economic Area, the UK or Switzerland, SalaryTrio asks for your consent before Google Analytics or advertising partners use cookies or similar storage on your device. The consent message is provided by Google, and you can choose which purposes and partners to allow. Until you choose, analytics and advertising cookies stay off.</p>
+        <p>You can change or withdraw your choices at any time: <button type="button" class="consent-link" id="consent-settings">Privacy and cookie settings</button></p>
       </section>
 
       <section aria-labelledby="cookies">
@@ -112,5 +129,13 @@
       </section>
     </article>
   </main>
+  <script>
+    // Reopens Google's consent message (AdSense Privacy & messaging) so choices can be changed.
+    document.getElementById('consent-settings').addEventListener('click', () => {
+      window.googlefc = window.googlefc || {};
+      window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+      window.googlefc.callbackQueue.push({ CONSENT_DATA_READY: () => window.googlefc.showRevocationMessage() });
+    });
+  </script>
 </body>
 </html>

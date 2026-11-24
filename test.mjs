@@ -310,7 +310,15 @@ for (const [, file] of pages) {
     const set = html.indexOf("gtag('set', { page_location: gaUrl(location.href), page_referrer: gaUrl(document.referrer) })");
     assert.ok(set !== -1 && set < html.indexOf("gtag('config'"), `${file} must clean page_location and page_referrer with gtag('set') before config`);
     assert.ok(!/gtag\('config', '[^']+', \{/.test(html), `${file} passes parameters to config, where page_location is ignored`);
+    // Google's consent tool for the same AdSense publisher as ads.txt, loaded once, after the consent defaults.
+    const publisher = readFileSync(join(dist, 'ads.txt'), 'utf8').match(/pub-\d+/)[0];
+    const cmp = [...html.matchAll(/fundingchoicesmessages\.google\.com\/i\/(pub-\d+)\?ers=1/g)];
+    assert.equal(cmp.length, 1, `${file} must load Google's consent tool exactly once`);
+    assert.equal(cmp[0][1], publisher, `${file} consent tool uses a different publisher than ads.txt`);
+    assert.ok(cmp[0].index > consent, `${file} must set consent defaults before the consent tool loads`);
+    assert.ok(html.includes("iframe.name = 'googlefcPresent'"), `${file} is missing the googlefcPresent signal`);
   }
+  assert.ok(!readFileSync(join(dist, 'embed.html'), 'utf8').includes('fundingchoices'), 'The embed must not load the consent tool');
   // The address cleaner keeps campaign tags and drops everything else (amounts, fragments).
   {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
@@ -325,6 +333,8 @@ for (const [, file] of pages) {
   const privacy = readFileSync(join(dist, 'privacy.html'), 'utf8');
   assert.ok(privacy.includes('Google Analytics') && privacy.includes('gaoptout'), 'Privacy notice must disclose Google Analytics and its opt-out');
   assert.ok(!privacy.includes('runs no analytics'), 'Privacy notice still claims there are no analytics');
+  assert.ok(privacy.includes('id="consent-settings"') && privacy.includes('showRevocationMessage'),
+    'Privacy notice must let visitors reopen the consent message');
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
