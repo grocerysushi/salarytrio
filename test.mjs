@@ -206,6 +206,7 @@ const pages = [
   ['overtime-calculator', 'overtime-calculator.html'],
   ['freelance-rate-calculator', 'freelance-rate-calculator.html'],
   ['work-hours-by-country', 'work-hours-by-country.html'],
+  ['us-take-home-pay-calculator', 'us-take-home-pay-calculator.html'],
   ['uk-take-home-pay-calculator', 'uk-take-home-pay-calculator.html'],
   ['canada-take-home-pay-calculator', 'canada-take-home-pay-calculator.html'],
   ['australia-take-home-pay-calculator', 'australia-take-home-pay-calculator.html'],
@@ -349,7 +350,7 @@ for (const [, file] of pages) {
 // 10. Trust pages: every page links to About, Contact and Privacy, and Contact names a real address.
 for (const file of ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
   'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html',
-  'uk-take-home-pay-calculator.html', 'canada-take-home-pay-calculator.html', 'australia-take-home-pay-calculator.html',
+  'us-take-home-pay-calculator.html', 'uk-take-home-pay-calculator.html', 'canada-take-home-pay-calculator.html', 'australia-take-home-pay-calculator.html',
   'india-take-home-pay-calculator.html']) {
   const html = readFileSync(join(dist, file), 'utf8');
   for (const href of ['/about', '/contact', '/privacy']) {

@@ -7,6 +7,65 @@ export const TAX_CHECKED = '2026-11-23';
 
 export const countries = [
   {
+    slug: 'us-take-home-pay-calculator',
+    name: 'United States',
+    short: 'US',
+    regime: 1,
+    currency: { code: 'USD', symbol: '$', precision: 2 },
+    taxYear: '2026',
+    title: 'US Take-Home Pay Calculator 2026 — Salary After Federal Tax and FICA',
+    h1: 'US take-home pay calculator.',
+    description: 'Work out your US take-home pay for 2026: federal income tax, Social Security and Medicare on any salary, with an optional state tax rate.',
+    intro: 'Enter your salary to see 2026 federal income tax, Social Security and Medicare, and your paycheck after tax. Add a state rate to include state and local income tax.',
+    taxLabel: 'Federal income tax',
+    taxLabelWithExtra: 'Income tax (federal + state)',
+    socialLabel: 'Social Security and Medicare',
+    hours: '40',
+    defaultAmount: '75000',
+    biweeklyLabel: 'Bi-weekly',
+    extra: {
+      label: 'State and local income tax (% of gross pay)',
+      default: '0',
+      hint: 'Leave at 0 for the nine states with no tax on wages, such as Texas and Florida, or enter an average rate for your state.',
+      before: 'before state tax',
+      error: 'Enter a state rate between 0% and 80%.',
+    },
+    examples: ['30000', '40000', '50000', '60000', '75000', '100000', '125000', '150000', '200000', '250000'],
+    examplesNote: 'In the nine states with no income tax on wages, these are the full take-home figures.',
+    guide: `
+      <h2>How US take-home pay is worked out</h2>
+      <p>Your paycheck loses three things: federal income tax, FICA (Social Security and Medicare), and in most states a state income tax. This page works out the federal parts exactly for a single filer and adds state tax as the rate you enter.</p>
+      <h3>Federal income tax, 2026</h3>
+      <p>The $16,100 standard deduction comes off first. The rest is taxed in brackets:</p>
+      <table class="band-table">
+        <thead><tr><th scope="col">Taxable income (single)</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>Up to $12,400</td><td>10%</td></tr>
+          <tr><td>$12,400 to $50,400</td><td>12%</td></tr>
+          <tr><td>$50,400 to $105,700</td><td>22%</td></tr>
+          <tr><td>$105,700 to $201,775</td><td>24%</td></tr>
+          <tr><td>$201,775 to $256,225</td><td>32%</td></tr>
+          <tr><td>$256,225 to $640,600</td><td>35%</td></tr>
+          <tr><td>Over $640,600</td><td>37%</td></tr>
+        </tbody>
+      </table>
+      <h3>Social Security and Medicare</h3>
+      <p>Social Security takes 6.2% of wages up to the 2026 wage base of $184,500, so it stops at $11,439 a year. Medicare takes 1.45% of all wages, plus an extra 0.9% on wages above $200,000. Neither has a standard deduction, which is why FICA can be larger than income tax on lower salaries.</p>
+      <h3>Worked example</h3>
+      <p>On $75,000, taxable income is $58,900 after the standard deduction. Federal tax is $1,240 + $4,560 + $1,870 = $7,670. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,592.50 a year before state tax, or $2,368.94 every two weeks.</p>`,
+    leavesOut: [
+      'Filing statuses other than single, such as married filing jointly or head of household.',
+      'Real state and city brackets. The rate you enter is applied to all gross pay.',
+      '401(k), HSA and health insurance deductions taken before tax, and credits such as the child tax credit.',
+      'The new deductions for tips, overtime pay and taxpayers aged 65 and over.',
+    ],
+    sources: [
+      ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
+      ['SSA: Contribution and benefit base', 'https://www.ssa.gov/oact/cola/cbb.html'],
+      ['IRS: Additional Medicare Tax', 'https://www.irs.gov/taxtopics/tc560'],
+    ],
+  },
+  {
     slug: 'uk-take-home-pay-calculator',
     name: 'United Kingdom',
     short: 'UK',
@@ -76,7 +135,8 @@ export const countries = [
       label: 'Provincial tax (% of taxable income)',
       default: '0',
       hint: 'Leave at 0 to see federal tax only, or enter a single average rate for your province.',
-      netLabelWhenZero: 'Take-home before provincial tax',
+      before: 'before provincial tax',
+      error: 'Enter a provincial rate between 0% and 80%.',
     },
     examples: ['40000', '50000', '60000', '70000', '80000', '100000', '120000', '150000', '200000'],
     guide: `

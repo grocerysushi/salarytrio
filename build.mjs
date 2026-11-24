@@ -214,7 +214,8 @@ for (const country of countries) {
   const hours100 = Math.round(Number(country.hours) * 100);
   const extraDefault = country.extra ? Math.round(Number(country.extra.default) * 100) : 0;
   const result = takeHome(country, country.defaultAmount, hours100, extraDefault);
-  const netLabel = country.extra && extraDefault === 0 ? country.extra.netLabelWhenZero : 'Take-home pay';
+  const netLabelWhenZero = country.extra ? `Take-home ${country.extra.before}` : null;
+  const netLabel = country.extra && extraDefault === 0 ? netLabelWhenZero : 'Take-home pay';
   const pageUrl = `${siteUrl}/${country.slug}`;
 
   const exampleHead = [
@@ -275,13 +276,14 @@ for (const country of countries) {
     defaultAmount: country.defaultAmount,
     taxLabel: country.taxLabel,
     taxLabelWithExtra: country.taxLabelWithExtra ?? country.taxLabel,
-    netLabelWhenZero: country.extra?.netLabelWhenZero ?? null,
+    netLabelWhenZero,
+    extraError: country.extra?.error ?? null,
     biweeklyLabel: country.biweeklyLabel,
   });
   const examplesTitle = country.extra
-    ? `${country.short} take-home pay on common salaries, before provincial tax`
+    ? `${country.short} take-home pay on common salaries, ${country.extra.before}`
     : `${country.short} take-home pay on common salaries`;
-  const examplesLede = `Yearly gross salaries in ${code}, worked out with the ${country.taxYear} rates above${country.extra ? ' and no provincial tax' : ''}. ${country.examplesNote ?? ''}`.trim();
+  const examplesLede = `Yearly gross salaries in ${code}, worked out with the ${country.taxYear} rates above${country.extra ? `, ${country.extra.before}` : ''}. ${country.examplesNote ?? ''}`.trim();
 
   const replacements = {
     TITLE: escapeHtml(country.title),

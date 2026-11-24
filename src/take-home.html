@@ -372,7 +372,7 @@ __SALARYTRIO_INPUT_HELPERS__
           extra = parsePercent(extraEl.value);
           const valid = extra !== null && extra <= 80;
           markValidity(extraEl, valid);
-          if (!valid) return clear('Enter a provincial rate between 0% and 80%.');
+          if (!valid) return clear(TH.extraError);
         }
         if (hours === null || weeks === null) return clear('Check the hours and weeks.');
         if (!bytes.length) return clear('Enter your salary.');
