@@ -1,342 +1,374 @@
 {
   "": {
-    "hash": "e4f907b5adbebfd9",
+    "hash": "87fb00e778b66fee",
     "date": "2026-11-24"
   },
   "compare-job-offers": {
-    "hash": "532411f0649e37bb",
+    "hash": "9a19f4cf5e33686a",
     "date": "2026-11-24"
   },
   "pay-raise-calculator": {
-    "hash": "ff499f4de82dad2d",
+    "hash": "b071957f7aa711d3",
     "date": "2026-11-24"
   },
   "overtime-calculator": {
-    "hash": "244ad337b68b984f",
+    "hash": "d9a243a8ff4fb523",
     "date": "2026-11-24"
   },
   "freelance-rate-calculator": {
-    "hash": "8975605d6de7c03b",
+    "hash": "61ae5f87fa499012",
     "date": "2026-11-24"
   },
   "work-hours-by-country": {
-    "hash": "6248c28aa6ca8bb2",
+    "hash": "2b2cd4c0cef2796d",
     "date": "2026-11-24"
   },
   "us-take-home-pay-calculator": {
-    "hash": "7473076d59f216e1",
+    "hash": "a0ea71545d4fd5d9",
     "date": "2026-11-24"
   },
   "uk-take-home-pay-calculator": {
-    "hash": "335548497bb3af23",
+    "hash": "b961e11970c1162a",
     "date": "2026-11-24"
   },
   "canada-take-home-pay-calculator": {
-    "hash": "953709138b8906be",
+    "hash": "38d7a95e6cabc126",
     "date": "2026-11-24"
   },
   "australia-take-home-pay-calculator": {
-    "hash": "7b76851a35f80b79",
+    "hash": "dfe76987dc4f4722",
     "date": "2026-11-24"
   },
   "india-take-home-pay-calculator": {
-    "hash": "00e7e37343b4fb56",
+    "hash": "96d81655caa86cd7",
     "date": "2026-11-24"
   },
   "about": {
-    "hash": "f231e969d802c4b2",
+    "hash": "75b5616d27398c60",
     "date": "2026-11-24"
   },
   "contact": {
-    "hash": "d65ca0e40bf29068",
+    "hash": "8c61bfcdeb68a3f8",
     "date": "2026-11-24"
   },
   "state-paycheck-calculators": {
-    "hash": "1f7fd6fad1f64426",
+    "hash": "5b1462ebb1c53475",
     "date": "2026-11-24"
   },
   "california-paycheck-calculator": {
-    "hash": "67e95d28f4c3c2c5",
+    "hash": "b5cbe18cece1b80c",
     "date": "2026-11-24"
   },
   "new-york-paycheck-calculator": {
-    "hash": "5915dee14a44d136",
+    "hash": "4d8970ddf8b37300",
     "date": "2026-11-24"
   },
   "texas-paycheck-calculator": {
-    "hash": "60384d8432a98c8c",
+    "hash": "e93d9593c9fcb772",
     "date": "2026-11-24"
   },
   "florida-paycheck-calculator": {
-    "hash": "d15c93bac5e30c95",
+    "hash": "56218eba7ad33444",
     "date": "2026-11-24"
   },
   "pennsylvania-paycheck-calculator": {
-    "hash": "945fe4fc14932373",
+    "hash": "aa91fdda3be16d8b",
     "date": "2026-11-24"
   },
   "illinois-paycheck-calculator": {
-    "hash": "b916ecb30b53a70a",
+    "hash": "cf416a2e4ceebaf3",
     "date": "2026-11-24"
   },
   "ohio-paycheck-calculator": {
-    "hash": "b730ebdcb513a61f",
+    "hash": "e59830a6471857dd",
     "date": "2026-11-24"
   },
   "georgia-paycheck-calculator": {
-    "hash": "76fa5ee6d0c05597",
+    "hash": "ae681879f3522ff0",
     "date": "2026-11-24"
   },
   "north-carolina-paycheck-calculator": {
-    "hash": "79cec15ef0df5136",
+    "hash": "87e7398743a0cd03",
     "date": "2026-11-24"
   },
   "michigan-paycheck-calculator": {
-    "hash": "1f58d7c5645858f7",
+    "hash": "b8a9f3b6598b9f47",
     "date": "2026-11-24"
   },
   "new-jersey-paycheck-calculator": {
-    "hash": "001d36872fc329d2",
+    "hash": "353200c5ac924414",
     "date": "2026-11-24"
   },
   "virginia-paycheck-calculator": {
-    "hash": "8fa181459db3cb12",
+    "hash": "46a72276f1b3b0b3",
     "date": "2026-11-24"
   },
   "massachusetts-paycheck-calculator": {
-    "hash": "bb533f4d3d646b2c",
+    "hash": "9aab1d11cf541c49",
     "date": "2026-11-24"
   },
   "arizona-paycheck-calculator": {
-    "hash": "511a83275a52140c",
+    "hash": "c1fb123d1d4f936c",
     "date": "2026-11-24"
   },
   "colorado-paycheck-calculator": {
-    "hash": "ea95e0eb7fee84fa",
+    "hash": "582e3bfd1793dfe1",
     "date": "2026-11-24"
   },
   "washington-paycheck-calculator": {
-    "hash": "7dd7c3f94d7157ad",
+    "hash": "893966ec11f7d3e1",
     "date": "2026-11-24"
   },
   "12-an-hour": {
-    "hash": "99f8f9bb3555e5a3",
+    "hash": "f9644e18549cac52",
     "date": "2026-11-24"
   },
   "13-an-hour": {
-    "hash": "3127714080e9c278",
+    "hash": "b4ae2639dacc76ff",
     "date": "2026-11-24"
   },
   "14-an-hour": {
-    "hash": "7b029b2b6c5a16a4",
+    "hash": "8260327b02fd5ef4",
     "date": "2026-11-24"
   },
   "15-an-hour": {
-    "hash": "ab0bc45a19aa69ca",
+    "hash": "de1c6f4caa5966fe",
     "date": "2026-11-24"
   },
   "16-an-hour": {
-    "hash": "23be059c83a55d1d",
+    "hash": "906bfc8c818e3cc5",
     "date": "2026-11-24"
   },
   "17-an-hour": {
-    "hash": "28e4faf1c2502f21",
+    "hash": "e1f7b6cfec60248d",
     "date": "2026-11-24"
   },
   "18-an-hour": {
-    "hash": "e6ee94203080a92c",
+    "hash": "7084ca9c308ce204",
     "date": "2026-11-24"
   },
   "19-an-hour": {
-    "hash": "40e2566bc3a9231b",
+    "hash": "be3a22a3a1a7cca3",
     "date": "2026-11-24"
   },
   "20-an-hour": {
-    "hash": "9a379d60328fed6b",
+    "hash": "4ff220723632538b",
     "date": "2026-11-24"
   },
   "21-an-hour": {
-    "hash": "7c493065a15ce599",
+    "hash": "d4b1e3edc292210f",
     "date": "2026-11-24"
   },
   "22-an-hour": {
-    "hash": "73cfff1d761398bf",
+    "hash": "a89e42534d3eedea",
     "date": "2026-11-24"
   },
   "23-an-hour": {
-    "hash": "6e70ea6a795add2d",
+    "hash": "facb2eddaf687ec6",
     "date": "2026-11-24"
   },
   "24-an-hour": {
-    "hash": "fb6ca08059f70d79",
+    "hash": "bb91352accef86f1",
     "date": "2026-11-24"
   },
   "25-an-hour": {
-    "hash": "bdbb63fee62286ba",
+    "hash": "8757ff9eaceef27f",
     "date": "2026-11-24"
   },
   "26-an-hour": {
-    "hash": "bbf6f0ffe9c8de50",
+    "hash": "0d5220d4b08c6631",
     "date": "2026-11-24"
   },
   "27-an-hour": {
-    "hash": "ed67c63f0f4884e2",
+    "hash": "65da60d758a41db1",
     "date": "2026-11-24"
   },
   "28-an-hour": {
-    "hash": "99c8f75aba59f8d6",
+    "hash": "132e97c79bbe802c",
     "date": "2026-11-24"
   },
   "29-an-hour": {
-    "hash": "e381986008bc1eb2",
+    "hash": "b2091ae0913be59d",
     "date": "2026-11-24"
   },
   "30-an-hour": {
-    "hash": "0d5611105ae3a035",
+    "hash": "8d07793ee4a11fc7",
     "date": "2026-11-24"
   },
   "32-an-hour": {
-    "hash": "b043fe5fe3f4ca83",
+    "hash": "555305aa45bf9fee",
     "date": "2026-11-24"
   },
   "35-an-hour": {
-    "hash": "81a04eaa54aa2ba0",
+    "hash": "19252d37a81e458e",
     "date": "2026-11-24"
   },
   "40-an-hour": {
-    "hash": "3f62de03e9f76b5d",
+    "hash": "57d85310f5d38120",
     "date": "2026-11-24"
   },
   "45-an-hour": {
-    "hash": "428d03f4e717f177",
+    "hash": "09a315400c5a9d40",
     "date": "2026-11-24"
   },
   "50-an-hour": {
-    "hash": "d8406f7951618d3a",
+    "hash": "9e5df51a3b9ec440",
     "date": "2026-11-24"
   },
   "55-an-hour": {
-    "hash": "ec5a31a042740b2f",
+    "hash": "ac20b9b4189b79f7",
     "date": "2026-11-24"
   },
   "60-an-hour": {
-    "hash": "a9a1d36d598e0530",
+    "hash": "bb57daf1f0fe6f87",
     "date": "2026-11-24"
   },
   "65-an-hour": {
-    "hash": "57d7a936176bcb14",
+    "hash": "d57addea76879933",
     "date": "2026-11-24"
   },
   "70-an-hour": {
-    "hash": "616cdf72922891a2",
+    "hash": "1c5774104a15ddd3",
     "date": "2026-11-24"
   },
   "75-an-hour": {
-    "hash": "587528977108ebbb",
+    "hash": "cba538e92fc9a35e",
     "date": "2026-11-24"
   },
   "80-an-hour": {
-    "hash": "cdeb47afae463008",
+    "hash": "0ef6f0319df0f119",
     "date": "2026-11-24"
   },
   "90-an-hour": {
-    "hash": "fe8f7ef7de009852",
+    "hash": "d55361e1d0c7fa39",
     "date": "2026-11-24"
   },
   "100-an-hour": {
-    "hash": "db73cbcaf28b4c56",
+    "hash": "b049a99f7601525e",
     "date": "2026-11-24"
   },
   "30000-a-year": {
-    "hash": "911eb59db8fba9ef",
+    "hash": "e8c4fcf4a941c36f",
     "date": "2026-11-24"
   },
   "35000-a-year": {
-    "hash": "b09eb9ae47a4a660",
+    "hash": "c5da7009e1eff7e8",
     "date": "2026-11-24"
   },
   "40000-a-year": {
-    "hash": "d4779923965eb3ee",
+    "hash": "04dfabd4b67d9196",
     "date": "2026-11-24"
   },
   "45000-a-year": {
-    "hash": "4e426831959382c2",
+    "hash": "2387b123633f8a26",
     "date": "2026-11-24"
   },
   "50000-a-year": {
-    "hash": "7e71c54466be3560",
+    "hash": "b8ff86648d0123cd",
     "date": "2026-11-24"
   },
   "55000-a-year": {
-    "hash": "821316896937f19d",
+    "hash": "9cc3fdeeb3dcfc8c",
     "date": "2026-11-24"
   },
   "60000-a-year": {
-    "hash": "9f7395a7bf35a5e2",
+    "hash": "617afa84163fc032",
     "date": "2026-11-24"
   },
   "65000-a-year": {
-    "hash": "9c9a24612e9089e1",
+    "hash": "b5dbd75e467cd499",
     "date": "2026-11-24"
   },
   "70000-a-year": {
-    "hash": "c130711665738750",
+    "hash": "cc38f3b7b9b5d76e",
     "date": "2026-11-24"
   },
   "75000-a-year": {
-    "hash": "dd9b581887d43b8d",
+    "hash": "70c6ef38c796c7ad",
     "date": "2026-11-24"
   },
   "80000-a-year": {
-    "hash": "b42fa9f0322f9b1e",
+    "hash": "a8f9c81f4f0bd767",
     "date": "2026-11-24"
   },
   "85000-a-year": {
-    "hash": "fbb9c62e0e6a475f",
+    "hash": "6db25cb1489937f3",
     "date": "2026-11-24"
   },
   "90000-a-year": {
-    "hash": "941d75862eec45bb",
+    "hash": "e673566238643470",
     "date": "2026-11-24"
   },
   "95000-a-year": {
-    "hash": "3571b50b7788e231",
+    "hash": "ac0ef0c773e9c52f",
     "date": "2026-11-24"
   },
   "100000-a-year": {
-    "hash": "9482d620efdc7492",
+    "hash": "76fc9ce4c4485032",
     "date": "2026-11-24"
   },
   "110000-a-year": {
-    "hash": "58c3d9260ec8732f",
+    "hash": "f3d3bc7712b26d08",
     "date": "2026-11-24"
   },
   "120000-a-year": {
-    "hash": "084eb594be299717",
+    "hash": "aafbc6a1cea5e925",
     "date": "2026-11-24"
   },
   "125000-a-year": {
-    "hash": "446a1c88de02632b",
+    "hash": "eec44ea87ddd17ce",
     "date": "2026-11-24"
   },
   "130000-a-year": {
-    "hash": "4669f69078f75512",
+    "hash": "d2c34655c742a976",
     "date": "2026-11-24"
   },
   "140000-a-year": {
-    "hash": "c0ac8b3c0f6e22fc",
+    "hash": "3c39f86a95175bb7",
     "date": "2026-11-24"
   },
   "150000-a-year": {
-    "hash": "7b9652758457c12c",
+    "hash": "6322f3f1cfa71d9c",
     "date": "2026-11-24"
   },
   "175000-a-year": {
-    "hash": "55be1a35442c4888",
+    "hash": "708b5ed011f21ec9",
     "date": "2026-11-24"
   },
   "200000-a-year": {
-    "hash": "1f20af21ff6e8c8f",
+    "hash": "ba0c5a3cd21858b5",
+    "date": "2026-11-24"
+  },
+  "wisconsin-paycheck-calculator": {
+    "hash": "0d3d715b91ecd7b8",
+    "date": "2026-11-24"
+  },
+  "missouri-paycheck-calculator": {
+    "hash": "e8a995a5556393c6",
+    "date": "2026-11-24"
+  },
+  "oregon-paycheck-calculator": {
+    "hash": "0eb3787cc62f6745",
+    "date": "2026-11-24"
+  },
+  "indiana-paycheck-calculator": {
+    "hash": "14043f19309233c1",
+    "date": "2026-11-24"
+  },
+  "maryland-paycheck-calculator": {
+    "hash": "06ef8895ec7bc6da",
+    "date": "2026-11-24"
+  },
+  "south-carolina-paycheck-calculator": {
+    "hash": "9bf5dc2c2611d644",
+    "date": "2026-11-24"
+  },
+  "tennessee-paycheck-calculator": {
+    "hash": "6951238e827438cd",
+    "date": "2026-11-24"
+  },
+  "minnesota-paycheck-calculator": {
+    "hash": "4a73dd81f8e964f2",
     "date": "2026-11-24"
   }
 }

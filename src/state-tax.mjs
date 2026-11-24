@@ -41,7 +41,9 @@ function pickTier(tiers, gross) {
   return 0n;
 }
 
-export function stateTax(grossCents, rule) {
+// opts.federalTax: federal income tax in cents (for states that deduct it).
+// opts.localPct: a local income tax charged on state taxable income (rule.localOnTaxable).
+export function stateTax(grossCents, rule, opts = {}) {
   const gross = BigInt(grossCents);
   let deduction = pickTier(rule.deduction, gross);
   if (rule.ficaDeduction) {
@@ -49,12 +51,51 @@ export function stateTax(grossCents, rule) {
     const cap = dollars(rule.ficaDeduction);
     deduction += fica < cap ? fica : cap;
   }
+  // A deduction that shrinks as income rises: reduced by each tier's rate on income over
+  // that tier's start (Wisconsin, Minnesota), never below zero or below (1 - maxCutPct).
+  if (rule.slidingDeduction) {
+    const s = rule.slidingDeduction;
+    const full = dollars(s.max);
+    let cut = 0n;
+    s.tiers.forEach((tier, i) => {
+      const start = dollars(tier.over);
+      const end = s.tiers[i + 1] ? dollars(s.tiers[i + 1].over) : null;
+      if (gross > start) cut += applyPct((end !== null && gross > end ? end : gross) - start, tier.pct);
+    });
+    const limit = s.maxCutPct ? applyPct(full, s.maxCutPct) : full;
+    deduction += full - (cut < limit ? cut : limit);
+  }
+  // A deduction phased out in a straight line between two incomes, the reduction rounded
+  // down to a whole number of dollars steps (South Carolina).
+  if (rule.phaseOutDeduction) {
+    const p = rule.phaseOutDeduction;
+    const full = dollars(p.max);
+    if (gross <= dollars(p.start)) deduction += full;
+    else if (gross < dollars(p.end)) {
+      const step = dollars(p.roundDownTo ?? 0) || 1n;
+      const cut = (full * (gross - dollars(p.start)) / (dollars(p.end) - dollars(p.start)) / step) * step;
+      deduction += full - cut;
+    }
+  }
+  // Federal income tax as a deduction: a share of it set by income (Missouri) and/or a
+  // cap set by income (Oregon).
+  if (rule.federalDeduction && opts.federalTax !== undefined) {
+    const f = rule.federalDeduction;
+    let amount = BigInt(opts.federalTax);
+    if (f.pctTiers) {
+      const pct = f.pctTiers.find(([upTo]) => upTo === null || gross <= dollars(upTo))[1];
+      amount = applyPct(amount, pct);
+    }
+    const cap = f.capTiers ? pickTier(f.capTiers, gross) : dollars(f.cap ?? 0);
+    deduction += amount < cap ? amount : cap;
+  }
   const taxable = gross > deduction ? gross - deduction : 0n;
 
   let incomeTax = tableTax(taxable, rule.brackets ?? []);
   if (rule.recapture) incomeTax = recapture(gross, taxable, incomeTax, rule.recapture);
-  const credits = dollars(rule.credits ?? 0);
+  const credits = pickTier(rule.credits ?? 0, gross);
   incomeTax = incomeTax > credits ? incomeTax - credits : 0n;
+  const local = rule.localOnTaxable && opts.localPct ? applyPct(taxable, opts.localPct) : 0n;
 
   const payroll = (rule.payroll ?? []).map(({ label, pct, cap, max }) => {
     const limit = cap === null || cap === undefined ? null : dollars(cap);
@@ -67,7 +108,7 @@ export function stateTax(grossCents, rule) {
     return { label, cents };
   });
   const payrollTotal = payroll.reduce((sum, item) => sum + item.cents, 0n);
-  return { taxable, incomeTax, payroll, total: incomeTax + payrollTotal };
+  return { taxable, incomeTax, local, payroll, total: incomeTax + local + payrollTotal };
 }
 
 // Brackets: each band adds its slice at its rate, plus `add` dollars once. A band with a
@@ -119,23 +160,31 @@ function moneyCents(text) {
 
 // Marginal rate measured directly: extra state tax on the next $100 of pay. This handles
 // cliffs, phase-outs and caps without special cases. Returns basis points.
-export function stateMarginalBp(grossCents, rule) {
-  const now = stateTax(grossCents, rule).total;
-  const next = stateTax(BigInt(grossCents) + 10000n, rule).total;
+// (The federal tax used by deductions is held fixed; its own change is in the federal rate.)
+export function stateMarginalBp(grossCents, rule, opts = {}) {
+  const now = stateTax(grossCents, rule, opts).total;
+  const next = stateTax(BigInt(grossCents) + 10000n, rule, opts).total;
   return next - now; // cents per $100 = basis points
 }
 
 // Layer a state's taxes onto the engine's federal figures (all strings as the engine
 // formats them). Take-home per month, bi-weekly and per hour are re-derived from the new
 // yearly figure the same way the engine derives them, rounding half up.
-export function withStateTax(federal, rule, hours100, weeks) {
+//   federal.tax / federal.extraBp: the engine's income tax line and any flat local % it
+//   included, so the federal-only tax can be recovered for states that deduct it.
+//   localPct: local tax on state taxable income, for rules with localOnTaxable.
+export function withStateTax(federal, rule, hours100, weeks, localPct) {
   const gross = parseCents(federal.gross);
-  const state = stateTax(gross, rule);
+  const engineLocal = roundDiv(gross * BigInt(federal.extraBp ?? 0), 10000n);
+  const federalTax = federal.tax !== undefined ? parseCents(federal.tax) - engineLocal : undefined;
+  const opts = { federalTax, localPct };
+  const state = stateTax(gross, rule, opts);
   const net = parseCents(federal.year) - state.total;
   const bp = (value) => `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
   return {
     stateTaxable: formatCents(state.taxable),
     stateIncome: formatCents(state.incomeTax),
+    stateLocal: formatCents(state.local),
     payroll: state.payroll.map((item) => ({ label: item.label, amount: formatCents(item.cents) })),
     stateTotal: formatCents(state.total),
     year: formatCents(net),
@@ -143,7 +192,7 @@ export function withStateTax(federal, rule, hours100, weeks) {
     biweekly: formatCents(roundDiv(net * 2n, BigInt(weeks))),
     hourly: formatCents(roundDiv(net * 100n, BigInt(hours100) * BigInt(weeks))),
     effective: gross > 0n ? bp(roundDiv((gross - net) * 10000n, gross)) : '0.00',
-    marginal: bp(parseCents(federal.marginal) + stateMarginalBp(gross, rule)),
+    marginal: bp(parseCents(federal.marginal) + stateMarginalBp(gross, rule, opts)),
   };
 }
 

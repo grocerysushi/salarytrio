@@ -352,11 +352,15 @@ function engineInput(text) {
 }
 function takeHome(country, amount, hours100, extraBp = 0) {
   const { precision } = country.currency;
+  // A county tax on state taxable income (Indiana, Maryland) is applied by the state code,
+  // not by the engine's flat percentage of gross pay.
+  const onTaxable = Boolean(country.state?.localOnTaxable);
+  const engineExtra = onTaxable ? 0 : extraBp;
   if (buildEngine.convert(engineInput(amount), 2, precision, hours100, 52) !== 1) {
     throw new Error(`${country.slug}: engine rejected ${amount}`);
   }
   const gross = engineSlot(2);
-  if (buildEngine.calc_tax(engineInput(amount), 2, precision, hours100, 52, country.regime, extraBp) !== 1) {
+  if (buildEngine.calc_tax(engineInput(amount), 2, precision, hours100, 52, country.regime, engineExtra) !== 1) {
     throw new Error(`${country.slug}: calc_tax rejected ${amount}`);
   }
   const federal = {
@@ -371,7 +375,8 @@ function takeHome(country, amount, hours100, extraBp = 0) {
     marginal: engineSlot(8),
   };
   if (!country.state) return federal;
-  return { ...federal, ...withStateTax(federal, country.state, hours100, 52) };
+  const localPct = onTaxable ? String(extraBp / 100) : undefined;
+  return { ...federal, ...withStateTax({ ...federal, extraBp: engineExtra }, country.state, hours100, 52, localPct) };
 }
 // Indian digit grouping (12,34,567.00) for rupee amounts; keep in step with the page script.
 function groupForCurrency(code, text) {
@@ -447,6 +452,7 @@ for (const country of takeHomePages) {
   const stateRows = country.state
     ? [
         `            <tr><th scope="row">${escapeHtml(country.state.incomeLabel)}</th><td id="th-state-income">${money(result.stateIncome)}</td></tr>`,
+        ...(country.state.localOnTaxable ? [`            <tr><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
         ...result.payroll.map((item, i) => `            <tr><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`),
       ].join('\n')
     : '';

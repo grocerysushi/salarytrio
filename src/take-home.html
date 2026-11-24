@@ -359,7 +359,7 @@ __SALARYTRIO_STATE_TAX_JS__
       const plain = (slot) => decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(slot), engine.result_len(slot)));
 
       function clear(message) {
-        for (const el of document.querySelectorAll('#th-net-month, #th-gross, #th-tax, #th-social, #th-net, #th-state-income, [id^="th-state-payroll-"]')) {
+        for (const el of document.querySelectorAll('#th-net-month, #th-gross, #th-tax, #th-social, #th-net, #th-state-income, #th-state-local, [id^="th-state-payroll-"]')) {
           el.textContent = '—';
         }
         out('th-net-year').textContent = '— a year';
@@ -394,7 +394,9 @@ __SALARYTRIO_STATE_TAX_JS__
         const gross = money(2);
         const grossPlain = plain(2);
         input.set(bytes);
-        const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, TH.regime, Math.round(extra * 100));
+        const onTaxable = Boolean(TH.state && TH.state.localOnTaxable);
+        const engineExtraBp = onTaxable ? 0 : Math.round(extra * 100);
+        const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, TH.regime, engineExtraBp);
         if (status !== 1) {
           markValidity(amountEl, false);
           return clear('That amount is too large to work out.');
@@ -405,14 +407,15 @@ __SALARYTRIO_STATE_TAX_JS__
         const netLabel = extraEl && extra === 0 && TH.netLabelWhenZero ? TH.netLabelWhenZero : 'Take-home pay';
         out('th-net-label').textContent = `${netLabel} per month`;
         out('th-net-row-label').textContent = netLabel;
-        if (extraEl) out('th-tax-label').textContent = extra > 0 ? TH.taxLabelWithExtra : TH.taxLabel;
+        if (extraEl && !onTaxable) out('th-tax-label').textContent = extra > 0 ? TH.taxLabelWithExtra : TH.taxLabel;
         out('th-gross').textContent = gross;
         out('th-tax').textContent = money(4);
         if (out('th-social')) out('th-social').textContent = money(5);
         let figures = { year: plain(2), month: plain(1), biweekly: plain(3), hourly: plain(0), effective: plain(7), marginal: plain(8) };
         if (TH.state) {
-          const withState = withStateTax({ gross: grossPlain, year: figures.year, marginal: figures.marginal }, TH.state, hours100, weeks);
+          const withState = withStateTax({ gross: grossPlain, year: figures.year, marginal: figures.marginal, tax: plain(4), extraBp: engineExtraBp }, TH.state, hours100, weeks, onTaxable ? String(extra) : undefined);
           out('th-state-income').textContent = `${s}${withState.stateIncome}`;
+          if (out('th-state-local')) out('th-state-local').textContent = `${s}${withState.stateLocal}`;
           withState.payroll.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
           figures = withState;
         }

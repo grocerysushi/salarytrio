@@ -402,9 +402,10 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
 // and the hub ranking.
 {
   const stateFigures = (amount, extraBp, rule) => {
-    const t = tax(amount, 1, extraBp);
-    const federal = { gross: formatCents(BigInt(amount) * 100n), year: t.net, marginal: t.marginal };
-    return { t, s: withStateTax(federal, rule, 4000, 52) };
+    const engineExtra = rule.localOnTaxable ? 0 : extraBp;
+    const t = tax(amount, 1, engineExtra);
+    const federal = { gross: formatCents(BigInt(amount) * 100n), year: t.net, marginal: t.marginal, tax: t.income, extraBp: engineExtra };
+    return { t, s: withStateTax(federal, rule, 4000, 52, rule.localOnTaxable ? String(extraBp / 100) : undefined) };
   };
   const hub = readFileSync(join(dist, 'state-paycheck-calculators.html'), 'utf8');
   const hubRows = [...hub.matchAll(/<tr data-state="([A-Z]{2})">([\s\S]*?)<\/tr>/g)];
@@ -489,7 +490,7 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     for (const [, abbr, cells] of rows.filter((_, i) => i === 0 || i === rows.length - 1)) {
       const st = usStates.find((s) => s.abbr === abbr);
       const t = tax(yearly.replaceAll(',', ''), 1);
-      const s = withStateTax({ gross: yearly, year: t.net, marginal: t.marginal }, st.rule, 4000, 52);
+      const s = withStateTax({ gross: yearly, year: t.net, marginal: t.marginal, tax: t.income, extraBp: 0 }, st.rule, 4000, 52);
       assert.ok(cells.includes(`$${s.year}`) && cells.includes(`$${s.month}`), `${file} take-home for ${abbr}`);
     }
     assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${file.replace('.html', '')}">`), `${file} canonical`);
