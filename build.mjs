@@ -282,7 +282,7 @@ function stateGuide(page, example) {
     parts.push(`<ul>${payroll.map((item) => `<li>${item.label}: ${payrollText(item)}.</li>`).join('')}</ul>`);
   }
   parts.push('<h3>Federal tax</h3>');
-  parts.push(`<p>Federal income tax, Social Security and Medicare are the same in every state. This page uses the ${current.year} single-filer brackets, the ${usd(FEDERAL[current.year].std)} standard deduction and the ${usd(FEDERAL[current.year].ssBase)} Social Security wage base; choose 2026 in the tax year box for this year’s figures. The <a href="/us-take-home-pay-calculator">US take-home pay calculator</a> explains them.</p>`);
+  parts.push(`<p>Federal income tax, Social Security and Medicare are the same in every state. This page uses the ${current.year} single-filer <a href="/2027-tax-brackets">brackets</a>, the ${usd(FEDERAL[current.year].std)} standard deduction and the ${usd(FEDERAL[current.year].ssBase)} Social Security wage base; choose 2026 in the tax year box for this year’s figures. The <a href="/us-take-home-pay-calculator">US take-home pay calculator</a> explains them.</p>`);
   const stateLine = st.noIncomeTax
     ? ''
     : ` ${st.name} taxable income is $${example.stateTaxable} after ${deductionText.split(':')[0].replace(/ \(.*\)$/, '')}, so ${st.name} income tax is $${example.stateIncome}.`;
@@ -296,6 +296,7 @@ function stateGuide(page, example) {
 const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, ${US_YEAR}`]);
 const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')).href);
 const toolLinks = [
+  ['/2027-tax-brackets', '2027 tax brackets', 'IRS brackets and standard deduction'],
   ...usTools.map((tool) => [`/${tool.slug}`, tool.name, tool.menuNote]),
   ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
@@ -828,6 +829,188 @@ function staticContent(file) {
   const bytes = readFileSync(join(root, 'src', file));
   return file.endsWith('.html') ? withAnalytics(file, bytes.toString('utf8')) : bytes;
 }
+// 2027 tax brackets page: every figure from src/federal-brackets.mjs (IRS Rev. Procs), and
+// the paycheck comparison from the Wasm engine (regime 8 = 2027, regime 1 = 2026).
+const TAX_BRACKETS_SLUG = '2027-tax-brackets';
+{
+  const { FEDERAL_YEARS, STATUSES, RATES, bracketTax } = await import(pathToFileURL(join(root, 'src', 'federal-brackets.mjs')).href);
+  const y27 = FEDERAL_YEARS[2027];
+  const y26 = FEDERAL_YEARS[2026];
+  const d = (n) => usd(n);
+  const ranges = (limits) => RATES.map((rate, i) => {
+    const lower = i === 0 ? 0 : limits[i - 1];
+    const upper = limits[i];
+    return upper === undefined ? `Over ${d(lower)}` : i === 0 ? `Up to ${d(upper)}` : `${d(lower + 1)} to ${d(upper)}`;
+  });
+  const statusTables = STATUSES.map(([key, label]) => {
+    const a = ranges(y27.brackets[key]);
+    const b = ranges(y26.brackets[key]);
+    const rows = RATES.map((rate, i) => `              <tr><th scope="row">${rate}%</th><td class="num">${a[i]}</td><td class="num">${b[i]}</td></tr>`).join('\n');
+    return `        <div>
+          <h3 id="brackets-${key}">${label}</h3>
+          <div class="table-wrap">
+            <table data-brackets="${key}">
+              <thead><tr><th scope="col">Rate</th><th scope="col" class="num">2027 taxable income</th><th scope="col" class="num">2026</th></tr></thead>
+              <tbody>
+${rows}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+  }).join('\n');
+  const stdRows = STATUSES.map(([key, label]) => `            <tr><th scope="row">${label}</th><td class="num">${d(y27.standard[key])}</td><td class="num">${d(y26.standard[key])}</td><td class="num">+${d(y27.standard[key] - y26.standard[key])}</td></tr>`).join('\n');
+  const cgRows = STATUSES.map(([key, label]) => `            <tr><th scope="row">${label}</th><td class="num">Up to ${d(y27.capitalGains[key][0])}</td><td class="num">${d(y27.capitalGains[key][0] + 1)} to ${d(y27.capitalGains[key][1])}</td><td class="num">Over ${d(y27.capitalGains[key][1])}</td></tr>`).join('\n');
+  // Federal income tax for a single filer on common salaries, 2026 against 2027, from the engine.
+  const engineTax = (amount, regime) => {
+    if (buildEngine.calc_tax(engineInput(String(amount)), 2, 2, 4000, 52, regime, 0) !== 1) throw new Error('calc_tax');
+    return Math.round(Number(engineSlot(4).replaceAll(',', '')) * 100);
+  };
+  const money = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const salaries = [40000, 50000, 60000, 75000, 100000, 150000, 200000];
+  const payRows = salaries.map((s) => {
+    const a = engineTax(s, 1);
+    const b = engineTax(s, 8);
+    return `            <tr data-salary="${s}"><th scope="row">${d(s)}</th><td class="num">${money(a)}</td><td class="num">${money(b)}</td><td class="num">${money(a - b)}</td></tr>`;
+  }).join('\n');
+  const at75 = engineTax(75000, 1) - engineTax(75000, 8);
+  const sample = bracketTax((75000 - y27.standard.single) * 100, y27.brackets.single);
+  const body = `    <p class="kicker">IRS figures for income earned in 2027</p>
+    <h1>2027 tax brackets and <em>standard deduction</em></h1>
+    <p class="lede">The IRS published the 2027 figures on 5 November 2026 (Revenue Procedure 2026-35). They apply to income earned from 1 January to 31 December 2027, which you report on the return you file in early 2028, and to paycheck withholding from January. For the return you file in 2027, use the 2026 figures, shown alongside.</p>
+    <div class="tiles">
+      <div class="tile main"><span>Standard deduction, single</span><strong>${d(y27.standard.single)}</strong></div>
+      <div class="tile"><span>Married filing jointly</span><strong>${d(y27.standard.joint)}</strong></div>
+      <div class="tile"><span>Head of household</span><strong>${d(y27.standard.head)}</strong></div>
+      <div class="tile"><span>37% rate, single, over</span><strong>${d(y27.brackets.single[5])}</strong></div>
+      <div class="tile"><span>Social Security wage base</span><strong>${d(y27.ssBase)}</strong></div>
+    </div>
+
+    <form class="calc" id="tb-calc" onsubmit="return false">
+      <h2>Your federal income tax, 2027 and 2026</h2>
+      <div class="calc-fields">
+        <label>Income ($)<input id="tb-income" type="text" inputmode="decimal" value="75000" autocomplete="off"></label>
+        <label>Filing status
+          <select id="tb-status" autocomplete="off">
+${STATUSES.map(([key, label]) => `            <option value="${key}"${key === 'single' ? ' selected' : ''}>${label}</option>`).join('\n')}
+          </select>
+        </label>
+        <label>The amount is
+          <select id="tb-kind" autocomplete="off">
+            <option value="gross" selected>Income before the standard deduction</option>
+            <option value="taxable">Taxable income</option>
+          </select>
+        </label>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div><span>2027</span><strong id="tb-tax-2027">${money(sample)}</strong><em id="tb-rate-2027"></em></div>
+        <div><span>2026</span><strong id="tb-tax-2026">${money(bracketTax((75000 - y26.standard.single) * 100, y26.brackets.single))}</strong><em id="tb-rate-2026"></em></div>
+      </div>
+      <small>Federal income tax only, with the standard deduction and no credits. For take-home pay after Social Security, Medicare and state tax, use the <a href="/us-take-home-pay-calculator" style="color:inherit">paycheck calculator</a>.</small>
+    </form>
+
+    <section aria-labelledby="brackets-title">
+      <h2 id="brackets-title">2027 federal income tax brackets</h2>
+      <p>The seven rates stay the same: 10%, 12%, 22%, 24%, 32%, 35% and 37%. Each applies only to the slice of taxable income inside its range, and every threshold rose about 3% for inflation.</p>
+      <div class="status-grid">
+${statusTables}
+      </div>
+    </section>
+
+    <section aria-labelledby="standard-title">
+      <h2 id="standard-title">2027 standard deduction</h2>
+      <p>Taxable income is your income minus the standard deduction (or your itemized deductions, if larger). If you are 65 or older or blind, add ${d(y27.aged.unmarried)} if you are unmarried or ${d(y27.aged.married)} if married, for each (2026: ${d(y26.aged.unmarried)} and ${d(y26.aged.married)}).</p>
+      <div class="table-wrap">
+        <table data-standard>
+          <thead><tr><th scope="col">Filing status</th><th scope="col" class="num">2027</th><th scope="col" class="num">2026</th><th scope="col" class="num">Change</th></tr></thead>
+          <tbody>
+${stdRows}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="pay-title">
+      <h2 id="pay-title">What it means for your paycheck</h2>
+      <p>Wider brackets and a bigger standard deduction mean slightly less federal income tax on the same pay. A single filer earning $75,000 pays ${money(at75)} less in 2027. Social Security still takes 6.2%, now on pay up to ${d(y27.ssBase)}, and Medicare 1.45%, plus 0.9% above $200,000.</p>
+      <div class="table-wrap">
+        <table data-paycheck>
+          <thead><tr><th scope="col">Salary (single)</th><th scope="col" class="num">Federal income tax 2026</th><th scope="col" class="num">2027</th><th scope="col" class="num">You keep more</th></tr></thead>
+          <tbody>
+${payRows}
+          </tbody>
+        </table>
+      </div>
+      <p>See your full take-home, with your state’s tax, in the <a href="/state-paycheck-calculators">state paycheck calculators</a>, or what a raise or bonus adds with the <a href="/bonus-tax-calculator">bonus tax calculator</a>.</p>
+    </section>
+
+    <section aria-labelledby="cg-title">
+      <h2 id="cg-title">2027 long-term capital gains rates</h2>
+      <p>Gains on investments held for more than a year, and qualified dividends, are taxed at 0%, 15% or 20% depending on taxable income. 2026 limits for single filers were ${d(y26.capitalGains.single[0])} and ${d(y26.capitalGains.single[1])}.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Filing status</th><th scope="col" class="num">0%</th><th scope="col" class="num">15%</th><th scope="col" class="num">20%</th></tr></thead>
+          <tbody>
+${cgRows}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <h3>Which brackets do I use for the return I file in 2027?</h3>
+      <p>The 2026 brackets. A return covers the income of the year before, so the return you file by April 2027 uses the 2026 figures (standard deduction ${d(y26.standard.single)} single, ${d(y26.standard.joint)} married filing jointly). The 2027 figures are for the return you file in 2028.</p>
+      <h3>Does a higher bracket mean all my income is taxed more?</h3>
+      <p>No. Only the part of your taxable income above a threshold is taxed at the higher rate. A single filer with ${d(75000)} of income has ${d(75000 - y27.standard.single)} of taxable income in 2027: 10% on the first ${d(y27.brackets.single[0])}, 12% on the next part and 22% on the rest, ${money(sample)} in all, or ${(sample / 75000).toFixed(2)}% of income.</p>
+      <h3>When will my paycheck change?</h3>
+      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year.</p>
+      <h3>What else changes in 2027?</h3>
+      <p>The child tax credit rises to ${d(y27.childCredit)} per child (up to ${d(y27.childRefundable)} refundable), from ${d(y26.childCredit)}. The Social Security wage base rises to ${d(y27.ssBase)} from ${d(y26.ssBase)}. The 0.9% Additional Medicare Tax still starts at $200,000 for single filers, which is not adjusted for inflation.</p>
+    </section>
+
+    <section class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ul>
+        <li><a href="${y27.source[1]}" rel="noopener">${y27.source[0]}</a> and the <a href="${y27.release[1]}" rel="noopener">IRS announcement</a></li>
+        <li><a href="${y26.source[1]}" rel="noopener">${y26.source[0]}</a></li>
+        <li><a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA: Contribution and benefit base</a></li>
+      </ul>
+    </section>`;
+  const title = '2027 Tax Brackets and Standard Deduction';
+  const description = `2027 federal tax brackets for every filing status, the ${d(y27.standard.single)} standard deduction (${d(y27.standard.joint)} joint) and what changes from 2026, from the IRS.`;
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '2027 tax brackets', item: `${siteUrl}/${TAX_BRACKETS_SLUG}` },
+        ],
+      },
+      {
+        '@type': 'Article',
+        headline: title,
+        description,
+        url: `${siteUrl}/${TAX_BRACKETS_SLUG}`,
+        datePublished: '2026-11-24',
+        dateModified: TAX_CHECKED,
+        author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        publisher: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+      },
+    ],
+  }, null, 2).replace(/^/gm, '    ');
+  const data = JSON.stringify({ rates: RATES, years: { 2027: { brackets: y27.brackets, standard: y27.standard }, 2026: { brackets: y26.brackets, standard: y26.standard } } });
+  let html = readFileSync(join(root, 'src', 'tax-brackets.html'), 'utf8');
+  for (const [key, value] of Object.entries({ TITLE: escapeHtml(title), DESCRIPTION: escapeHtml(description), SLUG: TAX_BRACKETS_SLUG, JSONLD: jsonLd, BODY: body, DATA: data })) {
+    html = html.replaceAll(`__SALARYTRIO_TB_${key}__`, () => value);
+  }
+  html = withAnalytics(`${TAX_BRACKETS_SLUG}.html`, html);
+  if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error('Unreplaced placeholder in the tax brackets page');
+  writeFileSync(join(dist, `${TAX_BRACKETS_SLUG}.html`), html);
+  contentHash.update(TAX_BRACKETS_SLUG).update(html);
+}
+
 // US tax tools (bonus, self-employment, 1099 vs W-2) from src/us-tool.html. The page script
 // and the prerendered figures run the same view functions (src/us-tool-views.mjs).
 {
@@ -922,6 +1105,7 @@ const indexableSlugs = [
   'overtime-calculator',
   'freelance-rate-calculator',
   'work-hours-by-country',
+  TAX_BRACKETS_SLUG,
   ...usTools.map((tool) => tool.slug),
   ...countries.map((country) => country.slug),
   STATES_HUB.slice(1),

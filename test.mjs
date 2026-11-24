@@ -237,7 +237,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -598,6 +598,34 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   // Ireland 2027 (Budget 2027 as announced): income tax and USC on €35,000.
   const ie27 = countryTakeHome('IE', 3500000n, { year: '2027' }, 4000, 52);
   assert.deepEqual([ie27.tax, ie27.payroll[0].amount], ['2,750.00', '566.82']);
+}
+
+// 13e. 2027 tax brackets page: each IRS "plus" amount equals the bracket arithmetic (catches a
+// mistyped threshold), the single tables equal the engine's (regime 8 = 2027, 1 = 2026), and
+// the page shows them.
+{
+  const { FEDERAL_YEARS, bracketTax } = await import(new URL('./src/federal-brackets.mjs', import.meta.url).href);
+  for (const [year, y] of Object.entries(FEDERAL_YEARS)) {
+    for (const status of Object.keys(y.brackets)) {
+      y.brackets[status].forEach((limit, i) => {
+        assert.equal((bracketTax(limit * 100, y.brackets[status]) / 100).toFixed(2), y.bases[status][i], `${year} ${status} IRS base at ${limit}`);
+      });
+    }
+    const regime = year === '2027' ? 8 : 1;
+    for (let gross = 0; gross <= 900000; gross += 7919) {
+      const engineIncome = Math.round(Number(tax(String(gross), regime).income.replaceAll(',', '')) * 100);
+      const ours = bracketTax(Math.max(0, gross - y.standard.single) * 100, y.brackets.single);
+      assert.equal(ours, engineIncome, `${year} single federal tax on $${gross}: brackets page vs engine`);
+    }
+  }
+  const page = readFileSync(join(dist, '2027-tax-brackets.html'), 'utf8');
+  for (const figure of ['$16,600', '$33,200', '$24,925', '$661,375', '$793,650', '$192,300', '$2,300']) {
+    assert.ok(page.includes(figure), `2027 tax brackets page should show ${figure}`);
+  }
+  for (const [, salary, cells] of page.matchAll(/<tr data-salary="(\d+)">([\s\S]*?)<\/tr>/g)) {
+    const [a, b] = [1, 8].map((r) => `$${tax(salary, r).income}`);
+    assert.ok(cells.includes(a) && cells.includes(b), `brackets page paycheck row for ${salary}`);
+  }
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__SALARYTRIO_TB_DESCRIPTION__">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="__SALARYTRIO_TB_TITLE__">
+  <meta property="og:description" content="__SALARYTRIO_TB_DESCRIPTION__">
+  <meta property="og:url" content="https://salarytrio.com/__SALARYTRIO_TB_SLUG__">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="canonical" href="https://salarytrio.com/__SALARYTRIO_TB_SLUG__">
+  <title>__SALARYTRIO_TB_TITLE__ | SalaryTrio</title>
+  <script type="application/ld+json">
+__SALARYTRIO_TB_JSONLD__
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --mono: "Consolas", "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    main { padding-block: clamp(2.5rem, 7vw, 4.5rem); }
+    .kicker { margin: 0 0 .8rem; color: var(--muted); font-size: .9rem; font-weight: 600; }
+    h1 { margin: 0; font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 750; letter-spacing: -.07em; line-height: .96; max-width: 15ch; }
+    h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--lime) 62%); }
+    .lede { max-width: 46rem; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
+    .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin: 2rem 0 0; }
+    .tile { padding: 1rem 1.1rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    .tile span { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .tile strong { display: block; margin-top: .45rem; font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.1 var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .tile.main { background: var(--ink); border-color: var(--ink); color: #f5f5ef; }
+    .tile.main span { color: #c6c9bb; }
+    .tile.main strong { color: var(--lime); }
+    .cta { display: inline-flex; margin-top: 1.4rem; padding: .7rem 1.1rem; border-radius: 999px; background: var(--ink); color: var(--lime); font-weight: 700; text-decoration: none; }
+    section { margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+    h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; }
+    section > p { max-width: 46rem; margin: .5rem 0 1rem; color: var(--muted); line-height: 1.6; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: .65rem .8rem; border-bottom: 1px solid var(--rule); text-align: left; }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    thead th { color: var(--muted); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    td.num, thead th.num { text-align: right; }
+    td.num { font-family: var(--mono); white-space: nowrap; }
+    tbody th { font-weight: 700; white-space: nowrap; }
+    tr.current { background: #dcfa6940; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+    .method ul, .nearby ul { padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
+    .nearby ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; list-style: none; }
+    .nearby li a { display: inline-block; padding: .4rem .75rem; border: 1px solid var(--rule); border-radius: 999px; background: #fbfbf6; color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none; }
+    .nearby li a:hover { background: var(--lime); }
+    @media (max-width: 56rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile.main { grid-column: 1 / -1; } .two { grid-template-columns: minmax(0, 1fr); } }
+    .calc { margin-top: 1.4rem; padding: 1.2rem 1.3rem; border-radius: 1.2rem; background: var(--ink); color: #f5f5ef; max-width: 46rem; }
+    .calc h2 { color: #f5f5ef; font-size: 1.2rem; }
+    .calc-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: .9rem; }
+    .calc label { display: grid; gap: .35rem; font-size: .85rem; color: #c6c9bb; }
+    .calc input, .calc select { min-height: 2.6rem; padding: .4rem .65rem; border: 1px solid #62665a; border-radius: .45rem; background: #30322c; color: #f5f5ef; font: inherit; }
+    .calc input { font-family: var(--mono); }
+    .calc input[aria-invalid="true"] { border-color: #ff8a80; }
+    .calc-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .calc-out div { padding: .75rem .9rem; border-radius: .7rem; background: #30322c; }
+    .calc-out span { display: block; color: #c6c9bb; font-size: .78rem; }
+    .calc-out strong { display: block; margin-top: .3rem; color: var(--lime); font: 700 1.3rem var(--mono); }
+    .calc-out em { display: block; margin-top: .25rem; color: #c6c9bb; font-style: normal; font-size: .8rem; }
+    .calc small { display: block; margin-top: .8rem; color: #c6c9bb; line-height: 1.45; }
+    .status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .status-grid h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    .faq h3 { margin: 1.2rem 0 .3rem; font-size: 1rem; }
+    .faq p { max-width: 46rem; margin: 0; color: var(--muted); line-height: 1.6; }
+    .sources ul { padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
+    @media (max-width: 56rem) { .calc-fields, .calc-out, .status-grid { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+  </header>
+  <main class="shell">
+__SALARYTRIO_TB_BODY__
+  </main>
+  <footer class="page-footer shell">
+    <p>Figures from the IRS revenue procedures listed on this page.</p>
+  </footer>
+  <script>
+    const TB = __SALARYTRIO_TB_DATA__;
+    (function () {
+      const incomeEl = document.getElementById('tb-income');
+      const statusEl = document.getElementById('tb-status');
+      const kindEl = document.getElementById('tb-kind');
+      const fmt = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      // Same bracket arithmetic as src/federal-brackets.mjs (bracketTax).
+      function tax(taxable, limits) {
+        let total = 0; let lower = 0; let rate = '0';
+        for (let i = 0; i < TB.rates.length; i += 1) {
+          const upper = i < limits.length ? limits[i] * 100 : Infinity;
+          if (taxable > lower) { total += Math.round((Math.min(taxable, upper) - lower) * Number(TB.rates[i]) / 100); rate = TB.rates[i]; }
+          if (taxable <= upper) break;
+          lower = upper;
+        }
+        return { total, rate };
+      }
+      function run() {
+        const raw = incomeEl.value.replace(/[$,\s]/g, '');
+        const ok = /^\d{1,10}(\.\d{0,2})?$/.test(raw);
+        incomeEl.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        if (!ok) return;
+        const income = Math.round(Number(raw) * 100);
+        for (const year of ['2027', '2026']) {
+          const y = TB.years[year];
+          const taxable = kindEl.value === 'gross' ? Math.max(0, income - y.standard[statusEl.value] * 100) : income;
+          const r = tax(taxable, y.brackets[statusEl.value]);
+          document.getElementById(`tb-tax-${year}`).textContent = fmt(r.total);
+          document.getElementById(`tb-rate-${year}`).textContent = `${r.rate}% top bracket · ${income > 0 ? ((r.total / income) * 100).toFixed(2) : '0.00'}% of income`;
+        }
+      }
+      for (const el of [incomeEl, statusEl, kindEl]) { el.addEventListener('input', run); el.addEventListener('change', run); }
+      run();
+    })();
+  </script>
+</body>
+</html>
