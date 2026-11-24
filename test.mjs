@@ -236,7 +236,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {

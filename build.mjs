@@ -347,7 +347,7 @@ function withSiteChrome(file, html) {
       </div>
       <nav aria-label="Take-home pay by country"><h2>Take-home pay</h2><ul>${list(countryLinks)}</ul></nav>
       <nav aria-label="Calculators"><h2>Calculators</h2><ul><li><a href="/">Salary converter</a></li>${list(toolLinks)}</ul></nav>
-      <nav aria-label="SalaryTrio"><h2>SalaryTrio</h2><ul><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/embed">Embed widget</a></li><li><a href="https://github.com/grocerysushi/salarytrio">GitHub</a></li></ul></nav>
+      <nav aria-label="SalaryTrio"><h2>SalaryTrio</h2><ul><li><a href="/about">About</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/salary-calculator-widget">Embed widget</a></li><li><a href="https://github.com/grocerysushi/salarytrio">GitHub</a></li></ul></nav>
     </div>
     <div class="shell footer-base"><span>© ${new Date().getUTCFullYear()} SalaryTrio</span><span>Estimates for planning, not tax or financial advice.</span></div>
   </footer>
@@ -793,6 +793,7 @@ const staticFiles = [
   'work-hours-by-country.html',
   'privacy.html',
   'about.html',
+  'salary-calculator-widget.html',
   'contact.html',
   '404.html',
   'og-image.png',
@@ -910,6 +911,7 @@ const indexableSlugs = [
   ...amountSlugs,
   'about',
   'contact',
+  'salary-calculator-widget',
 ];
 for (const file of staticFiles) {
   writeFileSync(join(dist, file), staticContent(file));

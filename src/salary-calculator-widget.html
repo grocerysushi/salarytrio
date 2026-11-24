@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Add a free salary calculator to your website: copy one line of code to embed hourly, monthly and yearly pay conversion in 155 currencies. No sign-up, no tracking.">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="Free Salary Calculator Widget for Your Website">
+  <meta property="og:description" content="Add a free salary calculator to your website: copy one line of code to embed hourly, monthly and yearly pay conversion in 155 currencies. No sign-up, no tracking.">
+  <meta property="og:url" content="https://salarytrio.com/salary-calculator-widget">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="canonical" href="https://salarytrio.com/salary-calculator-widget">
+  <title>Free Salary Calculator Widget for Websites | SalaryTrio</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Free salary calculator widget",
+      "url": "https://salarytrio.com/salary-calculator-widget",
+      "description": "Add a free salary calculator to your website: copy one line of code to embed hourly, monthly and yearly pay conversion in 155 currencies. No sign-up, no tracking.",
+      "dateModified": "2026-11-24",
+      "publisher": { "@type": "Organization", "name": "SalaryTrio", "url": "https://salarytrio.com/" }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .62rem;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+      text-decoration: none;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .masthead > a:last-child { font-size: .875rem; }
+    main { padding-block: clamp(2.5rem, 8vw, 5.5rem); }
+    article { max-width: 44rem; }
+    h1 {
+      margin: 0;
+      font-size: clamp(3.65rem, 9vw, 6rem);
+      font-weight: 750;
+      letter-spacing: -.085em;
+      line-height: .98;
+    }
+    .lede { margin: 1.1rem 0 1.8rem; color: var(--muted); font-size: 1.15rem; line-height: 1.55; }
+    section { padding-block: 1.3rem; border-top: 1px solid var(--rule); }
+    h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+    section p, section li { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+    section p { margin: .55rem 0 0; }
+    section ul { margin: .55rem 0 0; padding-left: 1.2rem; }
+    .page-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 4rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+    .snippet { position: relative; margin-top: .8rem; }
+    .snippet textarea { width: 100%; min-height: 7.5rem; padding: .8rem; border: 1px solid var(--rule); border-radius: .5rem; background: #fff; color: var(--ink); font: .82rem/1.5 "Consolas", "Liberation Mono", monospace; resize: vertical; }
+    .snippet button { margin-top: .5rem; padding: .5rem .9rem; border: 0; border-radius: .45rem; background: var(--ink); color: var(--paper); font-weight: 700; cursor: pointer; }
+    .preview { margin-top: .8rem; max-width: 26rem; }
+    .preview iframe { width: 100%; height: 480px; border: 0; border-radius: .8rem; }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <a href="/">Back to calculator</a>
+  </header>
+  <main class="shell">
+    <article aria-labelledby="widget-title">
+      <h1 id="widget-title">Free salary calculator for your website</h1>
+      <p class="lede">Give your readers a salary converter that works: hourly, weekly, bi-weekly, monthly and yearly pay in 155 currencies, with exact arithmetic. It is free, needs no sign-up, sets no cookies and sends nothing anywhere.</p>
+
+      <section aria-labelledby="code">
+        <h2 id="code">Copy the code</h2>
+        <p>Paste this into any page or post that accepts HTML (in WordPress, use a Custom HTML block). Please keep the credit line under the calculator.</p>
+        <div class="snippet">
+          <textarea id="embed-code" readonly aria-label="Embed code">&lt;iframe src="https://salarytrio.com/embed" title="Salary calculator" width="100%" height="480" style="max-width:420px;border:0;border-radius:12px" loading="lazy"&gt;&lt;/iframe&gt;
+&lt;p style="font:13px Arial,sans-serif"&gt;&lt;a href="https://salarytrio.com/"&gt;Salary calculator&lt;/a&gt; by SalaryTrio&lt;/p&gt;</textarea>
+          <button type="button" id="copy">Copy code</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="preview">
+        <h2 id="preview">Preview</h2>
+        <p>This is the live widget. Type an amount and pick a period; the other periods update as you type.</p>
+        <div class="preview">
+          <iframe src="/embed" title="Salary calculator preview" loading="lazy"></iframe>
+        </div>
+      </section>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who uses it</h2>
+        <ul>
+          <li>Job boards and recruiters, so candidates can compare hourly and salaried roles.</li>
+          <li>HR and payroll blogs explaining pay periods.</li>
+          <li>Personal finance writers and budgeting guides.</li>
+          <li>Teachers covering wages and percentages.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="faq">
+        <h2 id="faq">Questions</h2>
+        <p><strong>Does it cost anything?</strong> No. There are no ads inside the widget and no limit on use.</p>
+        <p><strong>Does it track my visitors?</strong> No. The widget loads no analytics or advertising scripts and does all its arithmetic in the visitor’s browser.</p>
+        <p><strong>Can I change the size?</strong> Yes: set the width up to 420 pixels and the height to suit; 480 pixels shows the whole calculator.</p>
+        <p><strong>Need take-home pay instead?</strong> Link to the <a href="/us-take-home-pay-calculator">US</a>, <a href="/uk-take-home-pay-calculator">UK</a> or <a href="/state-paycheck-calculators">state paycheck calculators</a>. Questions or a custom version: <a href="/contact">contact us</a>.</p>
+      </section>
+    </article>
+  </main>
+  <script>
+    document.getElementById('copy').addEventListener('click', async () => {
+      const box = document.getElementById('embed-code');
+      const button = document.getElementById('copy');
+      try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); }
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = 'Copy code'; }, 2000);
+    });
+  </script>
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser.</p>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </footer>
+</body>
+</html>
