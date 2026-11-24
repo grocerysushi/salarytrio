@@ -5,45 +5,112 @@
   "installCommand": "",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:amount(\\d+)-an-hour",
+      "destination": "/?hourly=:amount",
+      "permanent": true
+    },
+    {
+      "source": "/:amount(\\d+)-a-year",
+      "destination": "/?yearly=:amount",
+      "permanent": true
+    },
+    {
+      "source": "/uk-salary-calculator",
+      "destination": "/uk-take-home-pay-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/canada-salary-calculator",
+      "destination": "/canada-take-home-pay-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/australia-salary-calculator",
+      "destination": "/australia-take-home-pay-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/india-salary-calculator",
+      "destination": "/india-take-home-pay-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/:old(hourly-to-salary|salary-to-hourly|monthly-to-hourly|part-time-salary-calculator|eu-salary-calculator|philippines-salary-calculator|new-zealand-salary-calculator|singapore-salary-calculator|japan-salary-calculator|switzerland-salary-calculator)",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        }
       ]
     },
     {
       "source": "/embed",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors *" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors *"
+        }
       ]
     },
     {
       "source": "/embed.html",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors *" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors *"
+        }
       ]
     },
     {
       "source": "/version.txt",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "X-Robots-Tag", "value": "noindex" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
       ]
     },
     {
       "source": "/7f3a9c4e2b81d605a4e9f1c3b728d506.txt",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex" }
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
       ]
     },
     {
       "source": "/(.*\\.(?:jpg|jpeg|png|ico|webp))",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]

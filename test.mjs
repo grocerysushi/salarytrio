@@ -391,4 +391,32 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   }
 }
 
+// 12. Search basics: every sitemap URL carries a lastmod date, titles fit in a search result,
+// and every URL from the old amount-page sitemap redirects somewhere useful.
+{
+  const entries = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>\s*<\/url>/g)];
+  assert.equal(entries.length, (sitemap.match(/<loc>/g) || []).length, 'Every sitemap URL needs a <lastmod> date');
+  for (const [, file] of pages) {
+    const title = readFileSync(join(dist, file), 'utf8').match(/<title>([^<]*)<\/title>/)[1].replaceAll('&amp;', '&');
+    assert.ok(title.length <= 66, `Title too long for search results in ${file} (${title.length}): ${title}`);
+  }
+  const { redirects } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
+  const matchers = redirects.map(({ source, destination }) => {
+    const [, name, pattern, rest] = source.match(/^\/:(\w+)\(([^)]*)\)(.*)$/) || [];
+    if (!name) return { test: (path) => path === source, destination };
+    const re = new RegExp(`^/(${pattern})${rest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+    return { test: (path) => re.test(path), destination };
+  });
+  const oldUrls = [
+    'hourly-to-salary', 'salary-to-hourly', 'monthly-to-hourly', 'part-time-salary-calculator', 'uk-salary-calculator',
+    'canada-salary-calculator', 'australia-salary-calculator', 'eu-salary-calculator', 'india-salary-calculator',
+    'philippines-salary-calculator', 'new-zealand-salary-calculator', 'singapore-salary-calculator', 'japan-salary-calculator',
+    'switzerland-salary-calculator', '15-an-hour', '25-an-hour', '100-an-hour', '35000-a-year', '150000-a-year',
+  ];
+  for (const slug of oldUrls) {
+    assert.ok(matchers.some((m) => m.test(`/${slug}`)), `/${slug} (from the old sitemap) must redirect`);
+  }
+  assert.ok(!matchers.some((m) => m.test('/uk-take-home-pay-calculator') || m.test('/')), 'A redirect catches a live page');
+}
+
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

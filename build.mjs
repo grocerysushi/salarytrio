@@ -373,16 +373,36 @@ const indexableSlugs = [
   'about',
   'contact',
 ];
+for (const file of staticFiles) {
+  writeFileSync(join(dist, file), staticContent(file));
+}
+
+// Sitemap <lastmod>: a page's date moves only when its visible content changes, so Google
+// can trust it. src/lastmod.json records a hash of each page's text (scripts, styles and
+// whitespace removed) and the date that hash first appeared; commit it with the build.
+const lastmodPath = join(root, 'src', 'lastmod.json');
+const lastmod = existsSync(lastmodPath) ? JSON.parse(readFileSync(lastmodPath, 'utf8')) : {};
+const today = new Date().toISOString().slice(0, 10);
+for (const slug of indexableSlugs) {
+  const html = readFileSync(join(dist, `${slug || 'index'}.html`), 'utf8');
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/\s+/g, ' ');
+  const hash = createHash('sha256').update(text).digest('hex').slice(0, 16);
+  if (lastmod[slug]?.hash !== hash) lastmod[slug] = { hash, date: today };
+}
+for (const slug of Object.keys(lastmod)) {
+  if (!indexableSlugs.includes(slug)) delete lastmod[slug];
+}
+writeFileSync(lastmodPath, `${JSON.stringify(lastmod, null, 2)}\n`);
+
 const sitemapUrls = indexableSlugs
-  .map((slug) => `  <url>\n    <loc>${slug ? `${siteUrl}/${slug}` : `${siteUrl}/`}</loc>\n  </url>`)
+  .map((slug) => `  <url>\n    <loc>${slug ? `${siteUrl}/${slug}` : `${siteUrl}/`}</loc>\n    <lastmod>${lastmod[slug].date}</lastmod>\n  </url>`)
   .join('\n');
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`;
 writeFileSync(join(root, 'src', 'sitemap.xml'), sitemapXml);
 writeFileSync(join(dist, 'sitemap.xml'), sitemapXml);
-
-for (const file of staticFiles) {
-  writeFileSync(join(dist, file), staticContent(file));
-}
 
 // The commit this build came from, so indexnow.mjs can tell when a deploy is live.
 function buildCommit() {
