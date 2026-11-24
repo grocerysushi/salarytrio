@@ -461,6 +461,7 @@ __SALARYTRIO_STATE_TAX_JS__
           markValidity(amountEl, true);
           statusEl.textContent = '';
           const [whole, frac = ''] = grossPlain.replaceAll(',', '').split('.');
+          if (opts.year) out('th-chip-year').textContent = `Tax year ${opts.year}`;
           const r = countryTakeHome(TH.jsCountry, BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2)), opts, hours100, weeks);
           out('th-gross').textContent = gross;
           out('th-tax').textContent = `${s}${r.tax}`;

@@ -27,8 +27,18 @@
       "permanent": true
     },
     {
-      "source": "/:old(hourly-to-salary|salary-to-hourly|monthly-to-hourly|part-time-salary-calculator|eu-salary-calculator|philippines-salary-calculator|new-zealand-salary-calculator|singapore-salary-calculator|japan-salary-calculator|switzerland-salary-calculator)",
+      "source": "/:old(hourly-to-salary|salary-to-hourly|monthly-to-hourly|part-time-salary-calculator|eu-salary-calculator|philippines-salary-calculator|japan-salary-calculator|switzerland-salary-calculator)",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/new-zealand-salary-calculator",
+      "destination": "/new-zealand-take-home-pay-calculator",
+      "permanent": true
+    },
+    {
+      "source": "/singapore-salary-calculator",
+      "destination": "/singapore-take-home-pay-calculator",
       "permanent": true
     }
   ],

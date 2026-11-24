@@ -460,10 +460,13 @@ for (const country of takeHomePages) {
   const netLabel = country.extra && extraDefault === 0 ? netLabelWhenZero : 'Take-home pay';
   const pageUrl = `${siteUrl}/${country.slug}`;
 
+  // Countries computed in JS show their other default deductions (USC, KiwiSaver) as columns.
+  const extraCols = country.jsCountry ? result.payroll.map((p) => p.label) : [];
   const exampleHead = [
     '<th scope="col">Salary</th>',
     `<th scope="col">${escapeHtml(country.taxLabel)}</th>`,
     country.socialLabel ? `<th scope="col">${escapeHtml(country.socialLabel)}</th>` : '',
+    ...extraCols.map((label) => `<th scope="col">${escapeHtml(label)}</th>`),
     country.state ? `<th scope="col">${escapeHtml(country.state.short)} state taxes</th>` : '',
     `<th scope="col">${escapeHtml(netLabel)} per year</th>`,
     '<th scope="col">Per month</th>',
@@ -471,7 +474,7 @@ for (const country of takeHomePages) {
   ].join('');
   const exampleRows = country.examples.map((amount) => {
     const row = takeHome(country, amount, hours100, 0);
-    return `            <tr data-amount="${amount}"><th scope="row">${salaryLabel(amount)}</th><td>${money(row.tax)}</td>${country.socialLabel ? `<td>${money(row.social)}</td>` : ''}${country.state ? `<td>${money(row.stateTotal)}</td>` : ''}<td>${money(row.year)}</td><td>${money(row.month)}</td><td>${row.effective}%</td></tr>`;
+    return `            <tr data-amount="${amount}"><th scope="row">${salaryLabel(amount)}</th><td>${money(row.tax)}</td>${country.socialLabel ? `<td>${money(row.social)}</td>` : ''}${extraCols.map((label) => `<td>${money(row.payroll.find((p) => p.label === label).amount)}</td>`).join('')}${country.state ? `<td>${money(row.stateTotal)}</td>` : ''}<td>${money(row.year)}</td><td>${money(row.month)}</td><td>${row.effective}%</td></tr>`;
   }).join('\n');
   const examplesHtml = `          <thead><tr>${exampleHead}</tr></thead>\n          <tbody>\n${exampleRows}\n          </tbody>`;
 

@@ -229,6 +229,7 @@ const pages = [
   ['canada-take-home-pay-calculator', 'canada-take-home-pay-calculator.html'],
   ['australia-take-home-pay-calculator', 'australia-take-home-pay-calculator.html'],
   ['india-take-home-pay-calculator', 'india-take-home-pay-calculator.html'],
+  ...['ireland', 'malta', 'new-zealand', 'singapore', 'south-africa'].map((c) => [`${c}-take-home-pay-calculator`, `${c}-take-home-pay-calculator.html`]),
   ['about', 'about.html'],
   ['contact', 'contact.html'],
 ];
@@ -388,6 +389,7 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
 // and each worked example in the prose quotes the engine's take-home figure for that salary.
 {
   const { countries } = await import(new URL('./src/take-home-countries.mjs', import.meta.url).href);
+  const { countryTakeHome } = await import(new URL('./src/country-tax.mjs', import.meta.url).href);
   const indian = (text) => {
     const [whole, frac] = text.replaceAll(',', '').split('.');
     const head = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
@@ -402,11 +404,19 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     assert.equal(rows.length, country.examples.length, `${file} example table row count`);
     for (const [, amount, cellsHtml] of rows) {
       const cells = [...cellsHtml.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      // Countries without an engine schedule are computed by src/country-tax.mjs.
+      if (country.regime === null) {
+        const r = countryTakeHome(country.jsCountry, BigInt(amount) * 100n, country.optionDefaults ?? {}, Math.round(Number(country.hours) * 100), 52);
+        assert.deepEqual(cells, [money(r.tax), money(r.social), ...r.payroll.map((p) => money(p.amount)), money(r.year), money(r.month), `${r.effective}%`], `${file} example row for ${amount}`);
+        continue;
+      }
       const t = tax(amount, country.regime);
       const expected = [money(t.income), ...(country.socialLabel ? [money(t.social)] : []), money(t.net), money(t.monthly), `${t.effective}%`];
       assert.deepEqual(cells, expected, `${file} example row for ${amount}`);
     }
-    const t = tax(country.defaultAmount, country.regime, country.extra ? Math.round(Number(country.extra.default) * 100) : 0);
+    const t = country.regime === null
+      ? (({ year }) => ({ net: year }))(countryTakeHome(country.jsCountry, BigInt(country.defaultAmount) * 100n, country.optionDefaults ?? {}, Math.round(Number(country.hours) * 100), 52))
+      : tax(country.defaultAmount, country.regime, country.extra ? Math.round(Number(country.extra.default) * 100) : 0);
     assert.ok(html.includes(`id="th-net">${money(t.net)}<`), `${file} default result must match the engine`);
     assert.ok(html.includes(money(t.net).replace(/\.00$/, '')), `${file} worked example must quote the engine's take-home for ${country.defaultAmount}`);
     assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${country.slug}">`), `${file} canonical`);
@@ -566,6 +576,28 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     assert.ok(uk.includes(gbp(figure)), `UK page should quote ${gbp(figure)} (from £${g / 100n})`);
   }
   assert.ok(uk.includes('data-opt="region"') && uk.includes('function ukTax('), 'UK page options and inlined code');
+}
+
+// 13d. Countries in JS: take-home worked by hand from the official rules (research notes,
+// 24 Nov 2026) must equal src/country-tax.mjs.
+{
+  const { countryTakeHome } = await import(new URL('./src/country-tax.mjs', import.meta.url).href);
+  const cases = [
+    ['IE', { year: '2026' }, [[35000, '29,934.05'], [60000, '44,924.68'], [100000, '64,531.88']]],
+    ['MT', { year: '2026' }, [[25000, '19,649.84'], [45000, '34,241.64'], [80000, '58,491.64']]],
+    ['NZ', { kiwisaver: '3.5' }, [[50000, '40,237.00'], [80000, '59,522.50'], [150000, '102,747.50']]],
+    ['NZ', { kiwisaver: '0', studentLoan: true }, [[50000, '38,882.36'], [80000, '55,617.86']]],
+    ['SG', { cpf: 'yes' }, [[60000, '46,960.00'], [100000, '77,464.00'], [200000, '163,286.00']]],
+    ['ZA', {}, [[300000, '257,302.56'], [600000, '464,967.56'], [1200000, '827,581.56']]],
+  ];
+  for (const [code, opts, rows] of cases) {
+    for (const [gross, net] of rows) {
+      assert.equal(countryTakeHome(code, BigInt(gross) * 100n, opts, 4000, 52).year, net, `${code} take-home on ${gross}`);
+    }
+  }
+  // Ireland 2027 (Budget 2027 as announced): income tax and USC on €35,000.
+  const ie27 = countryTakeHome('IE', 3500000n, { year: '2027' }, 4000, 52);
+  assert.deepEqual([ie27.tax, ie27.payroll[0].amount], ['2,750.00', '566.82']);
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
