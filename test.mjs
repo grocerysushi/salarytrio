@@ -117,6 +117,22 @@ function tax(amount, regime, extraBp = 0, source = 2, precision = 2) {
   assert.equal(r.social, '15,514.00');
   assert.equal(r.marginal, '34.35');
 }
+// US tax year 2027 (Rev. Proc. 2026-35, regime 8) on $75,000: taxable 58,400 ->
+// 1,280 + 4,707 + 1,402.50 = 7,389.50 federal; FICA 4,650 + 1,087.50.
+{
+  const r = tax('75000', 8);
+  assert.equal(r.income, '7,389.50');
+  assert.equal(r.social, '5,737.50');
+  assert.equal(r.net, '61,873.00');
+  assert.equal(r.marginal, '29.65');
+}
+// 2027 wage base $192,300 (max $11,922.60): $250,000 -> taxable 233,400
+{
+  const r = tax('250000', 8);
+  assert.equal(r.income, '50,381.00');
+  assert.equal(r.social, '15,997.60');
+  assert.equal(r.marginal, '34.35');
+}
 // UK PAYE + NI on £50,000/yr
 {
   const st = engine.calc_tax(write1('50000'), 2, 2, 3750, 52, 2, 0);
@@ -156,7 +172,7 @@ function tax(amount, regime, extraBp = 0, source = 2, precision = 2) {
   assert.equal(tax('90000', 4).social, '1,800.00');
 }
 // The extra-% input has an effect under every schedule (it used to be ignored for UK, AU, IN, JP)
-for (const [regime, amount, precision] of [[0, '80000', 2], [1, '80000', 2], [2, '80000', 2], [3, '80000', 2], [4, '80000', 2], [5, '80000', 2], [6, '2000000', 2], [7, '8000000', 0]]) {
+for (const [regime, amount, precision] of [[0, '80000', 2], [1, '80000', 2], [2, '80000', 2], [3, '80000', 2], [4, '80000', 2], [5, '80000', 2], [6, '2000000', 2], [7, '8000000', 0], [8, '80000', 2]]) {
   const without = tax(amount, regime, 0, 2, precision);
   const withExtra = tax(amount, regime, 1000, 2, precision);
   assert.equal(withExtra.status, 1);
@@ -261,8 +277,10 @@ for (const [slug, file] of pages) {
   // Thresholds quoted in "How the numbers are worked out" must be the ones the engine uses.
   // If a tax table changes in converter.rs, this fails until the page copy is updated too.
   for (const [quoted, literal] of [
-    ['$16,100', '16_100 * scale'],
-    ['$184,500', '184_500 * scale'],
+    ['$16,100', '16_100, &US_BRACKETS_2026'],
+    ['$184,500', '&US_BRACKETS_2026, 184_500'],
+    ['$16,600', '16_600, &US_BRACKETS_2027'],
+    ['$192,300', '&US_BRACKETS_2027, 192_300'],
     ['£12,570', '12_570 * scale'],
     ['£50,270', '50_270 * scale'],
     ['$28,011', '28_011 * scale'],

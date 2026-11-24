@@ -19,16 +19,16 @@ jobs:
           targets: wasm32-unknown-unknown
       - name: Build static site and Rust WebAssembly
         run: node build.mjs
-      - name: Run automated test suite
-        run: node test.mjs
       # The Wasm binary compiled here from src/converter.rs. Vercel and the IndexNow job
       # deploy the committed src/converter.wasm, so after changing the Rust, download this
-      # (gh run download <run> -n converter-wasm -D src) and commit it.
+      # (gh run download <run> -n converter-wasm -D src), test it and commit it.
       - name: Upload the compiled engine
         uses: actions/upload-artifact@v4
         with:
           name: converter-wasm
           path: src/converter.wasm
+      - name: Run automated test suite
+        run: node test.mjs
 
   # After a push to main, wait for Vercel to serve it, then tell IndexNow which pages changed.
   # No Rust here on purpose: like Vercel, both builds use the committed src/converter.wasm.
