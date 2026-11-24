@@ -236,7 +236,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(['bonus-tax-calculator', 'bonus-tax-calculator.html'], ['self-employment-tax-calculator', 'self-employment-tax-calculator.html'], ['1099-vs-w2-calculator', '1099-vs-w2-calculator.html']);
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -559,8 +559,11 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   const c = page('1099-vs-w2-calculator');
   const even = c.match(/id="c-even">\$([\d,.]+)</)[1].replaceAll(',', '');
   assert.ok(c.includes(`$${(Math.round(Number(even) * 100 / 2080) / 100).toFixed(2)} an hour`), '1099 break-even hourly rate');
+  // Pro rata: £30,000 x 22.5 / 37.5 = £18,000; 3 days x 5.6 = 16.8 days of holiday (126 hours).
+  const pr = page('pro-rata-salary-calculator');
+  assert.ok(pr.includes('id="pr-pay">£18,000.00<') && pr.includes('id="pr-holiday">16.8 days (126 hours)<'), 'pro-rata default figures');
   // Every element id is unique, so the page script writes where it means to.
-  for (const slug of ['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator']) {
+  for (const slug of ['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator']) {
     const ids = [...page(slug).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `duplicate id on ${slug}`);
   }

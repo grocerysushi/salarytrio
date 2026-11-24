@@ -45,7 +45,7 @@ __SALARYTRIO_TOOL_STYLE__
         <h1>__SALARYTRIO_TOOL_H1__</h1>
         <p>__SALARYTRIO_TOOL_INTRO__</p>
         <ul class="chips" aria-label="About these figures">
-          <li id="tool-chip-year">Tax year __SALARYTRIO_TOOL_YEAR__</li>
+          <li id="tool-chip-year">__SALARYTRIO_TOOL_CHIP__</li>
           <li>Checked <time datetime="__SALARYTRIO_TOOL_CHECKED_ISO__">__SALARYTRIO_TOOL_CHECKED__</time></li>
           <li>Runs in your browser</li>
           <li><a href="#how">How it’s worked out</a></li>
@@ -56,12 +56,7 @@ __SALARYTRIO_TOOL_STYLE__
         <h2>__SALARYTRIO_TOOL_FORM_TITLE__</h2>
         <div class="field-grid">
 __SALARYTRIO_TOOL_FIELDS__
-          <label class="field">Tax year
-            <select id="tool-year" autocomplete="off">
-              <option value="2027" selected>2027</option>
-              <option value="2026">2026</option>
-            </select>
-          </label>
+__SALARYTRIO_TOOL_YEAR_FIELD__
         </div>
 __SALARYTRIO_TOOL_RESULTS__
         <p class="status" id="tool-status" role="status"></p>
@@ -127,7 +122,7 @@ __SALARYTRIO_TOOL_LIB__
 
     // Whole dollars and cents typed in a money field -> BigInt cents, or null.
     function readCents(el, { allowZero = true } = {}) {
-      const text = cleanAmount(el.value, { code: 'USD', symbol: '$' }).replaceAll(',', '');
+      const text = cleanAmount(el.value, TOOL.currency).replaceAll(',', '');
       const ok = /^(\d+)(\.\d{0,2})?$/.test(text) && text.length <= 13;
       const value = ok ? BigInt(text.split('.')[0]) * 100n + BigInt(((text.split('.')[1] || '') + '00').slice(0, 2)) : null;
       const valid = value !== null && (allowZero || value > 0n);
@@ -159,8 +154,10 @@ __SALARYTRIO_TOOL_LIB__
           return;
         }
         statusEl.textContent = '';
-        inputs.year = yearEl.value;
-        out('tool-chip-year').textContent = `Tax year ${yearEl.value}`;
+        if (yearEl) {
+          inputs.year = yearEl.value;
+          out('tool-chip-year').textContent = `Tax year ${yearEl.value}`;
+        }
         const view = TOOL_VIEW(inputs, incomeTax);
         for (const [id, text] of Object.entries(view)) if (out(id)) out(id).textContent = text;
         if (typeof afterView === 'function') afterView(view, inputs);

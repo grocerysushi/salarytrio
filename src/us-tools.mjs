@@ -315,4 +315,107 @@ ${row('Total value', 'c-value', 'net')}
       };
     },
   },
+  {
+    slug: 'pro-rata-salary-calculator',
+    name: 'Pro-rata salary calculator',
+    menuNote: 'Part-time pay and holiday',
+    noTaxYear: true,
+    chip: 'UK holiday rules',
+    currency: { code: 'GBP', symbol: '£' },
+    title: 'Pro-Rata Salary Calculator: Part-Time Pay & Holiday',
+    description: 'Work out a pro-rata salary for part-time or term-time hours: yearly, monthly and weekly pay, the hourly rate and your statutory holiday entitlement.',
+    h1: 'Pro-rata salary calculator.',
+    intro: 'Enter the full-time salary and your hours to see what a part-time or term-time job really pays, per year, month and week, and how much paid holiday you are due.',
+    formTitle: 'The job',
+    fields: () => [
+      field('pr-salary', 'Full-time salary (£)', '30000', 'The salary advertised for full-time hours, sometimes shown as “FTE”.'),
+      `          <label class="field">Full-time hours per week
+            <input id="pr-ft" type="number" step="any" min="1" max="100" value="37.5">
+          </label>`,
+      `          <label class="field">Your hours per week
+            <input id="pr-pt" type="number" step="any" min="0.5" max="100" value="22.5">
+          </label>`,
+      `          <label class="field">Days you work per week
+            <input id="pr-days" type="number" step="any" min="0.5" max="7" value="3">
+          </label>`,
+      `          <label class="field wide">Paid weeks per year
+            <input id="pr-weeks" type="number" step="any" min="1" max="52" value="52">
+            <small>Leave at 52 for a year-round job. For term-time pay, use the weeks your employer pays, usually the weeks worked plus holiday weeks (often 43 to 46).</small>
+          </label>`,
+    ].join('\n'),
+    defaults: { salary: D(30000), ftHours: 3750n, ptHours: 2250n, days: 300n, weeks: 5200n },
+    view: 'proRataView',
+    results: `        <div class="hero-out" aria-live="polite">
+          <div>
+            <div class="lbl">Pro-rata salary</div>
+            <div class="sub" id="pr-share">__V_pr-share__</div>
+          </div>
+          <div class="val" id="pr-pay">__V_pr-pay__</div>
+        </div>
+        <table class="breakdown" aria-label="Pro-rata pay">
+          <tbody>
+${row('Per month', 'pr-month')}
+${row('Per week (over the year)', 'pr-week')}
+${row('Hourly rate', 'pr-hourly')}
+${row('Statutory holiday a year', 'pr-holiday', 'net')}
+          </tbody>
+        </table>`,
+    script: `    const TOOL_VIEW = (inputs) => proRataView(inputs);
+    const hundredths = (value) => BigInt(Math.round(value * 100));
+    function readInputs() {
+      const salary = readCents(out('pr-salary'), { allowZero: false });
+      const ft = readNumber(out('pr-ft'), { min: 1, max: 100 });
+      const pt = readNumber(out('pr-pt'), { min: 0.5, max: 100 });
+      const days = readNumber(out('pr-days'), { min: 0.5, max: 7 });
+      const weeks = readNumber(out('pr-weeks'), { min: 1, max: 52 });
+      if (salary === null) return 'Enter the full-time salary, such as 30000.';
+      if (ft === null || pt === null) return 'Enter the full-time hours and your hours.';
+      if (days === null) return 'Enter the days you work, from 0.5 to 7.';
+      if (weeks === null) return 'Enter paid weeks between 1 and 52.';
+      return { salary, ftHours: hundredths(ft), ptHours: hundredths(pt), days: hundredths(days), weeks: hundredths(weeks) };
+    }`,
+    guide: ({ view }) => {
+      const v = view({ salary: D(30000), ftHours: 3750n, ptHours: 2250n, days: 300n, weeks: 5200n });
+      const term = view({ salary: D(24000), ftHours: 3700n, ptHours: 3000n, days: 500n, weeks: 4500n });
+      return `
+      <h2>How pro-rata pay is worked out</h2>
+      <p>“Pro rata” means in proportion. A part-time job advertised at a full-time salary pays that salary multiplied by your hours divided by the full-time hours. The hourly rate stays the same; only the hours change.</p>
+      <p><strong>Pro-rata salary = full-time salary × your hours ÷ full-time hours × paid weeks ÷ 52</strong></p>
+      <h3>Worked example</h3>
+      <p>A £30,000 job with a 37.5-hour week, worked for 22.5 hours over 3 days, pays ${v['pr-pay']} a year (${v['pr-share']}): ${v['pr-month']} a month at the same hourly rate of ${v['pr-hourly']}.</p>
+      <h3>Term-time contracts</h3>
+      <p>School and college roles are often paid for part of the year, spread over 12 monthly payments. Employers use different week counts, so check the number of paid weeks in your contract. A £24,000 full-time role on 30 of 37 hours, paid for 45 weeks, comes to ${term['pr-pay']} a year.</p>
+      <h3>Holiday entitlement</h3>
+      <p>Almost every worker in Great Britain is entitled to 5.6 weeks of paid holiday a year. For someone working a fixed number of days, that is 5.6 times the days worked each week, capped at 28 days, and bank holidays can count towards it. Working 3 days a week gives ${v['pr-holiday']}.</p>`;
+    },
+    leavesOut: [
+      'Income tax, National Insurance and pension contributions: see the UK take-home pay calculator for what the pro-rata salary leaves you.',
+      'Holiday for irregular-hours and part-year workers, which is worked out as 12.07% of hours worked in each pay period.',
+      'Contractual holiday above the statutory minimum.',
+    ],
+    sources: [
+      ['GOV.UK: Holiday entitlement', 'https://www.gov.uk/holiday-entitlement-rights'],
+      ['GOV.UK: Calculate holiday entitlement', 'https://www.gov.uk/calculate-your-holiday-entitlement'],
+      ['GOV.UK: Part-time workers’ rights', 'https://www.gov.uk/part-time-worker-rights'],
+    ],
+    related: [
+      ['/uk-take-home-pay-calculator', 'UK take-home pay calculator'],
+      ['/', 'Salary converter (hourly, monthly, yearly)'],
+      ['/pay-raise-calculator', 'Pay raise calculator'],
+      ['/compare-job-offers', 'Compare job offers'],
+    ],
+    examples: ({ view }) => {
+      const hours = [7.5, 15, 16, 18.75, 20, 22.5, 24, 25, 30, 32];
+      return {
+        title: 'Pro-rata pay on a £30,000 full-time salary',
+        lede: 'Against a 37.5-hour full-time week, paid all year. Every £10,000 of full-time salary scales the same way.',
+        head: ['Hours a week', 'Share of full time', 'Pro-rata salary', 'Per month', 'Per week'],
+        rows: hours.map((h) => {
+          const days = BigInt(Math.min(5, Math.ceil(h / 7.5)) * 100);
+          const v = view({ salary: D(30000), ftHours: 3750n, ptHours: BigInt(Math.round(h * 100)), days, weeks: 5200n });
+          return [`${h} hours`, v['pr-share'].replace(' of full-time pay', ''), v['pr-pay'], v['pr-month'], v['pr-week']];
+        }),
+      };
+    },
+  },
 ];

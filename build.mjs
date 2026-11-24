@@ -829,7 +829,7 @@ function staticContent(file) {
   for (const tool of usTools) {
     const viewFn = views[tool.view];
     const ctx = { view: (inputs) => viewFn(inputs, incomeTax) };
-    const view = ctx.view({ ...tool.defaults, year: '2027' });
+    const view = ctx.view(tool.noTaxYear ? { ...tool.defaults } : { ...tool.defaults, year: '2027' });
     const pageUrl = `${siteUrl}/${tool.slug}`;
     const examples = tool.examples(ctx);
     const examplesHtml = `          <thead><tr>${examples.head.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead>
@@ -855,13 +855,20 @@ ${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${esc
           operatingSystem: 'Any',
           isAccessibleForFree: true,
           dateModified: TAX_CHECKED,
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          offers: { '@type': 'Offer', price: '0', priceCurrency: (tool.currency ?? { code: 'USD' }).code },
         },
       ],
     }, null, 2).replace(/^/gm, '    ');
-    const config = JSON.stringify({ ids: Object.keys(view), states: tool.view === 'bonusView' ? stateRules : null });
+    const currency = tool.currency ?? { code: 'USD', symbol: '$' };
+    const config = JSON.stringify({ ids: Object.keys(view), currency, states: tool.view === 'bonusView' ? stateRules : null });
+    const yearField = tool.noTaxYear ? '' : `          <label class="field">Tax year
+            <select id="tool-year" autocomplete="off">
+              <option value="2027" selected>2027</option>
+              <option value="2026">2026</option>
+            </select>
+          </label>`;
     const fields = { STYLE: thStyle, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), SLUG: tool.slug, JSONLD: jsonLd,
-      H1: escapeHtml(tool.h1), INTRO: escapeHtml(tool.intro), YEAR: '2027', CHECKED_ISO: TAX_CHECKED, CHECKED: checkedLabel,
+      H1: escapeHtml(tool.h1), INTRO: escapeHtml(tool.intro), CHIP: escapeHtml(tool.chip ?? 'Tax year 2027'), YEAR_FIELD: yearField, CHECKED_ISO: TAX_CHECKED, CHECKED: checkedLabel,
       FORM_TITLE: escapeHtml(tool.formTitle), FIELDS: tool.fields(states), RESULTS: tool.results, GUIDE: tool.guide(ctx).trim(),
       LEAVES_OUT: tool.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
       SOURCES: tool.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),

@@ -75,3 +75,24 @@ export function contractorView({ salary, benefits, gross1099, expenses, hours, y
     'c-value': usd(c.net),
   };
 }
+
+// Pro-rata pay for part-time or part-year work, and statutory holiday (UK: 5.6 weeks, at
+// most 28 days). Hours and days are in hundredths (3750n = 37.5 hours).
+export function proRataView({ salary, ftHours, ptHours, days, weeks }) {
+  const gbp = (value) => `£${usdText(value)}`;
+  const round = (n, d) => (n * 2n + d) / (2n * d);
+  const pay = round(salary * ptHours * weeks, ftHours * 5200n);
+  const share = round(ptHours * weeks * 1000000n, ftHours * 5200n); // percent x 10,000
+  const hourly = round(salary * 100n, ftHours * 52n);
+  const holidayDays = (days * 56n) / 10n < 2800n ? (days * 56n) / 10n : 2800n; // hundredths of a day
+  const holidayHours = round(ptHours * holidayDays, days); // hundredths of an hour
+  const two = (h) => { const s = `${h / 100n}.${(h % 100n).toString().padStart(2, '0')}`; return s.replace(/\.?0+$/, ''); };
+  return {
+    'pr-pay': gbp(pay),
+    'pr-share': `${two(round(share, 100n))}% of full-time pay`,
+    'pr-month': gbp(round(pay, 12n)),
+    'pr-week': gbp(round(pay, 52n)),
+    'pr-hourly': gbp(hourly),
+    'pr-holiday': `${two(holidayDays)} days (${two(holidayHours)} hours)`,
+  };
+}
