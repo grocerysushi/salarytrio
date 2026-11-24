@@ -23,6 +23,8 @@ for (const asset of [
   'manifest.webmanifest',
   '7f3a9c4e2b81d605a4e9f1c3b728d506.txt',
   'privacy.html',
+  'about.html',
+  'contact.html',
   '404.html',
   'work-hours-by-country.html',
   'favicon.ico',
@@ -194,7 +196,7 @@ assert.equal(engine.calc_offer(0, write1('85000'), write2('5000'), 2, 2, 4500, 5
 assert.equal(engine.calc_offer(1, write1('90000'), write2('5000'), 2, 2, 4000, 52, 25), 1);
 assert.equal(engine.diff_offers(2) & 3, 1);
 
-// 4. Verify the 6 functional pages and sitemap
+// 4. Verify the 6 functional pages, About and Contact, and the sitemap
 const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
 const pages = [
   ['', 'index.html'],
@@ -203,6 +205,8 @@ const pages = [
   ['overtime-calculator', 'overtime-calculator.html'],
   ['freelance-rate-calculator', 'freelance-rate-calculator.html'],
   ['work-hours-by-country', 'work-hours-by-country.html'],
+  ['about', 'about.html'],
+  ['contact', 'contact.html'],
 ];
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
@@ -296,7 +300,7 @@ for (const [, file] of pages) {
 // The privacy notice must describe it.
 {
   const tagged = ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
-    'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html'];
+    'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html'];
   let id = null;
   for (const file of tagged) {
     const html = readFileSync(join(dist, file), 'utf8');
@@ -336,5 +340,15 @@ for (const [, file] of pages) {
   assert.ok(privacy.includes('id="consent-settings"') && privacy.includes('showRevocationMessage'),
     'Privacy notice must let visitors reopen the consent message');
 }
+
+// 10. Trust pages: every page links to About, Contact and Privacy, and Contact names a real address.
+for (const file of ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
+  'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html']) {
+  const html = readFileSync(join(dist, file), 'utf8');
+  for (const href of ['/about', '/contact', '/privacy']) {
+    assert.ok(html.includes(`href="${href}"`), `${file} must link to ${href}`);
+  }
+}
+assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailto:contact@salarytrio.com"'), 'Contact page must give the contact address');
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

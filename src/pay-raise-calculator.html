@@ -231,6 +231,8 @@
       .comp-table td.pos { color: #000; font-weight: 700; }
     }
     .field input[aria-invalid="true"] { border-color: #ff8a80; }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+    .footer-links a { color: inherit; text-underline-offset: .18em; }
   </style>
 </head>
 <body>
@@ -332,7 +334,11 @@
 
   <footer class="page-footer shell">
     <p>All calculations run in your browser. Figures are gross pay before tax.</p>
-    <a href="/privacy">Privacy</a>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
   </footer>
 
   <script>

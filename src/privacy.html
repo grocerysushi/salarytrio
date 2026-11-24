@@ -55,7 +55,8 @@
       content: "";
       transform: rotate(-12deg);
     }
-    .masthead a { font-size: .875rem; }
+    .masthead > a:last-child { font-size: .875rem; }
+    .wordmark { text-decoration: none; }
     main { padding-block: clamp(2.5rem, 8vw, 5.5rem); }
     article { max-width: 44rem; }
     h1 {
@@ -81,11 +82,23 @@
       cursor: pointer;
     }
     .consent-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .page-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 4rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
   </style>
 </head>
 <body>
   <header class="masthead shell">
-    <div class="wordmark"><span class="mark" aria-hidden="true"></span>SalaryTrio</div>
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
     <a href="/">Back to calculator</a>
   </header>
   <main class="shell">
@@ -129,6 +142,14 @@
       </section>
     </article>
   </main>
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser.</p>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </footer>
   <script>
     // Reopens Google's consent message (AdSense Privacy & messaging) so choices can be changed.
     document.getElementById('consent-settings').addEventListener('click', () => {

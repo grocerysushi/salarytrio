@@ -186,6 +186,8 @@
     @media (max-width: 48rem) {
       .notes { grid-template-columns: minmax(0, 1fr); }
     }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+    .footer-links a { color: inherit; text-underline-offset: .18em; }
   </style>
 </head>
 <body>
@@ -265,7 +267,11 @@
 
   <footer class="page-footer shell">
     <p>Figures reflect common statutory and full-time contractual norms; verify your individual contract or collective agreement.</p>
-    <a href="/privacy">Privacy</a>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
   </footer>
 
   <script>

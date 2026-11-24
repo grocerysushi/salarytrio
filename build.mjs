@@ -163,6 +163,8 @@ for (const file of wasmPages) {
 const staticFiles = [
   'work-hours-by-country.html',
   'privacy.html',
+  'about.html',
+  'contact.html',
   '404.html',
   'og-image.png',
   'icon-192.png',
@@ -194,6 +196,8 @@ const indexableSlugs = [
   'overtime-calculator',
   'freelance-rate-calculator',
   'work-hours-by-country',
+  'about',
+  'contact',
 ];
 const sitemapUrls = indexableSlugs
   .map((slug) => `  <url>\n    <loc>${slug ? `${siteUrl}/${slug}` : `${siteUrl}/`}</loc>\n  </url>`)

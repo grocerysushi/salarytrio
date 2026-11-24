@@ -226,6 +226,8 @@
       .hero-out { background: #f2f2ea; border: 1px solid #999; }
     }
     .field input[aria-invalid="true"] { border-color: #ff8a80; }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+    .footer-links a { color: inherit; text-underline-offset: .18em; }
   </style>
 </head>
 <body>
@@ -319,7 +321,11 @@
 
   <footer class="page-footer shell">
     <p>All calculations run in your browser. Gross revenue estimates before personal income tax.</p>
-    <a href="/privacy">Privacy</a>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
   </footer>
 
   <script>

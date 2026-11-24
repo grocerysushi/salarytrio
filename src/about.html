@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Who runs SalaryTrio, where its tax figures come from, how they are kept current, and how the site is funded.">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="About SalaryTrio">
+  <meta property="og:description" content="Who runs SalaryTrio, where its tax figures come from, how they are kept current, and how the site is funded.">
+  <meta property="og:url" content="https://salarytrio.com/about">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="canonical" href="https://salarytrio.com/about">
+  <title>About | SalaryTrio</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      "name": "About SalaryTrio",
+      "url": "https://salarytrio.com/about",
+      "dateModified": "2026-11-23",
+      "mainEntity": {
+        "@type": "Organization",
+        "name": "SalaryTrio",
+        "url": "https://salarytrio.com/",
+        "logo": "https://salarytrio.com/icon-512.png",
+        "email": "contact@salarytrio.com",
+        "sameAs": ["https://github.com/grocerysushi/salarytrio"]
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: .62rem;
+      font-size: 1.44rem;
+      font-weight: 750;
+      letter-spacing: -.075em;
+      text-decoration: none;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: .46rem;
+      background: var(--ink);
+    }
+    .mark::before {
+      width: .98rem;
+      height: .98rem;
+      border: 1.5px solid var(--lime);
+      box-shadow: inset 0 -.34rem 0 var(--lime);
+      content: "";
+      transform: rotate(-12deg);
+    }
+    .masthead > a:last-child { font-size: .875rem; }
+    main { padding-block: clamp(2.5rem, 8vw, 5.5rem); }
+    article { max-width: 44rem; }
+    h1 {
+      margin: 0;
+      font-size: clamp(3.65rem, 9vw, 6rem);
+      font-weight: 750;
+      letter-spacing: -.085em;
+      line-height: .98;
+    }
+    .lede { margin: 1.1rem 0 1.8rem; color: var(--muted); font-size: 1.15rem; line-height: 1.55; }
+    section { padding-block: 1.3rem; border-top: 1px solid var(--rule); }
+    h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.035em; }
+    section p, section li { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+    section p { margin: .55rem 0 0; }
+    section ul { margin: .55rem 0 0; padding-left: 1.2rem; }
+    .page-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      min-height: 4rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .footer-links { display: inline-flex; flex-wrap: wrap; gap: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <a href="/">Back to calculator</a>
+  </header>
+  <main class="shell">
+    <article aria-labelledby="about-title">
+      <h1 id="about-title">About</h1>
+      <p class="lede">SalaryTrio is an independent set of pay calculators. It turns an hourly, monthly or yearly figure into the others, shows what time off does to it, and estimates take-home pay after tax.</p>
+
+      <section aria-labelledby="what">
+        <h2 id="what">What is here</h2>
+        <ul>
+          <li><a href="/">Salary calculator</a>: hourly, bi-weekly, monthly and yearly pay in 155 currencies, with take-home estimates for the US, UK, Canada, Australia, India, the eurozone and Japan.</li>
+          <li><a href="/compare-job-offers">Job offer comparison</a>: base, bonus, hours and paid leave side by side, as an effective hourly rate.</li>
+          <li><a href="/pay-raise-calculator">Pay raise</a>, <a href="/overtime-calculator">overtime</a> and <a href="/freelance-rate-calculator">freelance rate</a> calculators.</li>
+          <li><a href="/work-hours-by-country">Work hours by country</a>: standard weekly hours and paid leave for 30 countries.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sources">
+        <h2 id="sources">Where the numbers come from</h2>
+        <p>Pay conversions are plain arithmetic on the hours and weeks you enter, done in exact decimal so nothing drifts by a cent. The formulas are written out on the home page under <a href="/#method">How the numbers are worked out</a>.</p>
+        <p>Tax estimates use the published rates and thresholds for each country's current tax year: IRS figures for the US, HMRC for the UK, the CRA payroll formulas (T4127) for Canada, the ATO for Australia and the Income Tax Department for India. Each schedule lists its source and what it leaves out <a href="/#tax-method">next to the calculator</a>. The eurozone and Japan schedules are rough benchmarks and are labelled that way.</p>
+      </section>
+
+      <section aria-labelledby="current">
+        <h2 id="current">Keeping it current</h2>
+        <p>Tax figures were last checked against those sources on <time datetime="2026-11-23">November 23, 2026</time>. They are updated when a country publishes rates for a new tax year. The US, UK, Canadian, Australian and Indian schedules are checked by automated tests against worked examples, so a change that breaks one is caught before it goes live.</p>
+        <p>If a figure looks wrong, please <a href="/contact">tell us</a> with the country, the amount you entered and what you expected. Corrections come first.</p>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">What it is not</h2>
+        <p>The take-home figures are estimates for one common case: a single employee with standard deductions. They are not tax, legal or financial advice, and your payslip can differ because of credits, benefits, pension contributions or local taxes the schedule does not model.</p>
+      </section>
+
+      <section aria-labelledby="funding">
+        <h2 id="funding">How it is funded and built</h2>
+        <p>SalaryTrio is free and is paid for by advertising. It is not affiliated with any employer, payroll company or government. Advertisers have no say over the calculators or the figures.</p>
+        <p>Every calculation runs in your browser, so the amounts you type are not sent anywhere; the <a href="/privacy">privacy notice</a> has the details. The source code is open under the MIT licence on <a href="https://github.com/grocerysushi/salarytrio">GitHub</a>.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser.</p>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </footer>
+</body>
+</html>
