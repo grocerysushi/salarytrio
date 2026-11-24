@@ -542,6 +542,32 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   assert.ok(checked >= 50, `Expected hand-worked state checks, found ${checked}`);
 }
 
+// 13c. UK in JS (src/country-tax.mjs): rest of UK equals engine regime 2 to the penny;
+// Scotland, student loans and pensions match HMRC's figures; the page's prose agrees.
+{
+  const { ukTax, countryTakeHome } = await import(new URL('./src/country-tax.mjs', import.meta.url).href);
+  for (let g = 0; g <= 260000; g += 1234.56) {
+    const amount = g.toFixed(2);
+    const engineUk = tax(amount, 2);
+    const js = countryTakeHome('UK', BigInt(Math.round(g * 100)), {}, 4000, 52);
+    assert.deepEqual([js.tax, js.social, js.year, js.effective], [engineUk.income, engineUk.social, engineUk.net, engineUk.effective], `UK JS vs engine at £${amount}`);
+  }
+  const pence = (x) => String(x);
+  // Scottish taxpayer, HMRC 2026/27 bands: £30,000 -> 3,451.07; £110,000 (allowance 7,570) -> 37,482.05.
+  assert.equal(pence(ukTax(3000000n, { region: 'scotland' }).income), '345107');
+  assert.equal(pence(ukTax(11000000n, { region: 'scotland' }).income), '3748205');
+  // Plan 2 on £40,000: 9% x 10,615 = 955.35. Salary sacrifice of 5% lowers tax, NI and the loan.
+  assert.equal(pence(ukTax(4000000n, { loan: '2' }).extras[0].cents), '95535');
+  const sac = ukTax(4000000n, { region: 'scotland', loan: '2', pensionPct: '5', pensionType: 'sacrifice' });
+  assert.deepEqual([sac.income, sac.social, sac.extras[0].cents, sac.extras[1].cents].map(pence), ['513107', '203440', '77535', '200000']);
+  const uk = readFileSync(join(dist, 'uk-take-home-pay-calculator.html'), 'utf8');
+  const gbp = (p) => `£${(Number(p) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
+  for (const [g, figure] of [[2500000n, ukTax(2500000n, {}).income - ukTax(2500000n, { region: 'scotland' }).income], [3500000n, ukTax(3500000n, { region: 'scotland' }).income - ukTax(3500000n, {}).income], [6000000n, ukTax(6000000n, { region: 'scotland' }).income - ukTax(6000000n, {}).income]]) {
+    assert.ok(uk.includes(gbp(figure)), `UK page should quote ${gbp(figure)} (from £${g / 100n})`);
+  }
+  assert.ok(uk.includes('data-opt="region"') && uk.includes('function ukTax('), 'UK page options and inlined code');
+}
+
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
 {
   const page = (slug) => readFileSync(join(dist, `${slug}.html`), 'utf8');

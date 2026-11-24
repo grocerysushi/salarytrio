@@ -73,12 +73,41 @@ export const countries = [
     name: 'United Kingdom',
     short: 'UK',
     regime: 2,
+    // Computed by src/country-tax.mjs (ukTax), which matches engine regime 2 exactly for the
+    // rest of the UK and adds Scotland, student loans and pensions.
+    jsCountry: 'UK',
+    options: `          <label class="field">Where you live
+            <select id="th-region" data-opt="region" autocomplete="off">
+              <option value="ruk" selected>England, Wales or N. Ireland</option>
+              <option value="scotland">Scotland</option>
+            </select>
+          </label>
+          <label class="field">Student loan
+            <select id="th-loan" data-opt="loan" autocomplete="off">
+              <option value="" selected>None</option>
+              <option value="1">Plan 1</option>
+              <option value="2">Plan 2</option>
+              <option value="4">Plan 4 (Scotland)</option>
+              <option value="5">Plan 5</option>
+            </select>
+          </label>
+          <label class="field">Pension (% of salary)
+            <input id="th-pension" data-opt="pensionPct" type="text" inputmode="decimal" value="0" autocomplete="off">
+          </label>
+          <label class="field">Pension scheme
+            <select id="th-pension-type" data-opt="pensionType" autocomplete="off">
+              <option value="sacrifice" selected>Salary sacrifice</option>
+              <option value="netpay">Net pay arrangement</option>
+              <option value="ras">Relief at source</option>
+            </select>
+          </label>
+          <label class="field check"><input id="th-postgrad" data-opt="postgrad" type="checkbox" autocomplete="off"> Postgraduate loan</label>`,
     currency: { code: 'GBP', symbol: '£', precision: 2 },
     taxYear: '2026/27',
     title: 'UK Take-Home Pay & PAYE Tax Calculator 2026/27',
     h1: 'UK take-home pay calculator.',
-    description: 'Work out your UK take-home pay for 2026/27: income tax and National Insurance on any salary, with monthly pay and a table of common salaries.',
-    intro: 'Enter your salary to see PAYE income tax, National Insurance and what reaches your bank account each month, using the 2026/27 rates for England, Wales and Northern Ireland.',
+    description: 'Work out your UK take-home pay for 2026/27: income tax (including Scotland), National Insurance, student loan and pension on any salary.',
+    intro: 'Enter your salary to see PAYE income tax, National Insurance and what reaches your bank account each month for 2026/27. Choose Scotland for Scottish income tax, and add a student loan or pension.',
     taxLabel: 'Income tax',
     socialLabel: 'National Insurance',
     hours: '37.5',
@@ -104,14 +133,36 @@ export const countries = [
       <h3>National Insurance</h3>
       <p>Employees pay Class 1 National Insurance at 8% on pay between £12,570 and £50,270 a year, and 2% on everything above £50,270. Unlike income tax it is worked out on each pay period, so the yearly figure here assumes the same pay every month.</p>
       <h3>Worked example</h3>
-      <p>On a £35,000 salary, £22,430 is taxed at 20% (£4,486.00) and the same £22,430 attracts 8% National Insurance (£1,794.40). That leaves £28,719.60 a year, or £2,393.30 a month.</p>`,
+      <p>On a £35,000 salary, £22,430 is taxed at 20% (£4,486.00) and the same £22,430 attracts 8% National Insurance (£1,794.40). That leaves £28,719.60 a year, or £2,393.30 a month.</p>
+      <h3>Scottish income tax, 2026/27</h3>
+      <p>If you live in Scotland, income tax has six bands, applied to pay above your Personal Allowance. National Insurance is the same as in the rest of the UK.</p>
+      <table class="band-table">
+        <thead><tr><th scope="col">Band</th><th scope="col">Pay with the full allowance</th><th scope="col">Rate</th></tr></thead>
+        <tbody>
+          <tr><td>Starter</td><td>£12,571 to £16,537</td><td>19%</td></tr>
+          <tr><td>Basic</td><td>£16,538 to £29,526</td><td>20%</td></tr>
+          <tr><td>Intermediate</td><td>£29,527 to £43,662</td><td>21%</td></tr>
+          <tr><td>Higher</td><td>£43,663 to £75,000</td><td>42%</td></tr>
+          <tr><td>Advanced</td><td>£75,001 to £125,140</td><td>45%</td></tr>
+          <tr><td>Top</td><td>Over £125,140</td><td>48%</td></tr>
+        </tbody>
+      </table>
+      <p>Below about £33,500 a Scottish taxpayer pays slightly less income tax than in England (£39.67 less at £25,000); above it, more. On £35,000 the difference is £15.07, on £60,000 it is £1,750.05.</p>
+      <h3>Student loans</h3>
+      <p>Repayments are 9% of pay above your plan’s threshold (6% for a postgraduate loan, which you repay alongside any undergraduate plan): Plan 1 £26,900, Plan 2 £29,385, Plan 4 £33,795, Plan 5 £25,000 and postgraduate £21,000 a year for 2026/27. On £40,000 with a Plan 2 loan that is £955.35 a year.</p>
+      <h3>Pensions</h3>
+      <p>With <strong>salary sacrifice</strong> the contribution comes off your pay before income tax and National Insurance. A <strong>net pay arrangement</strong> takes it before income tax but not National Insurance. With <strong>relief at source</strong> it comes from pay after tax and your provider adds 20% basic-rate relief, so 80p of every £1 comes from you; higher-rate relief is claimed separately. Under auto-enrolment, at least 5% comes from you and 3% from your employer, on qualifying earnings between £6,240 and £50,270.</p>`,
     leavesOut: [
-      'Scottish income tax, which has six bands and different thresholds.',
-      'Pension contributions, including salary sacrifice, which lower both tax and National Insurance.',
-      'Student and postgraduate loan repayments.',
-      'Benefits in kind, other income, and tax codes other than 1257L.',
+      'Pensions worked out on qualifying earnings only; the percentage here applies to the whole salary.',
+      'Higher-rate pension relief claimed through Self Assessment under relief at source.',
+      'Benefits in kind, other income, and tax codes other than 1257L (or S1257L in Scotland).',
+      'Student loan deductions, which payroll rounds down each pay period, so the yearly total can be slightly lower.',
     ],
     sources: [
+      ['HMRC: Rates and thresholds for employers 2026 to 2027 (Scottish bands, student loans)', 'https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027'],
+      ['GOV.UK: Scottish Income Tax', 'https://www.gov.uk/scottish-income-tax'],
+      ['GOV.UK: Repaying your student loan', 'https://www.gov.uk/repaying-your-student-loan/what-you-pay'],
+      ['GOV.UK: Tax on your private pension contributions', 'https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief'],
       ['GOV.UK: Income Tax rates and Personal Allowances', 'https://www.gov.uk/income-tax-rates'],
       ['GOV.UK: Income over £100,000', 'https://www.gov.uk/income-tax-rates/income-over-100000'],
       ['GOV.UK: National Insurance rates', 'https://www.gov.uk/national-insurance/how-much-you-pay'],

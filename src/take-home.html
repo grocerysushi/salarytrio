@@ -140,6 +140,8 @@ __SALARYTRIO_TH_JSONLD__
     .breakdown td { font-family: var(--mono); }
     .breakdown tr.net th, .breakdown tr.net td { color: var(--lime); font-weight: 700; }
     .rates { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .9rem 0 0; color: var(--panel-muted); font: .85rem var(--mono); }
+    .field.check { display: flex; align-items: center; gap: .55rem; }
+    .field.check input { width: auto; min-height: 0; }
     .year-note { margin: .7rem 0 0; color: var(--panel-muted); font-size: .82rem; line-height: 1.45; }
     .status { min-height: 1.2em; margin: .6rem 0 0; color: #ff8a80; font-size: .85rem; }
     .guide {
@@ -398,6 +400,30 @@ __SALARYTRIO_STATE_TAX_JS__
         }
       }
 
+      // Options for countries computed in JS (data-opt fields), e.g. UK region and loans.
+      function readOptions() {
+        const opts = {};
+        for (const el of document.querySelectorAll('[data-opt]')) opts[el.dataset.opt] = el.type === 'checkbox' ? el.checked : el.value;
+        return opts;
+      }
+      function syncExtraRows(payroll) {
+        const netRow = out('th-net').closest('tr');
+        const rows = [...document.querySelectorAll('tr.state-row')];
+        if (rows.length === payroll.length && rows.every((row, i) => row.cells[0].textContent === payroll[i].label)) return;
+        rows.forEach((row) => row.remove());
+        payroll.forEach((item, i) => {
+          const tr = document.createElement('tr');
+          tr.className = 'state-row';
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = item.label;
+          const td = document.createElement('td');
+          td.id = `th-state-payroll-${i}`;
+          tr.append(th, td);
+          netRow.before(tr);
+        });
+      }
+
       function compute() {
         const bytes = encoder.encode(cleanAmount(amountEl.value, TH.currency));
         const period = Number(periodEl.value);
@@ -422,6 +448,27 @@ __SALARYTRIO_STATE_TAX_JS__
         }
         const gross = money(2);
         const grossPlain = plain(2);
+        if (TH.jsCountry) {
+          const opts = readOptions();
+          const pensionEl = out('th-pension');
+          if (pensionEl) {
+            const pct = parsePercent(pensionEl.value);
+            const valid = pct !== null && pct <= 100;
+            markValidity(pensionEl, valid);
+            if (!valid) return clear('Enter a pension percentage between 0% and 100%.');
+            opts.pensionPct = String(pct);
+          }
+          markValidity(amountEl, true);
+          statusEl.textContent = '';
+          const [whole, frac = ''] = grossPlain.replaceAll(',', '').split('.');
+          const r = countryTakeHome(TH.jsCountry, BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2)), opts, hours100, weeks);
+          out('th-gross').textContent = gross;
+          out('th-tax').textContent = `${s}${r.tax}`;
+          if (out('th-social')) out('th-social').textContent = `${s}${r.social}`;
+          syncExtraRows(r.payroll);
+          r.payroll.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
+          return showFigures(r);
+        }
         input.set(bytes);
         const onTaxable = Boolean(active.state && (active.state.localOnTaxable || active.state.localOnTax));
         const engineExtraBp = onTaxable ? 0 : Math.round(extra * 100);
@@ -449,6 +496,10 @@ __SALARYTRIO_STATE_TAX_JS__
           withState.payroll.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
           figures = withState;
         }
+        showFigures(figures);
+      }
+
+      function showFigures(figures) {
         const cash = (text) => `${s}${groupForCurrency(text)}`;
         out('th-net-month').textContent = cash(figures.month);
         out('th-net-year').textContent = `${cash(figures.year)} a year`;
@@ -459,7 +510,7 @@ __SALARYTRIO_STATE_TAX_JS__
         out('th-marg').textContent = `Marginal rate ${figures.marginal}%`;
       }
 
-      for (const el of [amountEl, periodEl, hoursEl, weeksEl, extraEl].filter(Boolean)) {
+      for (const el of [amountEl, periodEl, hoursEl, weeksEl, extraEl, ...document.querySelectorAll('[data-opt]')].filter(Boolean)) {
         el.addEventListener('input', compute);
         el.addEventListener('change', compute);
       }

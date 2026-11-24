@@ -389,6 +389,8 @@ const takeHomeTemplate = readFileSync(join(root, 'src', 'take-home.html'), 'utf8
 // State pages add state tax on top of the engine's federal figures (src/state-tax.mjs);
 // the same file is inlined into each page so the calculator and the static figures agree.
 const { withStateTax } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);
+const { countryTakeHome } = await import(pathToFileURL(join(root, 'src', 'country-tax.mjs')).href);
+const countryTaxJs = readFileSync(join(root, 'src', 'country-tax.mjs'), 'utf8').replace(/^export /gm, '');
 const stateTaxJs = readFileSync(join(root, 'src', 'state-tax.mjs'), 'utf8').replace(/^export /gm, '');
 const { instance: buildEngineInstance } = await WebAssembly.instantiate(wasm);
 const buildEngine = buildEngineInstance.exports;
@@ -411,6 +413,12 @@ function takeHome(country, amount, hours100, extraBp = 0) {
     throw new Error(`${country.slug}: engine rejected ${amount}`);
   }
   const gross = engineSlot(2);
+  // Countries computed in JS (src/country-tax.mjs) with their default options.
+  if (country.jsCountry) {
+    const [whole, frac = ''] = gross.replaceAll(',', '').split('.');
+    const cents = BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2));
+    return countryTakeHome(country.jsCountry, cents, country.optionDefaults ?? {}, hours100, 52);
+  }
   if (buildEngine.calc_tax(engineInput(amount), 2, precision, hours100, 52, country.regime, engineExtra) !== 1) {
     throw new Error(`${country.slug}: calc_tax rejected ${amount}`);
   }
@@ -500,7 +508,9 @@ for (const country of takeHomePages) {
   const socialRow = country.socialLabel
     ? `            <tr><th scope="row">${escapeHtml(country.socialLabel)}</th><td id="th-social">${money(result.social)}</td></tr>`
     : '';
-  const stateRows = country.state
+  const stateRows = country.jsCountry
+    ? result.payroll.map((item, i) => `            <tr class="state-row"><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`).join('\n')
+    : country.state
     ? [
         `            <tr class="state-row"><th scope="row">${escapeHtml(country.state.incomeLabel)}</th><td id="th-state-income">${money(result.stateIncome)}</td></tr>`,
         ...(country.state.localOnTaxable || country.state.localOnTax ? [`            <tr class="state-row"><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
@@ -527,6 +537,7 @@ for (const country of takeHomePages) {
     extraError: country.extra?.error ?? null,
     biweeklyLabel: country.biweeklyLabel,
     state: country.state ?? null,
+    jsCountry: country.jsCountry ?? null,
     years: country.years ? country.years.map(({ year, regime, state, note }) => ({ year, regime, state: state ?? null, note: note ?? '' })) : null,
   });
   const yearField = country.years
@@ -555,7 +566,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     CURRENCY_CODE: code,
     DEFAULT_AMOUNT: country.defaultAmount,
     HOURS: country.hours,
-    YEAR_FIELD: yearField,
+    YEAR_FIELD: yearField + (country.options ? `\n${country.options}` : ''),
     YEAR_NOTE: escapeHtml(yearNote),
     YEAR_NOTE_HIDDEN: yearNote ? '' : ' hidden',
     EXTRA_FIELD: extraField,
@@ -587,7 +598,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   }
   html = withAnalytics(`${country.slug}.html`, html
     .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
-    .replaceAll('__SALARYTRIO_STATE_TAX_JS__', () => (country.state ? stateTaxJs : ''))
+    .replaceAll('__SALARYTRIO_STATE_TAX_JS__', () => (country.state ? stateTaxJs : country.jsCountry ? countryTaxJs : ''))
     .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64));
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) {
     throw new Error(`Unreplaced placeholder in ${country.slug}.html`);
