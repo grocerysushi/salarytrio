@@ -281,7 +281,9 @@ function stateGuide(page, example) {
   return `\n      ${parts.join('\n      ')}`;
 }
 const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, ${US_YEAR}`]);
+const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')).href);
 const toolLinks = [
+  ...usTools.map((tool) => [`/${tool.slug}`, tool.name, tool.menuNote]),
   ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
   ['/overtime-calculator', 'Overtime calculator', 'Time-and-a-half and double time'],
@@ -796,6 +798,77 @@ function staticContent(file) {
   const bytes = readFileSync(join(root, 'src', file));
   return file.endsWith('.html') ? withAnalytics(file, bytes.toString('utf8')) : bytes;
 }
+// US tax tools (bonus, self-employment, 1099 vs W-2) from src/us-tool.html. The page script
+// and the prerendered figures run the same view functions (src/us-tool-views.mjs).
+{
+  const { FED_YEARS } = await import(pathToFileURL(join(root, 'src', 'us-extra-tax.mjs')).href);
+  const views = await import(pathToFileURL(join(root, 'src', 'us-tool-views.mjs')).href);
+  const template = readFileSync(join(root, 'src', 'us-tool.html'), 'utf8');
+  const thStyle = takeHomeTemplate.match(/<style>\r?\n([\s\S]*?)\r?\n {2}<\/style>/)[1];
+  const inlineModule = (file) => readFileSync(join(root, 'src', file), 'utf8').replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
+  const lib = [inlineModule('state-tax.mjs'), inlineModule('us-extra-tax.mjs'), inlineModule('us-tool-views.mjs')].join('\n');
+  function incomeTax(taxable, year) {
+    const y = FED_YEARS[year];
+    const gross = taxable + BigInt(y.std) * 100n;
+    if (buildEngine.calc_tax(engineInput(`${gross / 100n}.${(gross % 100n).toString().padStart(2, '0')}`), 2, 2, 4000, 52, y.regime, 0) !== 1) throw new Error('calc_tax rejected');
+    const [whole, frac] = engineSlot(4).replaceAll(',', '').split('.');
+    return BigInt(whole) * 100n + BigInt(frac);
+  }
+  const stateRules = Object.fromEntries(states.map((s) => [s.abbr, { 2027: s.rule2027 ?? s.rule, 2026: s.rule }]));
+  for (const tool of usTools) {
+    const viewFn = views[tool.view];
+    const ctx = { view: (inputs) => viewFn(inputs, incomeTax) };
+    const view = ctx.view({ ...tool.defaults, year: '2027' });
+    const pageUrl = `${siteUrl}/${tool.slug}`;
+    const examples = tool.examples(ctx);
+    const examplesHtml = `          <thead><tr>${examples.head.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead>
+          <tbody>
+${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${escapeHtml(first)}</th>${rest.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('\n')}
+          </tbody>`;
+    const jsonLd = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+            { '@type': 'ListItem', position: 2, name: tool.name, item: pageUrl },
+          ],
+        },
+        {
+          '@type': 'WebApplication',
+          name: tool.name.replace(/^./, (c) => c.toUpperCase()),
+          url: pageUrl,
+          description: tool.description,
+          applicationCategory: 'FinanceApplication',
+          operatingSystem: 'Any',
+          isAccessibleForFree: true,
+          dateModified: TAX_CHECKED,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        },
+      ],
+    }, null, 2).replace(/^/gm, '    ');
+    const config = JSON.stringify({ ids: Object.keys(view), states: tool.view === 'bonusView' ? stateRules : null });
+    const fields = { STYLE: thStyle, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), SLUG: tool.slug, JSONLD: jsonLd,
+      H1: escapeHtml(tool.h1), INTRO: escapeHtml(tool.intro), YEAR: '2027', CHECKED_ISO: TAX_CHECKED, CHECKED: checkedLabel,
+      FORM_TITLE: escapeHtml(tool.formTitle), FIELDS: tool.fields(states), RESULTS: tool.results, GUIDE: tool.guide(ctx).trim(),
+      LEAVES_OUT: tool.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
+      SOURCES: tool.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),
+      RELATED: tool.related.map(([href, label]) => `            <li><a href="${href}">${escapeHtml(label)}</a></li>`).join('\n'),
+      EXAMPLES_TITLE: escapeHtml(examples.title), EXAMPLES_LEDE: escapeHtml(examples.lede), EXAMPLES: examplesHtml,
+      LIB: lib, CONFIG: config, SCRIPT: tool.script };
+    let html = template;
+    for (const [key, value] of Object.entries(fields)) html = html.replaceAll(`__SALARYTRIO_TOOL_${key}__`, () => value);
+    for (const [id, text] of Object.entries(view)) html = html.replaceAll(`__V_${id}__`, () => escapeHtml(text));
+    html = withAnalytics(`${tool.slug}.html`, html
+      .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
+      .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64));
+    if (/__SALARYTRIO_[A-Z0-9_]+__|__V_/.test(html)) throw new Error(`Unreplaced placeholder in ${tool.slug}.html`);
+    writeFileSync(join(dist, `${tool.slug}.html`), html);
+    contentHash.update(tool.slug).update(html);
+  }
+}
+
 for (const file of staticFiles) {
   contentHash.update(file).update(staticContent(file));
 }
@@ -812,6 +885,7 @@ const indexableSlugs = [
   'overtime-calculator',
   'freelance-rate-calculator',
   'work-hours-by-country',
+  ...usTools.map((tool) => tool.slug),
   ...countries.map((country) => country.slug),
   STATES_HUB.slice(1),
   ...states.map((st) => st.slug),

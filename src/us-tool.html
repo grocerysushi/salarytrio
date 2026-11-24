@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__SALARYTRIO_TOOL_DESCRIPTION__">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="__SALARYTRIO_TOOL_TITLE__">
+  <meta property="og:description" content="__SALARYTRIO_TOOL_DESCRIPTION__">
+  <meta property="og:url" content="https://salarytrio.com/__SALARYTRIO_TOOL_SLUG__">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="__SALARYTRIO_TOOL_TITLE__">
+  <meta name="twitter:description" content="__SALARYTRIO_TOOL_DESCRIPTION__">
+  <meta name="twitter:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="canonical" href="https://salarytrio.com/__SALARYTRIO_TOOL_SLUG__">
+  <title>__SALARYTRIO_TOOL_TITLE__ | SalaryTrio</title>
+  <script type="application/ld+json">
+__SALARYTRIO_TOOL_JSONLD__
+  </script>
+  <style>
+__SALARYTRIO_TOOL_STYLE__
+    .compare { display: grid; gap: 1.2rem; margin-top: 1rem; }
+    .compare h3 { margin: 0; font-size: .95rem; color: var(--lime); }
+    .compare .breakdown { margin-top: .4rem; }
+    .field.check { display: flex; align-items: center; gap: .55rem; grid-column: 1 / -1; }
+    .field.check input { width: auto; min-height: 0; }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+    <a href="/">Salary converter</a>
+  </header>
+
+  <main class="shell">
+    <div class="stage">
+      <div class="intro">
+        <h1>__SALARYTRIO_TOOL_H1__</h1>
+        <p>__SALARYTRIO_TOOL_INTRO__</p>
+        <ul class="chips" aria-label="About these figures">
+          <li id="tool-chip-year">Tax year __SALARYTRIO_TOOL_YEAR__</li>
+          <li>Checked <time datetime="__SALARYTRIO_TOOL_CHECKED_ISO__">__SALARYTRIO_TOOL_CHECKED__</time></li>
+          <li>Runs in your browser</li>
+          <li><a href="#how">How it’s worked out</a></li>
+        </ul>
+      </div>
+
+      <form class="panel" id="tool-form">
+        <h2>__SALARYTRIO_TOOL_FORM_TITLE__</h2>
+        <div class="field-grid">
+__SALARYTRIO_TOOL_FIELDS__
+          <label class="field">Tax year
+            <select id="tool-year" autocomplete="off">
+              <option value="2027" selected>2027</option>
+              <option value="2026">2026</option>
+            </select>
+          </label>
+        </div>
+__SALARYTRIO_TOOL_RESULTS__
+        <p class="status" id="tool-status" role="status"></p>
+      </form>
+    </div>
+
+    <section class="guide" id="how">
+      <div>
+__SALARYTRIO_TOOL_GUIDE__
+      </div>
+      <aside>
+        <section>
+          <h2>What this leaves out</h2>
+          <ul>
+__SALARYTRIO_TOOL_LEAVES_OUT__
+          </ul>
+          <p>It is an estimate for a single filer, for planning. Your tax return is the final word.</p>
+        </section>
+        <section>
+          <h2>Sources</h2>
+          <ul>
+__SALARYTRIO_TOOL_SOURCES__
+          </ul>
+          <p>Rates were last checked against these on <time datetime="__SALARYTRIO_TOOL_CHECKED_ISO__">__SALARYTRIO_TOOL_CHECKED__</time>. Spotted a change? <a href="/contact">Tell us</a>.</p>
+        </section>
+        <section>
+          <h2>Related calculators</h2>
+          <ul>
+__SALARYTRIO_TOOL_RELATED__
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <section class="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">__SALARYTRIO_TOOL_EXAMPLES_TITLE__</h2>
+      <p>__SALARYTRIO_TOOL_EXAMPLES_LEDE__</p>
+      <div class="table-wrap">
+        <table class="example-table">
+__SALARYTRIO_TOOL_EXAMPLES__
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser. Estimates, not tax advice.</p>
+    <div class="footer-links">
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+    </div>
+  </footer>
+
+  <script>
+__SALARYTRIO_INPUT_HELPERS__
+__SALARYTRIO_TOOL_LIB__
+    const TOOL = __SALARYTRIO_TOOL_CONFIG__;
+    const out = (id) => document.getElementById(id);
+    const statusEl = out('tool-status');
+    const yearEl = out('tool-year');
+    document.getElementById('tool-form').addEventListener('submit', (e) => e.preventDefault());
+
+    // Whole dollars and cents typed in a money field -> BigInt cents, or null.
+    function readCents(el, { allowZero = true } = {}) {
+      const text = cleanAmount(el.value, { code: 'USD', symbol: '$' }).replaceAll(',', '');
+      const ok = /^(\d+)(\.\d{0,2})?$/.test(text) && text.length <= 13;
+      const value = ok ? BigInt(text.split('.')[0]) * 100n + BigInt(((text.split('.')[1] || '') + '00').slice(0, 2)) : null;
+      const valid = value !== null && (allowZero || value > 0n);
+      markValidity(el, valid);
+      return valid ? value : null;
+    }
+
+    function startTool(engine) {
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      const input = new Uint8Array(engine.memory.buffer, engine.input_ptr(), engine.input_capacity());
+      // Federal income tax on a taxable income, from the engine's brackets: the engine taxes
+      // gross pay minus the standard deduction, so pass taxable + standard deduction.
+      function incomeTax(taxable, year) {
+        const y = FED_YEARS[year];
+        const gross = taxable + BigInt(y.std) * 100n;
+        const bytes = encoder.encode(`${gross / 100n}.${(gross % 100n).toString().padStart(2, '0')}`);
+        input.set(bytes);
+        if (engine.calc_tax(bytes.length, 2, 2, 4000, 52, y.regime, 0) !== 1) throw new Error('engine');
+        const text = decoder.decode(new Uint8Array(engine.memory.buffer, engine.result_ptr(4), engine.result_len(4))).replaceAll(',', '');
+        const [whole, frac] = text.split('.');
+        return BigInt(whole) * 100n + BigInt(frac);
+      }
+      function compute() {
+        const inputs = readInputs();
+        if (typeof inputs === 'string') {
+          for (const id of TOOL.ids) out(id).textContent = '—';
+          statusEl.textContent = inputs;
+          return;
+        }
+        statusEl.textContent = '';
+        inputs.year = yearEl.value;
+        out('tool-chip-year').textContent = `Tax year ${yearEl.value}`;
+        const view = TOOL_VIEW(inputs, incomeTax);
+        for (const [id, text] of Object.entries(view)) if (out(id)) out(id).textContent = text;
+        if (typeof afterView === 'function') afterView(view, inputs);
+      }
+      for (const el of document.querySelectorAll('#tool-form input, #tool-form select')) {
+        el.addEventListener('input', compute);
+        el.addEventListener('change', compute);
+      }
+      compute();
+    }
+
+__SALARYTRIO_TOOL_SCRIPT__
+
+    const bytes = Uint8Array.from(atob('__SALARYTRIO_WASM_BASE64__'), (b) => b.charCodeAt(0));
+    WebAssembly.instantiate(bytes).then(({ instance }) => startTool(instance.exports)).catch(console.error);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -236,6 +236,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
+pages.push(['bonus-tax-calculator', 'bonus-tax-calculator.html'], ['self-employment-tax-calculator', 'self-employment-tax-calculator.html'], ['1099-vs-w2-calculator', '1099-vs-w2-calculator.html']);
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -520,6 +521,30 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
       assert.ok(cells.includes(`$${s.year}`) && cells.includes(`$${s.month}`), `${file} take-home for ${abbr}`);
     }
     assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${file.replace('.html', '')}">`), `${file} canonical`);
+  }
+}
+
+// 14. US tax tools: figures checked by hand against IRS rules (2027, single).
+{
+  const page = (slug) => readFileSync(join(dist, `${slug}.html`), 'utf8');
+  // $80,000 profit: 92.35% = 73,880; SS 12.4% = 9,161.12; Medicare 2.9% = 2,142.52; half SE 5,651.82;
+  // before QBI 80,000 - 5,651.82 - 16,600 = 57,748.18; QBI = min(20% x 74,348.18, 20% x 57,748.18) = 11,549.64;
+  // taxable 46,198.54 -> 1,280 + 12% x 33,398.54 = 5,287.82; total 16,591.46.
+  const se = page('self-employment-tax-calculator');
+  for (const [id, value] of [['se-tax', '$11,303.64'], ['se-qbi', '$11,549.64'], ['se-income', '$5,287.82'], ['se-net', '$63,408.54']]) {
+    assert.ok(se.includes(`id="${id}">${value}<`), `self-employment ${id} should be ${value}`);
+  }
+  // $5,000 bonus on $75,000: 22% = 1,100 (all of it in the 22% bracket, so withholding = tax owed), FICA 382.50.
+  const bonus = page('bonus-tax-calculator');
+  assert.ok(bonus.includes('id="b-check">$3,517.50<') && bonus.includes('id="b-owed">$1,100.00<'), 'bonus default figures');
+  // 1099 vs W-2 default: break-even per hour is the yearly figure / 2,080.
+  const c = page('1099-vs-w2-calculator');
+  const even = c.match(/id="c-even">\$([\d,.]+)</)[1].replaceAll(',', '');
+  assert.ok(c.includes(`$${(Math.round(Number(even) * 100 / 2080) / 100).toFixed(2)} an hour`), '1099 break-even hourly rate');
+  // Every element id is unique, so the page script writes where it means to.
+  for (const slug of ['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator']) {
+    const ids = [...page(slug).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `duplicate id on ${slug}`);
   }
 }
 
