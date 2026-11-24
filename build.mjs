@@ -154,6 +154,7 @@ const { states, STATES_CHECKED } = await import(pathToFileURL(join(root, 'src', 
 const STATES_HUB = '/state-paycheck-calculators';
 const US_EXAMPLES = ['30000', '40000', '50000', '60000', '75000', '100000', '125000', '150000', '200000', '250000'];
 const usSources = [
+  ['IRS: Tax inflation adjustments for tax year 2027', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts'],
   ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
   ['SSA: Contribution and benefit base', 'https://www.ssa.gov/oact/cola/cbb.html'],
 ];
@@ -174,12 +175,41 @@ function payrollText(item) {
   if (item.cap) return `${item.pct}% of pay up to ${usd(item.cap)}`;
   return `${item.pct}% of all pay`;
 }
+// Federal figures quoted in page copy, by tax year. The engine holds the same numbers
+// (regime 1 = 2026, regime 8 = 2027; test.mjs checks). Pages open on US_YEAR, and the
+// US and state calculators can switch back to 2026.
+const US_YEAR = '2027';
+const FEDERAL = {
+  2027: {
+    regime: 8, std: 16600, ssBase: 192300,
+    irs: ['IRS: Tax inflation adjustments for tax year 2027', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts'],
+  },
+  2026: {
+    regime: 1, std: 16100, ssBase: 184500,
+    irs: ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
+  },
+};
+// The years a state page offers: 2027 (with the state's 2027 rule where published, its
+// 2026 rule otherwise) and 2026.
+function stateYears(st) {
+  const hasStateItems = !st.noIncomeTax || (st.rule.payroll ?? []).length > 0;
+  const pending = st.rule2027
+    ? (st.pending2027 ?? '')
+    : hasStateItems ? `${st.name} has not published its 2027 figures yet, so the state part uses its 2026 rules until it does.` : '';
+  return [
+    { year: '2027', regime: 8, state: { ...(st.rule2027 ?? st.rule), short: st.abbr }, stateYear: st.rule2027 ? '2027' : '2026', note: pending },
+    { year: '2026', regime: 1, state: { ...st.rule, short: st.abbr }, stateYear: '2026', note: '' },
+  ];
+}
 // A state page reuses the take-home template: federal tax and FICA from the engine,
 // state tax from src/state-tax.mjs. The guide is assembled from the state's own rules
 // and notes; the worked example is filled in once the figures are computed.
 function statePage(st) {
-  const long = `${st.name} (${st.abbr}) Paycheck Calculator 2026`;
-  const payroll = st.rule.payroll ?? [];
+  const years = stateYears(st);
+  const [current] = years;
+  const Y = current.year;
+  const long = `${st.name} (${st.abbr}) Paycheck Calculator ${Y}`;
+  const payroll = current.state.payroll ?? [];
   const stateBits = st.noIncomeTax
     ? (payroll.length ? `${st.name}'s payroll deductions` : 'no state income tax')
     : `${st.name} income tax${payroll.length ? ' and payroll deductions' : ''}`;
@@ -189,15 +219,16 @@ function statePage(st) {
     short: st.name,
     isState: true,
     stateData: st,
-    regime: 1,
+    regime: current.regime,
+    years,
     currency: { code: 'USD', symbol: '$', precision: 2 },
-    taxYear: '2026',
+    taxYear: Y,
     title: long,
     h1: `${st.name} paycheck calculator.`,
     description: st.noIncomeTax
-      ? `${st.name} take-home pay for 2026 on any salary. ${st.name} has no state income tax, so it is federal tax, Social Security and Medicare${payroll.length ? ', plus state payroll deductions' : ' only'}.`
-      : `Work out your ${st.name} take-home pay for 2026: federal income tax, Social Security, Medicare and ${stateBits} on any salary.`,
-    intro: `Enter your salary to see 2026 federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax.`,
+      ? `${st.name} take-home pay for ${Y} on any salary. ${st.name} has no state income tax, so it is federal tax, Social Security and Medicare${payroll.length ? ', plus state payroll deductions' : ' only'}.`
+      : `Work out your ${st.name} take-home pay for ${Y}: federal income tax, Social Security, Medicare and ${stateBits} on any salary.`,
+    intro: `Enter your salary to see ${Y} federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks.`,
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: `Income tax (federal + ${st.local ? st.local.before.replace(/^before /, '').replace(/ tax$/, '') : 'local'})`,
     socialLabel: 'Social Security and Medicare',
@@ -207,36 +238,41 @@ function statePage(st) {
     extra: st.local ?? null,
     examples: US_EXAMPLES,
     leavesOut: [...st.leavesOut, 'Federal filing statuses other than single, pre-tax 401(k) and health deductions, and federal credits.'],
-    sources: [...st.sources, ...usSources],
-    state: { ...st.rule, short: st.abbr },
+    sources: [...st.sources, ...(st.sources2027 ?? []), ...usSources],
+    state: current.state,
     guide: '',
   };
 }
 function stateGuide(page, example) {
   const st = page.stateData;
-  const payroll = st.rule.payroll ?? [];
+  const [current] = page.years;
+  const rule = current.state;
+  const payroll = rule.payroll ?? [];
   const parts = [`<h2>How ${st.name} take-home pay is worked out</h2>`, `<p>${st.notes}</p>`];
-  parts.push(`<h3>${st.name} income tax, 2026</h3>`);
+  if (st.notes2027) parts.push(`<p>${st.notes2027}</p>`);
+  parts.push(`<h3>${st.name} income tax, ${current.stateYear}</h3>`);
+  if (current.note) parts.push(`<p>${escapeHtml(current.note)}</p>`);
+  const deductionText = st.rule2027 ? (st.deductionText2027 ?? st.deductionText) : st.deductionText;
   if (st.noIncomeTax) {
     parts.push(`<p>${st.name} does not tax wages, so there is no state income tax line on your paycheck.</p>`);
   } else {
     parts.push(`<table class="band-table">
         <thead><tr><th scope="col">Taxable income (single)</th><th scope="col">Rate</th></tr></thead>
         <tbody>
-          ${bandRows(st.rule.brackets)}
+          ${bandRows(rule.brackets)}
         </tbody>
       </table>`);
-    parts.push(`<p>Taxable income is your pay minus ${st.deductionText}.</p>`);
+    parts.push(`<p>Taxable income is your pay minus ${deductionText}.</p>`);
   }
   if (payroll.length) {
     parts.push('<h3>State payroll deductions</h3>');
     parts.push(`<ul>${payroll.map((item) => `<li>${item.label}: ${payrollText(item)}.</li>`).join('')}</ul>`);
   }
   parts.push('<h3>Federal tax</h3>');
-  parts.push('<p>Federal income tax, Social Security and Medicare are the same in every state. This page uses the 2026 single-filer brackets and the $16,100 standard deduction; the <a href="/us-take-home-pay-calculator">US take-home pay calculator</a> explains them.</p>');
+  parts.push(`<p>Federal income tax, Social Security and Medicare are the same in every state. This page uses the ${current.year} single-filer brackets, the ${usd(FEDERAL[current.year].std)} standard deduction and the ${usd(FEDERAL[current.year].ssBase)} Social Security wage base; choose 2026 in the tax year box for this year’s figures. The <a href="/us-take-home-pay-calculator">US take-home pay calculator</a> explains them.</p>`);
   const stateLine = st.noIncomeTax
     ? ''
-    : ` ${st.name} taxable income is $${example.stateTaxable} after ${st.deductionText.split(':')[0].replace(/ \(.*\)$/, '')}, so ${st.name} income tax is $${example.stateIncome}.`;
+    : ` ${st.name} taxable income is $${example.stateTaxable} after ${deductionText.split(':')[0].replace(/ \(.*\)$/, '')}, so ${st.name} income tax is $${example.stateIncome}.`;
   const payrollLine = example.payroll.length
     ? ` State payroll deductions take ${example.payroll.map((p) => `$${p.amount} for ${p.label.replace(/^(CA|NY|NJ|MA|CO|PA) /, '').replace(/ \([^)]*\)$/, '')}`).join(' and ')}.`
     : '';
@@ -244,7 +280,7 @@ function stateGuide(page, example) {
   parts.push(`<p>On $75,000, federal income tax is $${example.tax} and Social Security and Medicare $${example.social}.${stateLine}${payrollLine} That leaves $${example.year} a year${st.local ? ` before ${st.local.before.replace(/^before /, '')}` : ''}, or $${example.biweekly} every two weeks.</p>`);
   return `\n      ${parts.join('\n      ')}`;
 }
-const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, 2026`]);
+const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, ${US_YEAR}`]);
 const toolLinks = [
   ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
@@ -451,9 +487,9 @@ for (const country of takeHomePages) {
     : '';
   const stateRows = country.state
     ? [
-        `            <tr><th scope="row">${escapeHtml(country.state.incomeLabel)}</th><td id="th-state-income">${money(result.stateIncome)}</td></tr>`,
-        ...(country.state.localOnTaxable ? [`            <tr><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
-        ...result.payroll.map((item, i) => `            <tr><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`),
+        `            <tr class="state-row"><th scope="row">${escapeHtml(country.state.incomeLabel)}</th><td id="th-state-income">${money(result.stateIncome)}</td></tr>`,
+        ...(country.state.localOnTaxable ? [`            <tr class="state-row"><th scope="row">${escapeHtml(country.state.localLabel)}</th><td id="th-state-local">${money(result.stateLocal)}</td></tr>`] : []),
+        ...result.payroll.map((item, i) => `            <tr class="state-row"><th scope="row">${escapeHtml(item.label)}</th><td id="th-state-payroll-${i}">${money(item.amount)}</td></tr>`),
       ].join('\n')
     : '';
   const periodic = [country.biweeklyLabel ? `${country.biweeklyLabel} ${money(result.biweekly)}` : null, `Per hour ${money(result.hourly)}`].filter(Boolean).join(' · ');
@@ -476,7 +512,16 @@ for (const country of takeHomePages) {
     extraError: country.extra?.error ?? null,
     biweeklyLabel: country.biweeklyLabel,
     state: country.state ?? null,
+    years: country.years ? country.years.map(({ year, regime, state, note }) => ({ year, regime, state: state ?? null, note: note ?? '' })) : null,
   });
+  const yearField = country.years
+    ? `          <label class="field">Tax year
+            <select id="th-year" autocomplete="off">
+${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' selected' : ''}>${y.year}</option>`).join('\n')}
+            </select>
+          </label>`
+    : '';
+  const yearNote = country.years?.[0].note ?? '';
   const examplesTitle = country.extra
     ? `${country.short} take-home pay on common salaries, ${country.extra.before}`
     : `${country.short} take-home pay on common salaries`;
@@ -495,6 +540,9 @@ for (const country of takeHomePages) {
     CURRENCY_CODE: code,
     DEFAULT_AMOUNT: country.defaultAmount,
     HOURS: country.hours,
+    YEAR_FIELD: yearField,
+    YEAR_NOTE: escapeHtml(yearNote),
+    YEAR_NOTE_HIDDEN: yearNote ? '' : ' hidden',
     EXTRA_FIELD: extraField,
     NET_LABEL: escapeHtml(netLabel),
     NET_YEAR: money(result.year),
@@ -539,14 +587,15 @@ for (const country of takeHomePages) {
   const hubRows = states.map((st) => {
     const page = statePage(st);
     const r = takeHome(page, '75000', 4000, 0);
-    const rates = st.rule.brackets.map((b) => Number(b.pct)).filter((p) => p > 0);
-    const zeroBand = st.rule.brackets.find((b) => Number(b.pct) === 0 && b.upTo !== null);
+    const rule = page.state;
+    const rates = rule.brackets.map((b) => Number(b.pct)).filter((p) => p > 0);
+    const zeroBand = rule.brackets.find((b) => Number(b.pct) === 0 && b.upTo !== null);
     const incomeTax = st.noIncomeTax || !rates.length
       ? 'None'
       : rates.length === 1 || Math.min(...rates) === Math.max(...rates)
         ? (zeroBand ? `${rates[0]}% above ${usd(zeroBand.upTo)}` : `${rates[0]}% flat`)
         : `${Math.min(...rates)}% to ${Math.max(...rates)}%`;
-    const payroll = (st.rule.payroll ?? []).map((p) => p.label.replace(/ \(0\.58%\)$/, '')).join('; ') || 'None';
+    const payroll = (rule.payroll ?? []).map((p) => p.label.replace(/ \(0\.58%\)$/, '')).join('; ') || 'None';
     return { st, r, incomeTax, payroll, net: Number(r.year.replaceAll(',', '')) };
   }).sort((a, b) => b.net - a.net || a.st.name.localeCompare(b.st.name));
   const rowsHtml = hubRows.map(({ st, r, incomeTax, payroll }, i) => `            <tr data-state="${st.abbr}"><td class="rank">${i + 1}</td><th scope="row"><a href="/${st.slug}">${escapeHtml(st.name)}</a></th><td>${escapeHtml(incomeTax)}</td><td>${escapeHtml(payroll)}</td><td class="num">$${r.stateTotal}</td><td class="num">$${r.year}</td><td class="num">$${r.month}</td></tr>`).join('\n');
@@ -560,7 +609,7 @@ for (const country of takeHomePages) {
     [`$${best.r.year}`, `take-home in ${bestNames}, the highest here${best.st.noIncomeTax ? ', with no state income tax' : ''}.`],
     [`${noTax.length} of ${states.length}`, `states here have no income tax on wages: ${noTax.join(', ')}.`],
   ].map(([value, text]) => `      <div class="finding"><strong>${value}</strong><span>${escapeHtml(text)}</span></div>`).join('\n');
-  const hubDescription = `Compare 2026 take-home pay in ${states.length} states: state income tax, payroll deductions and a $75,000 salary ranked by state, with a paycheck calculator for each.`;
+  const hubDescription = `Compare ${US_YEAR} take-home pay in ${states.length} states: state income tax, payroll deductions and a $75,000 salary ranked by state, with a paycheck calculator for each.`;
   const statesCheckedLabel = new Date(`${STATES_CHECKED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const hubJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -574,7 +623,7 @@ for (const country of takeHomePages) {
       },
       {
         '@type': 'ItemList',
-        name: 'State paycheck calculators, 2026',
+        name: `State paycheck calculators, ${US_YEAR}`,
         itemListElement: hubRows.map(({ st }, i) => ({ '@type': 'ListItem', position: i + 1, name: `${st.name} paycheck calculator`, url: `${siteUrl}/${st.slug}` })),
       },
     ],
@@ -585,7 +634,11 @@ for (const country of takeHomePages) {
     .replaceAll('__SALARYTRIO_HUB_FINDINGS__', () => findings)
     .replaceAll('__SALARYTRIO_HUB_ROWS__', () => rowsHtml)
     .replaceAll('__SALARYTRIO_HUB_CHECKED_ISO__', () => STATES_CHECKED)
-    .replaceAll('__SALARYTRIO_HUB_CHECKED__', () => statesCheckedLabel);
+    .replaceAll('__SALARYTRIO_HUB_CHECKED__', () => statesCheckedLabel)
+    .replaceAll('__SALARYTRIO_HUB_YEAR__', () => US_YEAR)
+    .replaceAll('__SALARYTRIO_HUB_STD__', () => usd(FEDERAL[US_YEAR].std))
+    .replaceAll('__SALARYTRIO_HUB_SS_BASE__', () => usd(FEDERAL[US_YEAR].ssBase))
+    .replaceAll('__SALARYTRIO_HUB_PENDING__', () => String(states.filter((s) => stateYears(s)[0].note).length));
   hub = withAnalytics('state-paycheck-calculators.html', hub);
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(hub)) throw new Error('Unreplaced placeholder in state-paycheck-calculators.html');
   writeFileSync(join(dist, 'state-paycheck-calculators.html'), hub);
@@ -593,7 +646,7 @@ for (const country of takeHomePages) {
 }
 
 // Amount pages: "$25 an hour" and "$50,000 a year". Each one is data, not filler: the
-// conversions at several weekly hours, and 2026 take-home in every state page, all from
+// conversions at several weekly hours, and take-home in every state page, all from
 // the same engine and state rules as the calculators. They live at the URLs Google
 // already knew from the old amount pages.
 function engineConvert(amount, source, hours100) {
@@ -616,8 +669,8 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
   const tile = (label, value, main = false) => `      <div class="tile${main ? ' main' : ''}"><span>${label}</span><strong>$${value}</strong></div>`;
   const method = [
     'Gross pay = hourly rate × hours per week × 52 weeks. Monthly is yearly ÷ 12; bi-weekly is weekly × 2; a day is 8 hours.',
-    'Take-home is for a single filer with this as their only job, using 2026 federal brackets, the $16,100 standard deduction, Social Security (6.2%) and Medicare (1.45%).',
-    `State figures add each state’s 2026 income tax and employee payroll contributions; see the <a href="${STATES_HUB}">state paycheck calculators</a> for the rules and sources. City taxes, 401(k) and health deductions are not included.`,
+    `Take-home is for a single filer with this as their only job, using ${US_YEAR} federal brackets, the ${usd(FEDERAL[US_YEAR].std)} standard deduction, Social Security (6.2% up to ${usd(FEDERAL[US_YEAR].ssBase)}) and Medicare (1.45%).`,
+    `State figures add each state’s ${US_YEAR} income tax and employee payroll contributions (its 2026 rules where ${US_YEAR} figures are not yet published); see the <a href="${STATES_HUB}">state paycheck calculators</a> for the rules and sources. City taxes, 401(k) and health deductions are not included.`,
   ].map((item) => `          <li>${item}</li>`).join('\n');
   const statesCount = states.length;
 
@@ -663,7 +716,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.weekly}</td><td class="num">$${c.monthly}</td><td class="num">$${c.yearly}</td></tr>`;
     }).join('\n');
     const title = `$${h} an Hour Is How Much a Year? $${whole(base.yearly)} Before Tax`;
-    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See 2026 take-home pay in ${statesCount} states and pay at other hours.`;
+    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See ${US_YEAR} take-home pay in ${statesCount} states and pay at other hours.`;
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
@@ -671,14 +724,14 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
       KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
       H1: `$${h} an hour is <em>$${whole(base.yearly)} a year.</em>`,
-      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After 2026 federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
+      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here.`,
       TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?hourly=${h}`,
       HOURS_TITLE: `$${h} an hour at other weekly hours`,
       HOURS_LEDE: 'Gross pay before tax for 52 paid weeks. Full-time is usually 35 to 40 hours.',
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `$${h} an hour after tax, by state`,
-      STATES_LEDE: `Take-home pay on $${whole(base.yearly)} a year (40 hours at $${h}) in 2026, highest first.`,
+      STATES_LEDE: `Take-home pay on $${whole(base.yearly)} a year (40 hours at $${h}) in ${US_YEAR}, highest first.`,
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
       NEARBY_TITLE: 'Other hourly wages',
@@ -699,7 +752,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.hourly}</td><td class="num">$${c.weekly}</td></tr>`;
     }).join('\n');
     const title = `${label} a Year Is How Much an Hour? $${base.hourly}`;
-    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See 2026 take-home pay after tax in ${statesCount} states and hourly rates at other hours.`;
+    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See ${US_YEAR} take-home pay after tax in ${statesCount} states and hourly rates at other hours.`;
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
@@ -707,14 +760,14 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
       H1: `${label} a year is <em>$${base.hourly} an hour.</em>`,
-      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After 2026 federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
+      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestNames}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of the ${statesCount} states here: $${best.r.month} to $${worst.r.month} a month.`,
       TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,
       HOURS_TITLE: `${label} a year as an hourly rate at other hours`,
       HOURS_LEDE: 'The same salary spread over different working weeks, 52 paid weeks a year.',
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Hourly rate</th><th scope="col" class="num">Weekly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `${label} a year after tax, by state`,
-      STATES_LEDE: `Take-home pay on ${label} in 2026, highest first.`,
+      STATES_LEDE: `Take-home pay on ${label} in ${US_YEAR}, highest first.`,
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
       NEARBY_TITLE: 'Other salaries',

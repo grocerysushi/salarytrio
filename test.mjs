@@ -419,9 +419,10 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
 // from src/state-tax.mjs, for every example row, the default result, the worked example
 // and the hub ranking.
 {
-  const stateFigures = (amount, extraBp, rule) => {
+  // State pages open on 2027: engine regime 8 and the state's 2027 rule where published.
+  const stateFigures = (amount, extraBp, rule, regime = 8) => {
     const engineExtra = rule.localOnTaxable ? 0 : extraBp;
-    const t = tax(amount, 1, engineExtra);
+    const t = tax(amount, regime, engineExtra);
     const federal = { gross: formatCents(BigInt(amount) * 100n), year: t.net, marginal: t.marginal, tax: t.income, extraBp: engineExtra };
     return { t, s: withStateTax(federal, rule, 4000, 52, rule.localOnTaxable ? String(extraBp / 100) : undefined) };
   };
@@ -432,22 +433,29 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
   for (const st of usStates) {
     const file = `${st.slug}.html`;
     const html = readFileSync(join(dist, file), 'utf8');
+    const rule = st.rule2027 ?? st.rule;
+    // The page carries both years: 2027 first (selected), then 2026 with the 2026 rule.
+    const config = JSON.parse(html.match(/const TH = (\{.*\});/)[1]);
+    assert.deepEqual(config.years.map((y) => [y.year, y.regime]), [['2027', 8], ['2026', 1]], `${file} tax years`);
+    assert.deepEqual(config.years[1].state.brackets, st.rule.brackets, `${file} 2026 rule`);
+    assert.ok(html.includes('<option value="0" selected>2027</option>'), `${file} year select`);
+    assert.equal(Boolean(config.years[0].note), Boolean(st.rule2027 ? st.pending2027 : !(st.noIncomeTax && !(st.rule.payroll ?? []).length)), `${file} says when 2026 state rules are used`);
     const rows = [...html.matchAll(/<tr data-amount="(\d+)">([\s\S]*?)<\/tr>/g)];
     assert.ok(rows.length >= 8, `${file} needs an example table`);
     for (const [, amount, cellsHtml] of rows) {
       const cells = [...cellsHtml.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
-      const { t, s } = stateFigures(amount, 0, st.rule);
+      const { t, s } = stateFigures(amount, 0, rule);
       assert.deepEqual(cells, [`$${t.income}`, `$${t.social}`, `$${s.stateTotal}`, `$${s.year}`, `$${s.month}`, `${s.effective}%`], `${file} example row for ${amount}`);
     }
     const extraBp = st.local ? Math.round(Number(st.local.default) * 100) : 0;
-    assert.ok(html.includes(`id="th-net">$${stateFigures('75000', extraBp, st.rule).s.year}<`), `${file} default result must match`);
-    assert.ok(html.includes(`$${stateFigures('75000', 0, st.rule).s.year} a year`), `${file} worked example must quote the computed take-home`);
+    assert.ok(html.includes(`id="th-net">$${stateFigures('75000', extraBp, rule).s.year}<`), `${file} default result must match`);
+    assert.ok(html.includes(`$${stateFigures('75000', 0, rule).s.year} a year`), `${file} worked example must quote the computed take-home`);
     assert.ok(html.includes('function stateTax('), `${file} must inline the state tax code`);
     assert.ok(hub.includes(`href="/${st.slug}"`), `The states hub must link to ${st.slug}`);
   }
   for (const [, abbr, cellsHtml] of hubRows) {
     const st = usStates.find((s) => s.abbr === abbr);
-    const net = stateFigures('75000', 0, st.rule).s.year;
+    const net = stateFigures('75000', 0, st.rule2027 ?? st.rule).s.year;
     assert.ok(cellsHtml.includes(`$${net}`), `Hub take-home for ${abbr}`);
     const value = Number(net.replaceAll(',', ''));
     assert.ok(value <= previous, 'The hub must rank highest take-home first');
@@ -507,8 +515,8 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     assert.equal(rows.length, usStates.length, `${file} must list every state`);
     for (const [, abbr, cells] of rows.filter((_, i) => i === 0 || i === rows.length - 1)) {
       const st = usStates.find((s) => s.abbr === abbr);
-      const t = tax(yearly.replaceAll(',', ''), 1);
-      const s = withStateTax({ gross: yearly, year: t.net, marginal: t.marginal, tax: t.income, extraBp: 0 }, st.rule, 4000, 52);
+      const t = tax(yearly.replaceAll(',', ''), 8);
+      const s = withStateTax({ gross: yearly, year: t.net, marginal: t.marginal, tax: t.income, extraBp: 0 }, st.rule2027 ?? st.rule, 4000, 52);
       assert.ok(cells.includes(`$${s.year}`) && cells.includes(`$${s.month}`), `${file} take-home for ${abbr}`);
     }
     assert.ok(html.includes(`<link rel="canonical" href="https://salarytrio.com/${file.replace('.html', '')}">`), `${file} canonical`);

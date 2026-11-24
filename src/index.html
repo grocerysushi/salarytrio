@@ -759,12 +759,13 @@
       <section class="tax-card" aria-labelledby="tax-title">
         <div class="tax-header">
           <h2 id="tax-title">Estimated take-home pay</h2>
-          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 21.86%</span>
+          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 21.48%</span>
         </div>
         <div class="tax-controls">
           <label for="tax-regime">Tax schedule
             <select id="tax-regime">
-              <option value="1" selected>US Federal 2026 (Single) + FICA</option>
+              <option value="8" selected>US Federal 2027 (Single) + FICA</option>
+              <option value="1">US Federal 2026 (Single) + FICA</option>
               <option value="2">UK 2026/27 PAYE + National Insurance</option>
               <option value="3">Canada 2026 Federal + CPP / EI</option>
               <option value="4">Australia 2026–27 Resident + Medicare</option>
@@ -781,23 +782,23 @@
         <dl class="tax-net-grid">
           <div>
             <dt>Net yearly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,512.88</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,793.38</span></dd>
           </div>
           <div>
             <dt>Net monthly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,876.07</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,899.45</span></dd>
           </div>
           <div>
             <dt>Net bi-weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,250.50</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,261.28</span></dd>
           </div>
           <div>
             <dt>Net hourly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">28.13</span></dd>
+            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">28.27</span></dd>
           </div>
         </dl>
         <div class="tax-meta">
-          <span id="tax-income-summary">Income tax: $10,638.80</span>
+          <span id="tax-income-summary">Income tax: $10,358.30</span>
           <span id="tax-social-summary">Social / FICA: $5,728.32</span>
           <span id="tax-marginal-summary">Marginal: 33.65%</span>
         </div>
@@ -834,6 +835,15 @@
       <p class="notes-lede">Each tax schedule models one common case: an employee with a single job and no other income. It is an estimate for comparing offers and planning, not a payslip or tax advice. Unless a schedule says otherwise, the extra-percentage box beside it adds a flat percentage of gross pay.</p>
 
       <div class="schedule-notes">
+        <article class="schedule-note">
+          <h4>United States <span>Tax year 2027</span></h4>
+          <dl>
+            <div><dt>Includes</dt><dd>A single filer with the $16,600 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $192,300; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
+            <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
+            <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts" rel="noopener">IRS inflation adjustments for 2027</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
+            <div><dt>Full page</dt><dd><a href="/us-take-home-pay-calculator">US take-home pay calculator</a>, with 2026 and 2027, common salaries and a worked example</dd></div>
+          </dl>
+        </article>
         <article class="schedule-note">
           <h4>United States <span>Tax year 2026</span></h4>
           <dl>
@@ -997,7 +1007,7 @@
 
     // currency -> [tax schedule, default value for the extra-% input]
     const CURRENCY_TO_REGIME = {
-      USD: [1, '4'],
+      USD: [8, '4'],
       GBP: [2, '0'],
       CAD: [3, '7'],
       AUD: [4, '0'],
@@ -1009,13 +1019,14 @@
     const REGIME_EXTRA_LABEL = {
       0: 'Flat tax rate (%)',
       1: 'State / local (%)',
+      8: 'State / local (%)',
       3: 'Provincial (%)',
       5: 'Church tax (% of income tax)',
     };
     const DEFAULT_EXTRA_LABEL = 'Extra tax (% of gross)';
     // Starting value for the extra-% input when a schedule is picked by hand, so a
     // US state rate (for example) doesn't carry over into the UK schedule.
-    const REGIME_DEFAULT_EXTRA = { 0: '25', 1: '4', 3: '7' };
+    const REGIME_DEFAULT_EXTRA = { 0: '25', 1: '4', 3: '7', 8: '4' };
 
     function resizeAmount(field, symbolLength = 1) {
       const length = Math.max(2, field.value.length);

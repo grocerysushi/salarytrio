@@ -10,13 +10,15 @@ export const countries = [
     slug: 'us-take-home-pay-calculator',
     name: 'United States',
     short: 'US',
-    regime: 1,
+    regime: 8,
+    // The page opens on 2027; the tax year box switches the engine to 2026 (regime 1).
+    years: [{ year: '2027', regime: 8 }, { year: '2026', regime: 1 }],
     currency: { code: 'USD', symbol: '$', precision: 2 },
-    taxYear: '2026',
-    title: 'US Paycheck Calculator 2026: Take-Home Pay After Tax',
+    taxYear: '2027',
+    title: 'US Paycheck Calculator 2027: Take-Home Pay After Tax',
     h1: 'US take-home pay calculator.',
-    description: 'Work out your US take-home pay for 2026: federal income tax, Social Security and Medicare on any salary, with an optional state tax rate.',
-    intro: 'Enter your salary to see 2026 federal income tax, Social Security and Medicare, and your paycheck after tax. Add a state rate to include state and local income tax.',
+    description: 'Work out your US take-home pay for 2027 or 2026: federal income tax, Social Security and Medicare on any salary, with an optional state tax rate.',
+    intro: 'Enter your salary to see 2027 federal income tax, Social Security and Medicare, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks, and add a state rate to include state and local income tax.',
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: 'Income tax (federal + state)',
     socialLabel: 'Social Security and Medicare',
@@ -35,24 +37,24 @@ export const countries = [
     guide: `
       <h2>How US take-home pay is worked out</h2>
       <p>Your paycheck loses three things: federal income tax, FICA (Social Security and Medicare), and in most states a state income tax. This page works out the federal parts exactly for a single filer and adds state tax as the rate you enter.</p>
-      <h3>Federal income tax, 2026</h3>
-      <p>The $16,100 standard deduction comes off first. The rest is taxed in brackets:</p>
+      <h3>Federal income tax, 2027 and 2026</h3>
+      <p>The standard deduction comes off first: $16,600 for 2027, up from $16,100 for 2026. The rest is taxed in brackets, which the IRS raises each year for inflation:</p>
       <table class="band-table">
-        <thead><tr><th scope="col">Taxable income (single)</th><th scope="col">Rate</th></tr></thead>
+        <thead><tr><th scope="col">Rate</th><th scope="col">2027 taxable income (single)</th><th scope="col">2026</th></tr></thead>
         <tbody>
-          <tr><td>Up to $12,400</td><td>10%</td></tr>
-          <tr><td>$12,400 to $50,400</td><td>12%</td></tr>
-          <tr><td>$50,400 to $105,700</td><td>22%</td></tr>
-          <tr><td>$105,700 to $201,775</td><td>24%</td></tr>
-          <tr><td>$201,775 to $256,225</td><td>32%</td></tr>
-          <tr><td>$256,225 to $640,600</td><td>35%</td></tr>
-          <tr><td>Over $640,600</td><td>37%</td></tr>
+          <tr><td>10%</td><td>Up to $12,800</td><td>Up to $12,400</td></tr>
+          <tr><td>12%</td><td>$12,800 to $52,025</td><td>$12,400 to $50,400</td></tr>
+          <tr><td>22%</td><td>$52,025 to $109,125</td><td>$50,400 to $105,700</td></tr>
+          <tr><td>24%</td><td>$109,125 to $208,325</td><td>$105,700 to $201,775</td></tr>
+          <tr><td>32%</td><td>$208,325 to $264,550</td><td>$201,775 to $256,225</td></tr>
+          <tr><td>35%</td><td>$264,550 to $661,375</td><td>$256,225 to $640,600</td></tr>
+          <tr><td>37%</td><td>Over $661,375</td><td>Over $640,600</td></tr>
         </tbody>
       </table>
       <h3>Social Security and Medicare</h3>
-      <p>Social Security takes 6.2% of wages up to the 2026 wage base of $184,500, so it stops at $11,439 a year. Medicare takes 1.45% of all wages, plus an extra 0.9% on wages above $200,000. Neither has a standard deduction, which is why FICA can be larger than income tax on lower salaries.</p>
-      <h3>Worked example</h3>
-      <p>On $75,000, taxable income is $58,900 after the standard deduction. Federal tax is $1,240 + $4,560 + $1,870 = $7,670. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,592.50 a year before state tax, or $2,368.94 every two weeks.</p>`,
+      <p>Social Security takes 6.2% of wages up to the wage base: $192,300 in 2027 (at most $11,922.60 a year) and $184,500 in 2026 ($11,439). Medicare takes 1.45% of all wages, plus an extra 0.9% on wages above $200,000. Neither has a standard deduction, which is why FICA can be larger than income tax on lower salaries.</p>
+      <h3>Worked example, 2027</h3>
+      <p>On $75,000, taxable income is $58,400 after the standard deduction. Federal tax is $1,280 + $4,707 + $1,402.50 = $7,389.50. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,873 a year before state tax, or $2,379.73 every two weeks: $280.50 more than in 2026, when the same salary kept $61,592.50.</p>`,
     leavesOut: [
       'Filing statuses other than single, such as married filing jointly or head of household.',
       'Real state and city brackets. The rate you enter is applied to all gross pay.',
@@ -60,6 +62,7 @@ export const countries = [
       'The new deductions for tips, overtime pay and taxpayers aged 65 and over.',
     ],
     sources: [
+      ['IRS: Tax inflation adjustments for tax year 2027 (Rev. Proc. 2026-35)', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts'],
       ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
       ['SSA: Contribution and benefit base', 'https://www.ssa.gov/oact/cola/cbb.html'],
       ['IRS: Additional Medicare Tax', 'https://www.irs.gov/taxtopics/tc560'],

@@ -140,6 +140,7 @@ __SALARYTRIO_TH_JSONLD__
     .breakdown td { font-family: var(--mono); }
     .breakdown tr.net th, .breakdown tr.net td { color: var(--lime); font-weight: 700; }
     .rates { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: .9rem 0 0; color: var(--panel-muted); font: .85rem var(--mono); }
+    .year-note { margin: .7rem 0 0; color: var(--panel-muted); font-size: .82rem; line-height: 1.45; }
     .status { min-height: 1.2em; margin: .6rem 0 0; color: #ff8a80; font-size: .85rem; }
     .guide {
       border-top: 1px solid var(--rule);
@@ -218,7 +219,7 @@ __SALARYTRIO_TH_JSONLD__
         <h1>__SALARYTRIO_TH_H1__</h1>
         <p>__SALARYTRIO_TH_INTRO__</p>
         <ul class="chips" aria-label="About these figures">
-          <li>Tax year __SALARYTRIO_TH_TAX_YEAR__</li>
+          <li id="th-chip-year">Tax year __SALARYTRIO_TH_TAX_YEAR__</li>
           <li>Checked <time datetime="__SALARYTRIO_TH_CHECKED_ISO__">__SALARYTRIO_TH_CHECKED__</time></li>
           <li>Runs in your browser</li>
           <li><a href="#how">How it’s worked out</a></li>
@@ -244,6 +245,7 @@ __SALARYTRIO_TH_JSONLD__
           <label class="field">Paid weeks per year
             <input id="th-weeks" type="number" step="1" min="1" max="52" value="52">
           </label>
+__SALARYTRIO_TH_YEAR_FIELD__
 __SALARYTRIO_TH_EXTRA_FIELD__
         </div>
 
@@ -265,6 +267,7 @@ __SALARYTRIO_TH_STATE_ROWS__
           </tbody>
         </table>
         <p class="rates"><span id="th-periodic">__SALARYTRIO_TH_PERIODIC__</span><span id="th-eff">Effective rate __SALARYTRIO_TH_EFF__%</span><span id="th-marg">Marginal rate __SALARYTRIO_TH_MARG__%</span></p>
+        <p class="year-note" id="th-year-note"__SALARYTRIO_TH_YEAR_NOTE_HIDDEN__>__SALARYTRIO_TH_YEAR_NOTE__</p>
         <p class="status" id="th-status" role="status"></p>
       </form>
     </div>
@@ -345,6 +348,9 @@ __SALARYTRIO_STATE_TAX_JS__
     const hoursEl = document.getElementById('th-hours');
     const weeksEl = document.getElementById('th-weeks');
     const extraEl = document.getElementById('th-extra');
+    const yearEl = document.getElementById('th-year');
+    // The tax year in use: US and state pages offer several (engine regime + state rule).
+    let active = TH.years ? TH.years[0] : { regime: TH.regime, state: TH.state, year: null, note: '' };
     const statusEl = document.getElementById('th-status');
     const out = (id) => document.getElementById(id);
     document.getElementById('th-form').addEventListener('submit', (e) => e.preventDefault());
@@ -367,6 +373,29 @@ __SALARYTRIO_STATE_TAX_JS__
         out('th-eff').textContent = 'Effective rate —';
         out('th-marg').textContent = 'Marginal rate —';
         statusEl.textContent = message;
+      }
+
+      // Rebuild the state rows when the year's rule has different lines (labels or count).
+      function syncStateRows(rule, payroll) {
+        const netRow = out('th-net').closest('tr');
+        const want = [[rule.incomeLabel, 'th-state-income']]
+          .concat(rule.localOnTaxable ? [[rule.localLabel, 'th-state-local']] : [])
+          .concat(payroll.map((item, i) => [item.label, `th-state-payroll-${i}`]));
+        const rows = [...document.querySelectorAll('tr.state-row')];
+        const same = rows.length === want.length && rows.every((row, i) => row.cells[0].textContent === want[i][0] && row.cells[1].id === want[i][1]);
+        if (same) return;
+        rows.forEach((row) => row.remove());
+        for (const [label, id] of want) {
+          const tr = document.createElement('tr');
+          tr.className = 'state-row';
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = label;
+          const td = document.createElement('td');
+          td.id = id;
+          tr.append(th, td);
+          netRow.before(tr);
+        }
       }
 
       function compute() {
@@ -394,9 +423,9 @@ __SALARYTRIO_STATE_TAX_JS__
         const gross = money(2);
         const grossPlain = plain(2);
         input.set(bytes);
-        const onTaxable = Boolean(TH.state && TH.state.localOnTaxable);
+        const onTaxable = Boolean(active.state && active.state.localOnTaxable);
         const engineExtraBp = onTaxable ? 0 : Math.round(extra * 100);
-        const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, TH.regime, engineExtraBp);
+        const status = engine.calc_tax(bytes.length, period, TH.currency.precision, hours100, weeks, active.regime, engineExtraBp);
         if (status !== 1) {
           markValidity(amountEl, false);
           return clear('That amount is too large to work out.');
@@ -412,8 +441,9 @@ __SALARYTRIO_STATE_TAX_JS__
         out('th-tax').textContent = money(4);
         if (out('th-social')) out('th-social').textContent = money(5);
         let figures = { year: plain(2), month: plain(1), biweekly: plain(3), hourly: plain(0), effective: plain(7), marginal: plain(8) };
-        if (TH.state) {
-          const withState = withStateTax({ gross: grossPlain, year: figures.year, marginal: figures.marginal, tax: plain(4), extraBp: engineExtraBp }, TH.state, hours100, weeks, onTaxable ? String(extra) : undefined);
+        if (active.state) {
+          const withState = withStateTax({ gross: grossPlain, year: figures.year, marginal: figures.marginal, tax: plain(4), extraBp: engineExtraBp }, active.state, hours100, weeks, onTaxable ? String(extra) : undefined);
+          syncStateRows(active.state, withState.payroll);
           out('th-state-income').textContent = `${s}${withState.stateIncome}`;
           if (out('th-state-local')) out('th-state-local').textContent = `${s}${withState.stateLocal}`;
           withState.payroll.forEach((item, i) => { out(`th-state-payroll-${i}`).textContent = `${s}${item.amount}`; });
@@ -432,6 +462,16 @@ __SALARYTRIO_STATE_TAX_JS__
       for (const el of [amountEl, periodEl, hoursEl, weeksEl, extraEl].filter(Boolean)) {
         el.addEventListener('input', compute);
         el.addEventListener('change', compute);
+      }
+      if (yearEl) {
+        yearEl.addEventListener('change', () => {
+          active = TH.years[Number(yearEl.value)] || TH.years[0];
+          out('th-chip-year').textContent = `Tax year ${active.year}`;
+          const note = out('th-year-note');
+          note.textContent = active.note;
+          note.hidden = !active.note;
+          compute();
+        });
       }
       compute();
     }
