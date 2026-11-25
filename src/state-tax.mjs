@@ -16,7 +16,7 @@
 //   lowTable:      { maxGross, rows: [[gross up to, tax dollars], ...] }
 //   steppedAdds:   [[{ over, upTo, base, per, amount, max }, ...], ...]: bands adding tax
 //   pctCreditTiers:[[gross up to (or null), pct of tax], ...]
-//   phaseCredit:   { amount, over, pct }: a credit of `amount` dollars less pct% of gross over `over`
+//   phaseCredit:   { amount, over, pct }: a credit of `amount` (dollars, may have cents) less pct% of gross over `over`
 //   payroll:       [{ label, pct, cap: wage cap in dollars or null, max: 'yearly maximum' }]
 //                  or [{ label, flat: 'dollars a year' }]
 // Rounding: each bracket slice and each payroll item rounds half up to the cent.
@@ -144,7 +144,7 @@ export function stateTax(grossCents, rule, opts = {}) {
   // credit: 6% of the federal standard deduction, less 1.3% of income over the base).
   if (rule.phaseCredit) {
     const p = rule.phaseCredit;
-    const left = dollars(p.amount) - applyPct(gross > dollars(p.over) ? gross - dollars(p.over) : 0n, p.pct);
+    const left = moneyCents(p.amount) - applyPct(gross > dollars(p.over) ? gross - dollars(p.over) : 0n, p.pct);
     if (left > 0n) credits += left;
   }
   incomeTax = incomeTax > credits ? incomeTax - credits : 0n;

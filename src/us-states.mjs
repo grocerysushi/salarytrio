@@ -296,6 +296,8 @@ const baseStates = [
     abbr: 'NJ',
     rule: {
       incomeLabel: 'New Jersey income tax',
+      // No tax at gross income of $10,000 or less (single and separate filing threshold).
+      lowTable: { maxGross: 10000, rows: [[10000, 0]] },
       deduction: 1000,
       brackets: [
         { upTo: 20000, pct: '1.4' },
@@ -715,7 +717,8 @@ export const states = [
     ...st,
     rule: { ...st.rule, pretax: rules, ...by },
     rule2027: st.rule2027 ? { ...st.rule2027, pretax: rules, ...by2027 } : st.rule2027,
-    marriedNote: m?.notes ?? '',
+    // Research notes may point at their own `needs` field, which is not on the page.
+    marriedNote: (m?.notes ?? '').replace(/\s*\(see needs\)/g, ''),
     marriedSources: m?.sources ?? [],
     marriedCheck: m?.check ?? [],
     // Every filing status is available where state tax does not depend on it (no income tax)

@@ -697,6 +697,28 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.deepEqual(['single', 'joint', 'separate'].map((s) => String(med(s))), ['525000', '480000', '592500']);
 }
 
+// 13h. Married, head-of-household and separate state rules: each hand-worked check from the
+// research (official sources) equals src/state-tax.mjs, with the federal tax for that status
+// for the states that deduct it; and every income-tax state offers every status.
+{
+  const { stateTax: st13h } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
+  const { usFederal: fed13h, ruleForStatus } = await import(new URL('./src/us-federal.mjs', import.meta.url).href);
+  let checked = 0;
+  for (const st of usStates) {
+    for (const c of st.marriedCheck ?? []) {
+      const base = c.year === '2027' ? st.rule2027 ?? st.rule : st.rule;
+      const rule = ruleForStatus(base, c.status);
+      const gross = BigInt(c.gross) * 100n;
+      const federalTax = fed13h(gross, { year: c.year, status: c.status }).income;
+      const r = st13h(gross, rule, { federalTax });
+      assert.equal(formatCents(r.incomeTax).replaceAll(',', ''), c.stateIncomeTax, `${st.abbr} ${c.status} ${c.year} on $${c.gross}: ${c.how}`);
+      checked += 1;
+    }
+    if (!st.noIncomeTax) assert.ok(st.allStatuses, `${st.abbr} needs joint, head and separate rules`);
+  }
+  assert.ok(checked >= 160, `Expected married checks, found ${checked}`);
+}
+
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
 {
   const page = (slug) => readFileSync(join(dist, `${slug}.html`), 'utf8');

@@ -162,6 +162,8 @@ export const updates = [
     abbr: 'NJ',
     rule2027: {
       incomeLabel: 'New Jersey income tax',
+      // No tax at gross income of $10,000 or less (single and separate filing threshold).
+      lowTable: { maxGross: 10000, rows: [[10000, 0]] },
       deduction: 1000,
       brackets: [
         { upTo: 20000, pct: '1.4' },
