@@ -237,7 +237,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -719,10 +719,10 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.ok(checked >= 160, `Expected married checks, found ${checked}`);
 }
 
-// 13i. 2026 refund estimator (src/refund-2026.mjs), against hand-worked returns using the
+// 13i. 2026 refund estimator (src/federal-return.mjs), against hand-worked returns using the
 // IRS Tax Table and EIC table, Schedule 8812 and Schedule 1-A rules.
 {
-  const { refund2026 } = await import(new URL('./src/refund-2026.mjs', import.meta.url).href);
+  const { refund2026 } = await import(new URL('./src/federal-return.mjs', import.meta.url).href);
   const D = (x) => BigInt(x) * 100n;
   const r = (inputs) => refund2026(inputs);
   // Joint, $80,000, two children, $3,000 withheld: taxable 47,800, Tax Table row 47,800-47,850
@@ -747,7 +747,35 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.equal(String(k.nonrefundable + k.actc), '165000');
   assert.equal(String(r({ status: 'separate', wages: D(50000), tips: D(5000), seniors: 1 }).newDeductions), '0');
   const page = readFileSync(join(dist, 'tax-refund-calculator.html'), 'utf8');
-  assert.ok(page.includes('function refund2026(') && page.includes('id="rf-hero"'), 'refund page script and result');
+  assert.ok(page.includes('function federalReturn(') && page.includes('id="rf-hero"'), 'refund page script and result');
+}
+
+// 13j. W-4 calculator (src/federal-return.mjs w4Withholding and src/us-tool-views.mjs w4View).
+{
+  const { w4Withholding, federalReturn } = await import(new URL('./src/federal-return.mjs', import.meta.url).href);
+  const { w4View } = await import(new URL('./src/us-tool-views.mjs', import.meta.url).href);
+  const D = (x) => BigInt(x) * 100n;
+  // A standard W-4 (Step 1 only) withholds the bracket tax on pay less the standard
+  // deduction: $65,000 single in 2027 -> 48,400 taxable -> 1,280 + 12% x 35,600 = 5,552.
+  // Per paycheck 5,552 / 26 = 213.54, so 5,552.04 for the year.
+  assert.equal(String(w4Withholding({ year: '2027', status: 'single', wages: D(65000), periods: 26 }).yearly), '555204');
+  // Step 3 takes the year's credits off; Step 4(c) adds per paycheck.
+  const w = (extra) => w4Withholding({ year: '2027', status: 'joint', wages: D(91000), periods: 26, ...extra }).yearly;
+  assert.ok(w({}) - w({ step3: D(4600) }) > D(4590) && w({ step4c: D(10) }) - w({}) === D(260));
+  // The recommended W-4 lands within $50 of the year's tax, across situations.
+  const base = { status: 'single', periods: 26, withheldPerPay: 0n, children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n, target: 0n };
+  for (const c of [{ perPay: D(1500) }, { perPay: D(4000) }, { perPay: D(1800), tips: D(12000) }, { status: 'head', perPay: D(2000), children: 1 },
+    { status: 'joint', perPay: D(3500), children: 2 }, { status: 'joint', perPay: D(3000), seniors: 2 }, { perPay: D(9000), withheldPerPay: D(500) }]) {
+    const v = w4View({ ...base, ...c });
+    const after = Number(v['w4-after'].replace(/[$,]/g, ''));
+    assert.ok(after < 50, `W-4 recommendation should land near zero: ${JSON.stringify(c, (k, x) => (typeof x === 'bigint' ? String(x) : x))} -> ${v['w4-after']}`);
+  }
+  // Under-withheld: Step 4(c) covers the gap. $9,000 every two weeks with $500 withheld owes
+  // federalReturn's tax less $13,000.
+  const under = w4View({ ...base, perPay: D(9000), withheldPerPay: D(500) });
+  const tax = federalReturn({ year: '2027', status: 'single', wages: D(234000) }).owed;
+  assert.equal(under['w4-now'], `$${formatCents(tax - D(13000))}`);
+  assert.ok(readFileSync(join(dist, 'w4-calculator.html'), 'utf8').includes('function w4Withholding('), 'W-4 page script');
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).

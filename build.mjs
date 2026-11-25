@@ -1023,7 +1023,7 @@ ${cgRows}
       <h3>Does a higher bracket mean all my income is taxed more?</h3>
       <p>No. Only the part of your taxable income above a threshold is taxed at the higher rate. A single filer with ${d(75000)} of income has ${d(75000 - y27.standard.single)} of taxable income in 2027: 10% on the first ${d(y27.brackets.single[0])}, 12% on the next part and 22% on the rest, ${money(sample)} in all, or ${(sample / 75000).toFixed(2)}% of income.</p>
       <h3>When will my paycheck change?</h3>
-      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year.</p>
+      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year. The <a href="/w4-calculator">W-4 calculator</a> checks whether yours is on track.</p>
       <h3>What else changes in 2027?</h3>
       <p>The child tax credit rises to ${d(y27.childCredit)} per child (up to ${d(y27.childRefundable)} refundable), from ${d(y26.childCredit)}. The Social Security wage base rises to ${d(y27.ssBase)} from ${d(y26.ssBase)}. The 0.9% Additional Medicare Tax still starts at $200,000 for single filers, which is not adjusted for inflation.</p>
     </section>
@@ -1079,7 +1079,7 @@ ${cgRows}
   const template = readFileSync(join(root, 'src', 'us-tool.html'), 'utf8');
   const thStyle = takeHomeTemplate.match(/<style>\r?\n([\s\S]*?)\r?\n {2}<\/style>/)[1];
   const inlineModule = (file) => readFileSync(join(root, 'src', file), 'utf8').replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
-  const lib = ['state-tax.mjs', 'us-extra-tax.mjs', 'federal-brackets.mjs', 'refund-2026.mjs', 'us-tool-views.mjs'].map(inlineModule).join('\n');
+  const lib = ['state-tax.mjs', 'us-extra-tax.mjs', 'federal-brackets.mjs', 'federal-return.mjs', 'us-tool-views.mjs'].map(inlineModule).join('\n');
   function incomeTax(taxable, year) {
     const y = FED_YEARS[year];
     const gross = taxable + BigInt(y.std) * 100n;

@@ -535,9 +535,9 @@ ${row('Earned income credit', 'rf-eitc')}
       ['Public Law 119-21 (One Big Beautiful Bill Act)', 'https://www.congress.gov/119/plaws/publ21/PLAW-119publ21.pdf'],
     ],
     related: [
+      ['/w4-calculator', 'W-4 calculator: set your 2027 withholding'],
       ['/2027-tax-brackets', '2027 and 2026 tax brackets'],
       ['/us-take-home-pay-calculator', 'US paycheck calculator'],
-      ['/bonus-tax-calculator', 'Bonus tax calculator'],
       ['/self-employment-tax-calculator', 'Self-employment tax calculator'],
     ],
     examples: ({ view }) => {
@@ -561,6 +561,169 @@ ${row('Earned income credit', 'rf-eitc')}
           const owe = v['rf-result-label'] !== 'Refund';
           const refundable = (Number(v['rf-actc'].replace(/[$,]/g, '')) + Number(v['rf-eitc'].replace(/[$,]/g, ''))).toLocaleString('en-US', { minimumFractionDigits: 2 });
           return [label, v['rf-owed'], `$${refundable}`, owe ? `−${v['rf-result']}` : v['rf-result']];
+        }),
+      };
+    },
+  },
+  {
+    slug: 'w4-calculator',
+    name: 'W-4 calculator',
+    menuNote: 'Set your 2027 withholding',
+    noTaxYear: true,
+    chip: 'Tax year 2027',
+    title: 'W-4 Calculator 2027: Withholding Estimator',
+    description: 'Check your 2027 federal withholding from your pay stub and get the W-4 entries (Steps 3, 4(b) and 4(c)) that avoid a big bill or an oversized refund.',
+    h1: 'W-4 withholding calculator.',
+    intro: 'Enter your pay and the federal tax on your latest pay stub to see whether you are on track for a refund or a bill for 2027, and exactly what to put on a new Form W-4 to land close to zero.',
+    formTitle: 'Your paycheck',
+    fields: () => [
+      `          <label class="field">Filing status
+            <select id="w4-status" autocomplete="off">
+              <option value="single" selected>Single</option>
+              <option value="joint">Married filing jointly</option>
+              <option value="head">Head of household</option>
+              <option value="separate">Married filing separately</option>
+            </select>
+          </label>`,
+      `          <label class="field">Paid
+            <select id="w4-frequency" autocomplete="off">
+              <option value="52">Weekly</option>
+              <option value="26" selected>Every two weeks</option>
+              <option value="24">Twice a month</option>
+              <option value="12">Monthly</option>
+            </select>
+          </label>`,
+      field('w4-pay', 'Taxable pay per paycheck ($)', '2500', 'Federal taxable wages on your pay stub: gross pay less 401(k) and pre-tax health deductions. For a joint return, add both jobs.'),
+      field('w4-withheld', 'Federal tax withheld per paycheck ($)', '230', 'From your latest pay stub. Enter 0 to see what a standard W-4 would withhold.'),
+      `          <label class="field">Children under 17
+            <input id="w4-children" type="number" step="1" min="0" max="15" value="0">
+          </label>`,
+      `          <label class="field">Other dependents
+            <input id="w4-others" type="number" step="1" min="0" max="15" value="0">
+          </label>`,
+      `          <label class="field">People 65 or older
+            <select id="w4-seniors" autocomplete="off">
+              <option value="0" selected>None</option>
+              <option value="1">One</option>
+              <option value="2">Both of you</option>
+            </select>
+          </label>`,
+      field('w4-target', 'Refund you would like ($)', '0', 'Leave at 0 to break even.'),
+      field('w4-tips', 'Qualified tips this year ($)', '0'),
+      field('w4-overtime', 'Overtime premium this year ($)', '0', 'The extra half of time-and-a-half.'),
+      field('w4-car', 'New car loan interest this year ($)', '0'),
+    ].join('\n'),
+    defaults: { status: 'single', perPay: D(2500), periods: 26, withheldPerPay: D(230), children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n, target: 0n },
+    view: 'w4View',
+    results: `        <div class="hero-out" aria-live="polite">
+          <div>
+            <div class="lbl" id="w4-hero-label">__V_w4-hero-label__</div>
+            <div class="sub" id="w4-hero-sub">__V_w4-hero-sub__</div>
+          </div>
+          <div class="val" id="w4-hero">__V_w4-hero__</div>
+        </div>
+        <table class="breakdown" aria-label="Your 2027 tax and withholding">
+          <tbody>
+${row('Taxable pay for the year', 'w4-wages')}
+${row('Income tax after the child tax credit', 'w4-tax')}
+${row('Refundable credits', 'w4-credits')}
+${row('Tax your withholding needs to cover', 'w4-net')}
+${row('Withheld at your current rate', 'w4-withheld-out')}
+            <tr class="net"><th scope="row" id="w4-now-label">__V_w4-now-label__</th><td id="w4-now">__V_w4-now__</td></tr>
+          </tbody>
+        </table>
+        <div class="compare">
+          <div>
+            <h3>Your new Form W-4</h3>
+            <table class="breakdown" aria-label="Recommended Form W-4">
+              <tbody>
+${row('Step 1(c) filing status', 'w4-s1')}
+${row('Step 3 dependents', 'w4-s3')}
+${row('Step 4(b) deductions', 'w4-s4b')}
+${row('Step 4(c) extra withholding per paycheck', 'w4-s4c')}
+            <tr class="net"><th scope="row" id="w4-after-label">__V_w4-after-label__</th><td id="w4-after">__V_w4-after__</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>`,
+    script: `    const TOOL_VIEW = (inputs) => w4View(inputs);
+    function readInputs() {
+      const perPay = readCents(out('w4-pay'), { allowZero: false });
+      const withheldPerPay = readCents(out('w4-withheld'));
+      const target = readCents(out('w4-target'));
+      const tips = readCents(out('w4-tips'));
+      const overtime = readCents(out('w4-overtime'));
+      const carLoan = readCents(out('w4-car'));
+      const children = readNumber(out('w4-children'), { min: 0, max: 15, integer: true, blank: 0 });
+      const others = readNumber(out('w4-others'), { min: 0, max: 15, integer: true, blank: 0 });
+      if (perPay === null) return 'Enter your taxable pay per paycheck, such as 2500.';
+      if (withheldPerPay === null) return 'Enter the federal tax withheld per paycheck, or 0.';
+      if (children === null || others === null) return 'Enter the number of children and dependents (0 to 15).';
+      if (target === null || tips === null || overtime === null || carLoan === null) return 'Enter dollar amounts, or 0.';
+      const status = out('w4-status').value;
+      const seniorsEl = out('w4-seniors');
+      if (status !== 'joint' && seniorsEl.value === '2') seniorsEl.value = '1';
+      return { status, perPay, periods: Number(out('w4-frequency').value), withheldPerPay, children, others, seniors: Number(seniorsEl.value), tips, overtime, carLoan, target };
+    }`,
+    guide: ({ view }) => {
+      const base = { status: 'single', perPay: D(2500), periods: 26, withheldPerPay: D(230), children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n, target: 0n };
+      const v = view(base);
+      const fam = view({ ...base, status: 'joint', perPay: D(3500), withheldPerPay: D(120), children: 2 });
+      const tips = view({ ...base, perPay: D(1800), withheldPerPay: D(0), tips: D(12000) });
+      return `
+      <h2>How the W-4 sets your withholding</h2>
+      <p>Your employer works out federal withholding from your Form W-4 using the IRS method in Publication 15-T: it treats your pay as if it were your whole year’s income, takes off the standard deduction for your filing status, works out the tax, subtracts the credits you claim in Step 3 and adds any extra you ask for in Step 4(c). A W-4 with only your filing status filled in therefore withholds about the right amount for a single job with no dependents.</p>
+      <h3>The steps that matter</h3>
+      <ul>
+        <li><strong>Step 3, dependents:</strong> $2,300 for each child under 17 and $500 for each other dependent in 2027, if your income is $200,000 or less ($400,000 married filing jointly). This lowers withholding by that amount over the year.</li>
+        <li><strong>Step 4(b), deductions:</strong> deductions beyond the standard deduction. From 2026 the W-4’s deductions worksheet includes the new deductions for tips, overtime, seniors and car loan interest.</li>
+        <li><strong>Step 4(c), extra withholding:</strong> a fixed extra amount from every paycheck, the simplest way to avoid a bill.</li>
+      </ul>
+      <h3>Examples, 2027</h3>
+      <p>Someone single paid $2,500 every two weeks with $230 withheld is on track for a refund of ${v['w4-hero']}; a new W-4 with no extras would bring it to about ${v['w4-after']}.</p>
+      <p>A married couple paid $3,500 every two weeks with two children and $120 withheld: ${fam['w4-hero-label'].toLowerCase()} ${fam['w4-hero']}. Claiming ${fam['w4-s3']} in Step 3 ${fam['w4-s4c'] !== '$0' ? 'and ' + fam['w4-s4c'] + ' extra in Step 4(c) ' : ''}brings the year to within a few dollars of zero (${fam['w4-after']} ${fam['w4-after-label'].startsWith('Owed') ? 'owed' : 'refunded'}).</p>
+      <p>A server paid $1,800 every two weeks who expects $12,000 of tips can enter ${tips['w4-s4b']} in Step 4(b) for the tips deduction, so less is withheld from each paycheck: the year comes out at about ${tips['w4-after']}.</p>
+      <h3>When to update your W-4</h3>
+      <p>Check in January, after a raise or a new job, when you marry or divorce, and when you have a child. You can give your employer a new W-4 at any time; it applies from the next payroll. If part of the year has passed, divide any shortfall by the paychecks left instead.</p>`;
+    },
+    leavesOut: [
+      'Two jobs, or both spouses working: Step 2 of the W-4. Enter your combined pay as one job here and use the IRS estimator or the Step 2 worksheet for the split.',
+      'Income other than wages, itemized deductions and credits other than the child tax credit, credit for other dependents and earned income credit.',
+      'State withholding, which uses each state’s own form.',
+      'Exact payroll rounding: employers use per-paycheck tables, so withholding can differ by a few dollars a year.',
+    ],
+    sources: [
+      ['IRS: Form W-4 and instructions', 'https://www.irs.gov/forms-pubs/about-form-w-4'],
+      ['IRS Publication 15-T: Federal income tax withholding methods', 'https://www.irs.gov/publications/p15t'],
+      ['IRS Rev. Proc. 2026-35 (2027 brackets, standard deduction, credits)', 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf'],
+      ['IRS: Tax Withholding Estimator', 'https://www.irs.gov/individuals/tax-withholding-estimator'],
+    ],
+    related: [
+      ['/tax-refund-calculator', 'Tax refund calculator (2026 return)'],
+      ['/us-take-home-pay-calculator', 'US paycheck calculator'],
+      ['/2027-tax-brackets', '2027 tax brackets'],
+      ['/bonus-tax-calculator', 'Bonus tax calculator'],
+    ],
+    examples: ({ view }) => {
+      const base = { status: 'single', periods: 26, withheldPerPay: 0n, children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n, target: 0n };
+      const cases = [
+        ['Single, $1,500 every two weeks', { perPay: D(1500) }],
+        ['Single, $3,000 every two weeks', { perPay: D(3000) }],
+        ['Single, $1,800 every two weeks, $12,000 tips', { perPay: D(1800), tips: D(12000) }],
+        ['Head of household, 1 child, $2,000 every two weeks', { status: 'head', perPay: D(2000), children: 1 }],
+        ['Married jointly, 2 children, $3,500 every two weeks', { status: 'joint', perPay: D(3500), children: 2 }],
+        ['Married jointly, both 65+, $3,000 every two weeks', { status: 'joint', perPay: D(3000), seniors: 2 }],
+        ['Married jointly, 3 children, $6,000 every two weeks', { status: 'joint', perPay: D(6000), children: 3 }],
+      ];
+      return {
+        title: 'What to put on a 2027 W-4',
+        lede: 'For one job, wages only. "Standard W-4" means only Step 1 filled in; the last column is the result with the entries shown.',
+        head: ['Situation', 'With a standard W-4', 'Step 3', 'Step 4(b)', 'Result'],
+        rows: cases.map(([label, inputs]) => {
+          const v = view({ ...base, ...inputs });
+          const now = `${v['w4-hero-label'].startsWith('On track to owe') ? 'Owe ' : 'Refund '}${v['w4-hero']}`;
+          const after = `${v['w4-after-label'].startsWith('Owed') ? 'Owe ' : 'Refund '}${v['w4-after']}`;
+          return [label, now, v['w4-s3'], v['w4-s4b'], after];
         }),
       };
     },
