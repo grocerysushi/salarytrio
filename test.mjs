@@ -237,7 +237,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -717,6 +717,37 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
     if (!st.noIncomeTax) assert.ok(st.allStatuses, `${st.abbr} needs joint, head and separate rules`);
   }
   assert.ok(checked >= 160, `Expected married checks, found ${checked}`);
+}
+
+// 13i. 2026 refund estimator (src/refund-2026.mjs), against hand-worked returns using the
+// IRS Tax Table and EIC table, Schedule 8812 and Schedule 1-A rules.
+{
+  const { refund2026 } = await import(new URL('./src/refund-2026.mjs', import.meta.url).href);
+  const D = (x) => BigInt(x) * 100n;
+  const r = (inputs) => refund2026(inputs);
+  // Joint, $80,000, two children, $3,000 withheld: taxable 47,800, Tax Table row 47,800-47,850
+  // = 5,243; child credit 4,400 used in full; refund 2,157.
+  const a = r({ status: 'joint', wages: D(80000), withheld: D(3000), children: 2 });
+  assert.deepEqual([a.tax, a.nonrefundable, a.actc, a.eitc, a.result].map(String), ['524300', '440000', '0', '0', '215700']);
+  // Single, $45,000 with $8,000 of tips, $3,200 withheld: taxable 20,900, tax 2,263, refund 937;
+  // without the tips deduction, $23 owed.
+  assert.equal(String(r({ status: 'single', wages: D(45000), withheld: D(3200), tips: D(8000) }).result), '93700');
+  assert.equal(String(r({ status: 'single', wages: D(45000), withheld: D(3200) }).result), '-2300');
+  // Head of household, one child, $30,000, $1,200 withheld: taxable 5,850 -> 588; refundable
+  // child credit 2,200 - 588 = 1,612; EIC at 30,025: 4,427 - 15.98% x 6,135 = 3,447 (table).
+  const e = r({ status: 'head', wages: D(30000), withheld: D(1200), children: 1 });
+  assert.deepEqual([e.tax, e.actc, e.eitc, e.result].map(String), ['58800', '161200', '344700', '625900']);
+  // Joint, both 65+, $90,000: deduction 32,200 + 2 x 1,650 and 2 x $6,000 senior deduction.
+  const s = r({ status: 'joint', wages: D(90000), seniors: 2 });
+  assert.deepEqual([s.standard, s.senior, s.taxable].map(String), ['3550000', '1200000', '4250000']);
+  // Phase-outs: tips lose $100 per full $1,000 over $150,000; the child credit $50 per $1,000
+  // or part over $200,000; no tips or senior deduction when married filing separately.
+  assert.equal(String(r({ status: 'single', wages: D(175500), tips: D(10000) }).tips), '750000');
+  const k = r({ status: 'single', wages: D(210500), children: 1 });
+  assert.equal(String(k.nonrefundable + k.actc), '165000');
+  assert.equal(String(r({ status: 'separate', wages: D(50000), tips: D(5000), seniors: 1 }).newDeductions), '0');
+  const page = readFileSync(join(dist, 'tax-refund-calculator.html'), 'utf8');
+  assert.ok(page.includes('function refund2026(') && page.includes('id="rf-hero"'), 'refund page script and result');
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).

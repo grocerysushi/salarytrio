@@ -3,6 +3,7 @@
 // Depends on src/us-extra-tax.mjs and src/state-tax.mjs (inlined alongside on the page).
 import { bonusTax, selfEmployed, employee, breakEven1099, usdText, pctText, FED_YEARS } from './us-extra-tax.mjs';
 import { stateTax } from './state-tax.mjs';
+import { refund2026 } from './refund-2026.mjs';
 
 const usd = (value) => `$${usdText(value)}`;
 
@@ -94,5 +95,29 @@ export function proRataView({ salary, ftHours, ptHours, days, weeks }) {
     'pr-week': gbp(round(pay, 52n)),
     'pr-hourly': gbp(hourly),
     'pr-holiday': `${two(holidayDays)} days (${two(holidayHours)} hours)`,
+  };
+}
+
+// 2026 federal refund estimate (src/refund-2026.mjs).
+export function refundView(inputs) {
+  const r = refund2026(inputs);
+  const usd = (value) => `$${usdText(value < 0n ? -value : value)}`;
+  const refund = r.result >= 0n;
+  return {
+    'rf-hero-label': refund ? 'Estimated refund' : 'Estimated amount you owe',
+    'rf-hero': usd(r.result),
+    'rf-hero-sub': `Tax after credits ${usd(r.owed)} · withheld ${usd(r.withheld)}`,
+    'rf-agi': usd(r.agi),
+    'rf-standard': usd(r.standard),
+    'rf-newded': usd(r.newDeductions),
+    'rf-taxable': usd(r.taxable),
+    'rf-tax': usd(r.tax),
+    'rf-credit': usd(r.nonrefundable),
+    'rf-owed': usd(r.owed),
+    'rf-withheld-out': usd(r.withheld),
+    'rf-actc': usd(r.actc),
+    'rf-eitc': usd(r.eitc),
+    'rf-result-label': refund ? 'Refund' : 'Amount you owe',
+    'rf-result': usd(r.result),
   };
 }

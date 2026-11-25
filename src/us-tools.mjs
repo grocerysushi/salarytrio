@@ -418,4 +418,151 @@ ${row('Statutory holiday a year', 'pr-holiday', 'net')}
       };
     },
   },
+  {
+    slug: 'tax-refund-calculator',
+    name: 'Tax refund calculator',
+    menuNote: '2026 return, filed in 2027',
+    noTaxYear: true,
+    chip: 'Tax year 2026, filed in 2027',
+    title: 'Tax Refund Calculator 2026 (Filed in 2027)',
+    description: 'Estimate your 2026 federal tax refund: wages and withholding, the child tax credit, earned income credit and the new tips, overtime and senior deductions.',
+    h1: 'Tax refund calculator.',
+    intro: 'Enter the numbers from your W-2 to estimate the refund (or the amount you owe) on the 2026 federal return you file in early 2027, with the child tax credit, earned income credit and the new deductions for tips, overtime and seniors.',
+    formTitle: 'Your 2026 return',
+    fields: () => [
+      `          <label class="field">Filing status
+            <select id="rf-status" autocomplete="off">
+              <option value="single" selected>Single</option>
+              <option value="joint">Married filing jointly</option>
+              <option value="head">Head of household</option>
+              <option value="separate">Married filing separately</option>
+            </select>
+          </label>`,
+      field('rf-wages', 'Wages (W-2 box 1, $)', '60000', 'Add up box 1 of every W-2; for a joint return, both spouses.'),
+      field('rf-withheld', 'Federal tax withheld (box 2, $)', '5500'),
+      `          <label class="field">Children under 17
+            <input id="rf-children" type="number" step="1" min="0" max="15" value="0">
+          </label>`,
+      `          <label class="field">Other dependents
+            <input id="rf-others" type="number" step="1" min="0" max="15" value="0">
+            <small>Such as children 17 or older, or a parent you support.</small>
+          </label>`,
+      `          <label class="field">People 65 or older
+            <select id="rf-seniors" autocomplete="off">
+              <option value="0" selected>None</option>
+              <option value="1">One (you or your spouse)</option>
+              <option value="2">Both of you</option>
+            </select>
+          </label>`,
+      field('rf-tips', 'Qualified tips ($)', '0', 'W-2 box 12, code TP.'),
+      field('rf-overtime', 'Qualified overtime premium ($)', '0', 'The extra half of time-and-a-half: W-2 box 12, code TT.'),
+      field('rf-car', 'New car loan interest ($)', '0', 'Loans from 2025 on a new US-assembled vehicle.'),
+    ].join('\n'),
+    defaults: { status: 'single', wages: D(60000), withheld: D(5500), children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n },
+    view: 'refundView',
+    results: `        <div class="hero-out" aria-live="polite">
+          <div>
+            <div class="lbl" id="rf-hero-label">__V_rf-hero-label__</div>
+            <div class="sub" id="rf-hero-sub">__V_rf-hero-sub__</div>
+          </div>
+          <div class="val" id="rf-hero">__V_rf-hero__</div>
+        </div>
+        <table class="breakdown" aria-label="Your 2026 return">
+          <tbody>
+${row('Wages (adjusted gross income)', 'rf-agi')}
+${row('Standard deduction', 'rf-standard')}
+${row('Tips, overtime, senior and car loan deductions', 'rf-newded')}
+${row('Taxable income', 'rf-taxable')}
+${row('Income tax', 'rf-tax')}
+${row('Child tax credit and credit for other dependents', 'rf-credit')}
+${row('Tax after credits', 'rf-owed')}
+${row('Federal tax withheld', 'rf-withheld-out')}
+${row('Refundable child tax credit', 'rf-actc')}
+${row('Earned income credit', 'rf-eitc')}
+            <tr class="net"><th scope="row" id="rf-result-label">__V_rf-result-label__</th><td id="rf-result">__V_rf-result__</td></tr>
+          </tbody>
+        </table>`,
+    script: `    const TOOL_VIEW = (inputs) => refundView(inputs);
+    function readInputs() {
+      const wages = readCents(out('rf-wages'));
+      const withheld = readCents(out('rf-withheld'));
+      const tips = readCents(out('rf-tips'));
+      const overtime = readCents(out('rf-overtime'));
+      const carLoan = readCents(out('rf-car'));
+      const children = readNumber(out('rf-children'), { min: 0, max: 15, integer: true, blank: 0 });
+      const others = readNumber(out('rf-others'), { min: 0, max: 15, integer: true, blank: 0 });
+      if (wages === null) return 'Enter your wages from W-2 box 1, such as 60000.';
+      if (withheld === null) return 'Enter the federal tax withheld (box 2), or 0.';
+      if (children === null || others === null) return 'Enter the number of children and dependents (0 to 15).';
+      if (tips === null || overtime === null || carLoan === null) return 'Enter the deductions as dollar amounts, or 0.';
+      const status = out('rf-status').value;
+      const seniorsEl = out('rf-seniors');
+      if (status !== 'joint' && seniorsEl.value === '2') seniorsEl.value = '1';
+      return { status, wages, withheld, children, others, seniors: Number(seniorsEl.value), tips, overtime, carLoan };
+    }`,
+    guide: ({ view }) => {
+      const base = { status: 'single', wages: D(60000), withheld: D(5500), children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n };
+      const a = view({ ...base, status: 'joint', wages: D(80000), withheld: D(3000), children: 2 });
+      const b = view({ ...base, wages: D(45000), withheld: D(3200), tips: D(8000) });
+      const bNo = view({ ...base, wages: D(45000), withheld: D(3200) });
+      const e = view({ ...base, status: 'head', wages: D(30000), withheld: D(1200), children: 1 });
+      return `
+      <h2>How your refund is worked out</h2>
+      <p>A refund is the federal tax your employer withheld, plus any refundable credits, minus the tax you actually owe for the year. Start from your wages, take off the standard deduction ($16,100 single, $32,200 married filing jointly, $24,150 head of household for 2026) and any of the new deductions, work out the tax on what is left, and subtract your credits.</p>
+      <h3>The new deductions for 2025 to 2028</h3>
+      <p>The One Big Beautiful Bill Act added four deductions you can take without itemizing, claimed on the new Schedule 1-A: up to $25,000 of qualified tips; up to $12,500 ($25,000 for a joint return) of the overtime premium, the extra half in time-and-a-half; $6,000 for each person 65 or older; and up to $10,000 of interest on a loan for a new US-assembled car. Each shrinks at higher incomes, and the tips, overtime and senior deductions are not available when married filing separately.</p>
+      <h3>Credits</h3>
+      <p>The child tax credit is $2,200 for each child under 17 with a Social Security number, and $500 for other dependents. It reduces your tax first; if it is more than your tax, up to $1,700 per child can be paid to you as the refundable additional child tax credit (limited to 15% of earnings over $2,500). The earned income credit adds up to $8,231 for workers with lower pay, depending on income and children.</p>
+      <h3>Examples</h3>
+      <p>A married couple earning $80,000 with two children and $3,000 withheld owes ${a['rf-tax']} of tax before credits, which the ${a['rf-credit']} child tax credit cuts to ${a['rf-owed']}: a refund of ${a['rf-hero']}.</p>
+      <p>A single server earning $45,000, including $8,000 of tips, with $3,200 withheld gets a refund of ${b['rf-hero']} thanks to the tips deduction; without it, ${bNo['rf-result-label'] === 'Refund' ? `the refund would be only ${bNo['rf-hero']}` : `they would owe ${bNo['rf-hero']}`}.</p>
+      <p>A single parent earning $30,000 with one child and $1,200 withheld gets ${e['rf-actc']} of refundable child tax credit and a ${e['rf-eitc']} earned income credit: ${e['rf-hero']} back in all.</p>
+      <h3>When refunds arrive</h3>
+      <p>The IRS usually issues e-filed refunds within 21 days. By law, refunds that include the earned income credit or the additional child tax credit are held until mid-February, so the earliest of those arrive in late February or early March 2027.</p>`;
+    },
+    leavesOut: [
+      'Income other than wages (interest, dividends, self-employment, unemployment), and itemized deductions.',
+      'Other credits, such as the child and dependent care credit, education credits and the saver’s credit, and the alternative child credit for families with three or more children.',
+      'Eligibility tests: valid Social Security numbers, the earned income credit’s $12,200 investment income limit, and the new rule that refundable credits are paid only to US citizens, nationals and qualified aliens.',
+      'State tax refunds, and Additional Medicare Tax withheld above $200,000.',
+      'Final 2026 forms: the IRS figures are final, but the 2026 forms and instructions are still drafts.',
+    ],
+    sources: [
+      ['IRS Rev. Proc. 2025-32 (2026 brackets, standard deduction, credits)', 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf'],
+      ['IRS: Schedule 1-A additional deductions (tips, overtime, seniors, car loan interest)', 'https://www.irs.gov/newsroom/schedule-1-a-additional-deductions-what-to-know-about-the-new-form'],
+      ['IRS: 2026 Schedule 1-A (draft)', 'https://www.irs.gov/pub/irs-dft/f1040s1a--dft.pdf'],
+      ['IRS: 2026 Form 1040 instructions with the Tax Table and EIC table (draft)', 'https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf'],
+      ['Public Law 119-21 (One Big Beautiful Bill Act)', 'https://www.congress.gov/119/plaws/publ21/PLAW-119publ21.pdf'],
+    ],
+    related: [
+      ['/2027-tax-brackets', '2027 and 2026 tax brackets'],
+      ['/us-take-home-pay-calculator', 'US paycheck calculator'],
+      ['/bonus-tax-calculator', 'Bonus tax calculator'],
+      ['/self-employment-tax-calculator', 'Self-employment tax calculator'],
+    ],
+    examples: ({ view }) => {
+      const base = { status: 'single', withheld: 0n, children: 0, others: 0, seniors: 0, tips: 0n, overtime: 0n, carLoan: 0n };
+      const cases = [
+        ['Single, $35,000, $2,400 withheld', { wages: D(35000), withheld: D(2400) }],
+        ['Single, $60,000, $5,500 withheld', { wages: D(60000), withheld: D(5500) }],
+        ['Single, $45,000 with $8,000 tips, $3,200 withheld', { wages: D(45000), withheld: D(3200), tips: D(8000) }],
+        ['Head of household, 1 child, $30,000, $1,200 withheld', { status: 'head', wages: D(30000), withheld: D(1200), children: 1 }],
+        ['Head of household, 2 children, $50,000, $2,500 withheld', { status: 'head', wages: D(50000), withheld: D(2500), children: 2 }],
+        ['Married jointly, 2 children, $80,000, $3,000 withheld', { status: 'joint', wages: D(80000), withheld: D(3000), children: 2 }],
+        ['Married jointly, 2 children, $150,000, $12,000 withheld', { status: 'joint', wages: D(150000), withheld: D(12000), children: 2 }],
+        ['Married jointly, both 65+, $90,000, $6,000 withheld', { status: 'joint', wages: D(90000), withheld: D(6000), seniors: 2 }],
+      ];
+      return {
+        title: 'Example 2026 refunds',
+        lede: 'Wages only, with the standard deduction. A negative figure is tax still owed.',
+        head: ['Situation', 'Tax after credits', 'Refundable credits', 'Refund or owed'],
+        rows: cases.map(([label, inputs]) => {
+          const v = view({ ...base, ...inputs });
+          const owe = v['rf-result-label'] !== 'Refund';
+          const refundable = (Number(v['rf-actc'].replace(/[$,]/g, '')) + Number(v['rf-eitc'].replace(/[$,]/g, ''))).toLocaleString('en-US', { minimumFractionDigits: 2 });
+          return [label, v['rf-owed'], `$${refundable}`, owe ? `−${v['rf-result']}` : v['rf-result']];
+        }),
+      };
+    },
+  },
 ];

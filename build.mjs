@@ -1019,7 +1019,7 @@ ${cgRows}
     <section class="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Questions</h2>
       <h3>Which brackets do I use for the return I file in 2027?</h3>
-      <p>The 2026 brackets. A return covers the income of the year before, so the return you file by April 2027 uses the 2026 figures (standard deduction ${d(y26.standard.single)} single, ${d(y26.standard.joint)} married filing jointly). The 2027 figures are for the return you file in 2028.</p>
+      <p>The 2026 brackets. A return covers the income of the year before, so the return you file by April 2027 uses the 2026 figures (standard deduction ${d(y26.standard.single)} single, ${d(y26.standard.joint)} married filing jointly). The 2027 figures are for the return you file in 2028. The <a href="/tax-refund-calculator">tax refund calculator</a> estimates that 2026 return.</p>
       <h3>Does a higher bracket mean all my income is taxed more?</h3>
       <p>No. Only the part of your taxable income above a threshold is taxed at the higher rate. A single filer with ${d(75000)} of income has ${d(75000 - y27.standard.single)} of taxable income in 2027: 10% on the first ${d(y27.brackets.single[0])}, 12% on the next part and 22% on the rest, ${money(sample)} in all, or ${(sample / 75000).toFixed(2)}% of income.</p>
       <h3>When will my paycheck change?</h3>
@@ -1079,7 +1079,7 @@ ${cgRows}
   const template = readFileSync(join(root, 'src', 'us-tool.html'), 'utf8');
   const thStyle = takeHomeTemplate.match(/<style>\r?\n([\s\S]*?)\r?\n {2}<\/style>/)[1];
   const inlineModule = (file) => readFileSync(join(root, 'src', file), 'utf8').replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
-  const lib = [inlineModule('state-tax.mjs'), inlineModule('us-extra-tax.mjs'), inlineModule('us-tool-views.mjs')].join('\n');
+  const lib = ['state-tax.mjs', 'us-extra-tax.mjs', 'federal-brackets.mjs', 'refund-2026.mjs', 'us-tool-views.mjs'].map(inlineModule).join('\n');
   function incomeTax(taxable, year) {
     const y = FED_YEARS[year];
     const gross = taxable + BigInt(y.std) * 100n;
