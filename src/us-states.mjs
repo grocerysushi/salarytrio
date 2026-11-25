@@ -7,6 +7,7 @@
 import { moreStates } from './us-states-more.mjs';
 import { updates, pending2027, deductionText2027 } from './us-states-2027.mjs';
 import { pretax } from './us-states-pretax.mjs';
+import { married } from './us-states-married.mjs';
 
 const SS_WAGE_BASE = 184500;
 
@@ -706,10 +707,20 @@ export const states = [
     payroll: { k401: false, sec125: true, ...(p.payroll ?? {}) },
     ...(p.payrollByProgram ? { payrollByProgram: p.payrollByProgram } : {}),
   };
+  // Married, head-of-household and separate rules (src/us-states-married.mjs).
+  const m = married[st.abbr];
+  const by = m ? { byStatus: m.byStatus } : {};
+  const by2027 = m ? { byStatus: m.byStatus2027 ?? m.byStatus } : {};
   return {
     ...st,
-    rule: { ...st.rule, pretax: rules },
-    rule2027: st.rule2027 ? { ...st.rule2027, pretax: rules } : st.rule2027,
+    rule: { ...st.rule, pretax: rules, ...by },
+    rule2027: st.rule2027 ? { ...st.rule2027, pretax: rules, ...by2027 } : st.rule2027,
+    marriedNote: m?.notes ?? '',
+    marriedSources: m?.sources ?? [],
+    marriedCheck: m?.check ?? [],
+    // Every filing status is available where state tax does not depend on it (no income tax)
+    // or where married, head-of-household and separate rules are all researched.
+    allStatuses: Boolean(st.noIncomeTax || (m && ['joint', 'head', 'separate'].every((s) => m.byStatus?.[s]))),
     pretaxSources: p.sources ?? [],
     pretaxNote: (p.note ?? '').replace('its SDI (1.3% in 2026, no wage cap) is', 'its SDI is'),
   };

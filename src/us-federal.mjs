@@ -64,8 +64,16 @@ export function usFederal(gross, opts = {}) {
 // The whole paycheck: federal, state (rule may be null) and a flat local % of gross for
 // states whose local tax is not on state taxable income (Pennsylvania, Ohio...). The state
 // rule's `pretax` says which deductions reduce state wages and the payroll base.
-export function usPaycheck(gross, opts, rule, localPct) {
+// A state rule for a filing status: the single rule with that status's fields replaced
+// (rule.byStatus, from src/us-states-married.mjs). States without married rules have none.
+export function ruleForStatus(rule, status) {
+  if (!rule || !status || status === 'single' || !rule.byStatus?.[status]) return rule;
+  return { ...rule, ...rule.byStatus[status] };
+}
+
+export function usPaycheck(gross, opts, baseRule, localPct) {
   const f = usFederal(gross, opts);
+  const rule = ruleForStatus(baseRule, f.status);
 
   let stateTotal = 0n;
   let state = null;

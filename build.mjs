@@ -252,8 +252,8 @@ function statePage(st) {
     biweeklyLabel: 'Bi-weekly',
     extra: st.local ?? null,
     examples: US_EXAMPLES,
-    leavesOut: [...st.leavesOut, `Married and head-of-household returns: ${st.noIncomeTax ? 'this page uses a single filer' : `${st.name} tax here is for a single filer`}; the US paycheck calculator has every federal filing status.`, 'Federal credits such as the child tax credit, and 401(k) catch-up contributions at 50 and over.'],
-    sources: [...st.sources, ...(st.sources2027 ?? []), ...(st.pretaxSources ?? []), ...usSources],
+    leavesOut: [...st.leavesOut, ...(st.allStatuses ? [] : [`Married and head-of-household returns: ${st.name} tax here is for a single filer; the US paycheck calculator has every federal filing status.`]), 'Credits such as the child tax credit, dependents beyond the filer (and one for head of household), and 401(k) catch-up contributions at 50 and over.'],
+    sources: [...st.sources, ...(st.sources2027 ?? []), ...(st.marriedSources ?? []), ...(st.pretaxSources ?? []), ...usSources],
     state: current.state,
     guide: '',
   };
@@ -282,6 +282,10 @@ function stateGuide(page, example) {
   if (payroll.length) {
     parts.push('<h3>State payroll deductions</h3>');
     parts.push(`<ul>${payroll.map((item) => `<li>${item.label}: ${payrollText(item)}.</li>`).join('')}</ul>`);
+  }
+  if (st.marriedNote && !st.noIncomeTax) {
+    parts.push('<h3>Married and head of household</h3>');
+    parts.push(`<p>${escapeHtml(st.marriedNote)} Choose your filing status above; the brackets shown here are for a single filer.</p>`);
   }
   // How the state treats 401(k), health and HSA deductions (src/us-states-pretax.mjs).
   if (!st.noIncomeTax) {
@@ -623,7 +627,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     CURRENCY_CODE: code,
     DEFAULT_AMOUNT: country.defaultAmount,
     HOURS: country.hours,
-    YEAR_FIELD: yearField + (country.options ? `\n${country.options}` : '') + (country.usPaycheck ? `\n${usOptions(!country.state)}` : ''),
+    YEAR_FIELD: yearField + (country.options ? `\n${country.options}` : '') + (country.usPaycheck ? `\n${usOptions(!country.state || country.stateData?.allStatuses)}` : ''),
     YEAR_NOTE: escapeHtml(yearNote),
     YEAR_NOTE_HIDDEN: yearNote ? '' : ' hidden',
     EXTRA_FIELD: extraField,

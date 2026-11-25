@@ -550,6 +550,10 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     }
   }
   assert.ok(checked >= 50, `Expected hand-worked state checks, found ${checked}`);
+  // Maine above $1,000,000 (2% surcharge): on $1.1M, all deductions phased out, 1,589.20 +
+  // 2,527.88 + 66,863.23 + 9,150.00. The old whole-dollar top base undertaxed this by $4,117.
+  const me = usStates.find((s) => s.abbr === 'ME');
+  assert.equal(fc(stateTax(110000000n, me.rule).incomeTax), '80,130.31', 'Maine over $1 million');
 }
 
 // 13c. UK in JS (src/country-tax.mjs): rest of UK equals engine regime 2 to the penny;

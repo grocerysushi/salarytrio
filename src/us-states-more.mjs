@@ -198,9 +198,9 @@ const ksRule = {
 };
 
 // ---------------------------------------------------------------- Maine
-// MRS 2026 rate schedule (revised 20 May 2026), printed with whole-dollar bases. The top band
-// adds the 2% surcharge on taxable income over $1,000,000: base = 4,117 + 7.15% x 935,150
-// = 66,863.23, printed here as 66,863.
+// MRS 2026 rate schedule (revised 20 May 2026), printed with whole-dollar bases. Above
+// $1,000,000 the 2% surcharge applies; the base there (4,117 + 7.15% x 935,150 = 70,980.23)
+// is not a whole dollar, so that range is worked out slice by slice with highIncome.
 const meRule = {
   incomeLabel: 'Maine income tax',
   // Standard deduction and personal exemption, each phased out with the fraction rounded to
@@ -213,8 +213,17 @@ const meRule = {
     { upTo: 27400, pct: '5.8', base: 0 },
     { upTo: 64850, pct: '6.75', base: 1589 },
     { upTo: 1000000, pct: '7.15', base: 4117 },
-    { upTo: null, pct: '9.15', base: 66863 },
+    { upTo: null, pct: '9.15', base: 70980 },
   ],
+  highIncome: {
+    over: 1000000,
+    brackets: [
+      { upTo: 27400, pct: '5.8' },
+      { upTo: 64850, pct: '6.75' },
+      { upTo: 1000000, pct: '7.15' },
+      { upTo: null, pct: '9.15' },
+    ],
+  },
   payroll: [{ label: 'Maine Paid Family and Medical Leave', pct: '0.5', cap: SS_WAGE_BASE_2026 }],
 };
 
