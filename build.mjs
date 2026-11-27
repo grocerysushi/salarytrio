@@ -311,6 +311,7 @@ const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator
 const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')).href);
 const toolLinks = [
   ['/2027-tax-brackets', '2027 tax brackets', 'IRS brackets and standard deduction'],
+  ['/cost-of-living-adjusted-take-home-pay', 'Take-home by cost of living', 'States ranked by what pay buys'],
   ...usTools.map((tool) => [`/${tool.slug}`, tool.name, tool.menuNote]),
   ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
@@ -733,6 +734,131 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(hub)) throw new Error('Unreplaced placeholder in state-paycheck-calculators.html');
   writeFileSync(join(dist, 'state-paycheck-calculators.html'), hub);
   contentHash.update('state-paycheck-calculators').update(hub);
+}
+
+// Cost-of-living ranking: the hub's take-home figures at several salaries, divided by
+// BEA's Regional Price Parities (src/price-parities.mjs) through src/cost-of-living.mjs,
+// which the page also runs for its salary picker.
+const COL_SLUG = 'cost-of-living-adjusted-take-home-pay';
+{
+  const { PRICE_PARITIES } = await import(pathToFileURL(join(root, 'src', 'price-parities.mjs')).href);
+  const { colRanking, colRowsHtml, colDollars, colParity } = await import(pathToFileURL(join(root, 'src', 'cost-of-living.mjs')).href);
+  const salaries = ['40000', '50000', '60000', '75000', '100000', '150000', '200000'];
+  const main = salaries.indexOf('75000');
+  const cents = (text) => Number(text.replaceAll(',', '').replace('.', ''));
+  const colStates = states.map((st) => {
+    const parity = PRICE_PARITIES.states[st.abbr];
+    if (!parity) throw new Error(`No price parity for ${st.abbr}`);
+    const page = statePage(st);
+    return { abbr: st.abbr, name: st.name, slug: st.slug, parity: Math.round(parity.all * 1000), net: salaries.map((s) => cents(takeHome(page, s, 4000, 0).year)) };
+  });
+  const noTax = new Set(states.filter((s) => s.noIncomeTax).map((s) => s.abbr));
+  const ranked = colRanking(colStates, main);
+  const top = ranked[0];
+  const bottom = ranked[ranked.length - 1];
+  const whole = (c) => colDollars(c, false);
+  const exact = (c) => colDollars(c, true);
+  const pctFromAverage = (r) => {
+    const d = Math.round(Math.abs(r.parity - 100000) / 100) / 10;
+    return r.parity < 100000 ? `${d}% below the US average` : `${d}% above the US average`;
+  };
+  const rawGap = Math.max(...ranked.map((r) => r.take)) - Math.min(...ranked.map((r) => r.take));
+  const adjGap = top.adj - bottom.adj;
+  const rawTop = ranked.filter((r) => r.rawRank === 1);
+  const climbers = [...ranked].sort((a, b) => (b.rawRank - b.rank) - (a.rawRank - a.rank) || a.name.localeCompare(b.name)).slice(0, 3);
+  const fallers = [...ranked].sort((a, b) => (a.rawRank - a.rank) - (b.rawRank - b.rank) || a.name.localeCompare(b.name)).slice(0, 3);
+  const noTaxRanked = ranked.filter((r) => noTax.has(r.abbr));
+  const noTaxTop10 = noTaxRanked.filter((r) => r.rank <= 10);
+  const noTaxLow = noTaxRanked.filter((r) => r.rank > 10);
+  const move = (r) => `from #${r.rawRank} to #${r.rank}`;
+  const atSalary = (i) => colRanking(colStates, i)[0];
+  const tops = salaries.map((s, i) => ({ salary: `$${Number(s).toLocaleString('en-US')}`, name: atSalary(i).name }));
+  const everyTop = tops.every((x) => x.name === top.name)
+    ? `It comes first at every salary here, from ${tops[0].salary} to ${tops[tops.length - 1].salary}.`
+    : `At other salaries the top state changes: ${listText(tops.filter((x) => x.name !== top.name).map((x) => `${x.name} at ${x.salary}`))}.`;
+  const findings = [
+    [whole(top.adj), `${top.name}: what $75,000 takes home there buys at US-average prices, the most of any state.`],
+    [whole(adjGap), `separates the most and least valuable take-home on $75,000 once prices count, against ${whole(rawGap)} on state taxes alone.`],
+    [whole(bottom.adj), `${bottom.name}, the least: $75,000 takes home ${exact(bottom.take)} there, but prices are ${pctFromAverage(bottom)}.`],
+  ].map(([value, text]) => `      <div class="finding"><strong>${value}</strong><span>${escapeHtml(text)}</span></div>`).join('\n');
+  const takeaways = [
+    `Prices matter more than state taxes. On $75,000, take-home pay differs by ${whole(rawGap)} a year between states; once each state’s price level is counted, what that pay buys differs by ${whole(adjGap)}.`,
+    `${top.name} comes out on top: $75,000 takes home ${exact(top.take)} there, and with prices ${pctFromAverage(top)} that buys what ${whole(top.adj)} would in an average-priced state.${rawTop.length > 1 ? ` The ${rawTop.length} states tied for the highest take-home before prices end up anywhere from #${rawTop[0].rank} to #${rawTop[rawTop.length - 1].rank}: ${listText(rawTop.map((r) => `${r.name} #${r.rank}`))}.` : ` ${rawTop[0].name}, with the highest take-home before prices, ranks #${rawTop[0].rank} after.`}`,
+    `The biggest climbers are ${listText(climbers.map((r) => `${r.name} (${move(r)})`))}: low prices more than make up for their state income tax.`,
+    `The biggest fallers are ${listText(fallers.map((r) => `${r.name} (${move(r)})`))}, where high prices, mostly housing, outweigh the paycheck.`,
+    `Of the ${noTaxRanked.length} states with no income tax on wages, ${noTaxTop10.length ? `${noTaxTop10.length} ${noTaxTop10.length === 1 ? 'stays' : 'stay'} in the top 10 once prices count (${listText(noTaxTop10.map((r) => r.name))})` : 'none stays in the top 10 once prices count'}${noTaxLow.length ? `; ${listText(noTaxLow.map((r) => `${r.name} ranks #${r.rank}`))}` : ''}.`,
+  ].map((text) => `      <p>${escapeHtml(text)}</p>`).join('\n');
+  const faq = [
+    ['Which state has the highest take-home pay after cost of living?', `${top.name}. A single filer earning $75,000 takes home ${exact(top.take)} there in ${US_YEAR}, and with prices ${pctFromAverage(top)} that is worth ${whole(top.adj)} at US-average prices. ${everyTop}`],
+    ['Which state has the lowest take-home pay after cost of living?', `${bottom.name}. $75,000 takes home ${exact(bottom.take)} there, but prices are ${pctFromAverage(bottom)}, so it is worth ${whole(bottom.adj)} at US-average prices.`],
+    ['Do states with no income tax come out ahead?', `Not always. ${noTaxTop10.length ? `${listText(noTaxTop10.map((r) => r.name))} ${noTaxTop10.length === 1 ? 'is' : 'are'} in the top 10 once prices count, but ` : ''}${listText(noTaxLow.map((r) => r.name))} ${noTaxLow.length === 1 ? 'ranks' : 'rank'} lower, because higher prices there use up more than the tax saved.`],
+    ['What does “worth at US-average prices” mean?', 'It is take-home pay divided by the state’s price level, so every state is measured in the same dollars. A state with prices 10% below average turns $50,000 of take-home into about $55,556 of US-average spending power.'],
+    ['Where do the price levels come from?', `From the U.S. Bureau of Economic Analysis, which publishes Regional Price Parities for every state each year. These are the ${PRICE_PARITIES.year} figures, the latest available; housing is the biggest reason prices differ between states.`],
+  ].map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n');
+  const lede = `A paycheck goes further where prices are lower. This ranks ${US_YEAR} take-home pay in ${statesPhrase} after federal and state taxes, then adjusts it for each state’s price level from the Bureau of Economic Analysis. Pick a salary to see where it is worth the most.`;
+  const description = `${US_YEAR} take-home pay in ${statesPhrase}, adjusted for cost of living with BEA price levels: see what your salary is really worth in each state.`;
+  const title = `Cost of Living Adjusted Take-Home Pay by State ${US_YEAR} | SalaryTrio`;
+  const dateText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'State paycheck calculators', item: `${siteUrl}${STATES_HUB}` },
+          { '@type': 'ListItem', position: 3, name: 'Cost of living adjusted take-home pay', item: `${siteUrl}/${COL_SLUG}` },
+        ],
+      },
+      {
+        '@type': 'Dataset',
+        name: `Cost of living adjusted take-home pay by state, ${US_YEAR}`,
+        description: `Take-home pay after federal and state taxes for a single filer in each of the 50 states and DC at salaries from $40,000 to $200,000 under ${US_YEAR} tax rules, and the same pay divided by the BEA Regional Price Parity for all items (${PRICE_PARITIES.year}).`,
+        url: `${siteUrl}/${COL_SLUG}`,
+        creator: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        isBasedOn: PRICE_PARITIES.release,
+        spatialCoverage: 'United States',
+        temporalCoverage: US_YEAR,
+        variableMeasured: ['Take-home pay', 'Regional Price Parity', 'Take-home pay at US-average prices'],
+      },
+    ],
+  }, null, 2).replace(/^/gm, '    ');
+  const options = salaries.map((s, i) => `          <option value="${i}"${i === main ? ' selected' : ''}>$${Number(s).toLocaleString('en-US')}</option>`).join('\n');
+  const colJs = readFileSync(join(root, 'src', 'cost-of-living.mjs'), 'utf8').replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '');
+  let html = readFileSync(join(root, 'src', 'cost-of-living.html'), 'utf8');
+  const values = {
+    TITLE: escapeHtml(title),
+    OG_TITLE: escapeHtml(title.replace(' | SalaryTrio', '')),
+    DESCRIPTION: escapeHtml(description),
+    SLUG: COL_SLUG,
+    JSONLD: jsonLd,
+    LEDE: escapeHtml(lede),
+    FINDINGS: findings,
+    OPTIONS: options,
+    ROWS: colRowsHtml(colStates, main),
+    TAKEAWAYS: takeaways,
+    FAQ: faq,
+    YEAR: US_YEAR,
+    STD: usd(FEDERAL[US_YEAR].std),
+    SS_BASE: usd(FEDERAL[US_YEAR].ssBase),
+    RPP_YEAR: String(PRICE_PARITIES.year),
+    RPP_RELEASED_ISO: PRICE_PARITIES.released,
+    RPP_RELEASED: dateText(PRICE_PARITIES.released),
+    RPP_NEXT_YEAR: String(PRICE_PARITIES.year + 1),
+    RPP_NEXT_ISO: PRICE_PARITIES.nextRelease,
+    RPP_NEXT: dateText(PRICE_PARITIES.nextRelease),
+    RPP_SOURCE: PRICE_PARITIES.source,
+    RPP_RELEASE: PRICE_PARITIES.release,
+    JS: colJs,
+    DATA: JSON.stringify({ salaries, states: colStates }),
+  };
+  for (const [key, value] of Object.entries(values)) html = html.replaceAll(`__SALARYTRIO_COL_${key}__`, () => value);
+  html = withAnalytics(`${COL_SLUG}.html`, html);
+  if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error(`Unreplaced placeholder in ${COL_SLUG}.html`);
+  writeFileSync(join(dist, `${COL_SLUG}.html`), html);
+  contentHash.update(COL_SLUG).update(html);
+  // Unused in the page itself but handy in the build log: the headline figures.
+  console.log(`Cost of living: top ${top.name} ${whole(top.adj)}, bottom ${bottom.name} ${whole(bottom.adj)}, parity ${colParity(top.parity)}/${colParity(bottom.parity)}`);
 }
 
 // Amount pages: "$25 an hour" and "$50,000 a year". Each one is data, not filler: the
@@ -1169,6 +1295,7 @@ const indexableSlugs = [
   ...usTools.map((tool) => tool.slug),
   ...countries.map((country) => country.slug),
   STATES_HUB.slice(1),
+  COL_SLUG,
   ...states.map((st) => st.slug),
   ...amountSlugs,
   'about',

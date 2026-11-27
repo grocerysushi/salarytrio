@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__SALARYTRIO_COL_DESCRIPTION__">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="__SALARYTRIO_COL_OG_TITLE__">
+  <meta property="og:description" content="__SALARYTRIO_COL_DESCRIPTION__">
+  <meta property="og:url" content="https://salarytrio.com/__SALARYTRIO_COL_SLUG__">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="canonical" href="https://salarytrio.com/__SALARYTRIO_COL_SLUG__">
+  <title>__SALARYTRIO_COL_TITLE__</title>
+  <script type="application/ld+json">
+__SALARYTRIO_COL_JSONLD__
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --up: #2f6b1f;
+      --down: #a3361f;
+      --mono: "Consolas", "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    main { padding-block: clamp(2.5rem, 7vw, 5rem); }
+    h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 5rem); font-weight: 750; letter-spacing: -.07em; line-height: .96; max-width: 17ch; }
+    .lede { max-width: 46rem; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; line-height: 1.55; }
+    .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 2.2rem 0 0; }
+    .finding { padding: 1.1rem 1.2rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    .finding strong { display: block; font: 700 1.6rem/1.1 var(--mono); letter-spacing: -.02em; }
+    .finding span { display: block; margin-top: .4rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .finding:first-child { background: var(--ink); color: #f5f5ef; border-color: var(--ink); }
+    .finding:first-child strong { color: var(--lime); }
+    .finding:first-child span { color: #c6c9bb; }
+    section { margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+    h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; }
+    h3 { margin: 1.4rem 0 0; font-size: 1.05rem; }
+    section > p, .faq p { max-width: 46rem; margin: .5rem 0 1rem; color: var(--muted); line-height: 1.55; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1rem; }
+    .controls label { font-weight: 700; }
+    .controls select { min-height: 2.6rem; padding: .4rem 2rem .4rem .8rem; border: 1px solid var(--ink); border-radius: .6rem; background: #fff; color: var(--ink); font: 600 1rem var(--mono); }
+    .controls span { color: var(--muted); font-size: .9rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: .7rem .8rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    thead th { color: var(--muted); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
+    td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+    thead th.num { text-align: right; }
+    tbody th { font-weight: 700; white-space: nowrap; }
+    td.rank { color: var(--muted); font-family: var(--mono); }
+    td.adj { font-weight: 700; background: #eef6c9; }
+    .up, .down, .same { display: inline-block; min-width: 4.6rem; margin-left: .3rem; font-size: .8rem; text-align: left; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .same { color: var(--muted); }
+    .method ul { max-width: 46rem; padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
+    .cite { max-width: 46rem; padding: 1rem 1.2rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    .cite code { display: block; margin-top: .5rem; overflow-wrap: anywhere; font: .85rem/1.5 var(--mono); }
+    @media (max-width: 50rem) { .findings { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+  </header>
+  <main class="shell">
+    <h1>What your take-home pay is worth in each state.</h1>
+    <p class="lede">__SALARYTRIO_COL_LEDE__</p>
+    <div class="findings">
+__SALARYTRIO_COL_FINDINGS__
+    </div>
+
+    <section aria-labelledby="ranking-title">
+      <h2 id="ranking-title">Take-home pay by state, adjusted for prices</h2>
+      <p>A single filer paid the same salary in every state, in __SALARYTRIO_COL_YEAR__: take-home after federal income tax, Social Security, Medicare and the state’s own income tax and payroll deductions, then divided by the state’s price level. The bold column is what that take-home buys in US-average dollars. Highest first.</p>
+      <div class="controls">
+        <label for="col-salary">Salary</label>
+        <select id="col-salary">
+__SALARYTRIO_COL_OPTIONS__
+        </select>
+        <span>a year, single filer, __SALARYTRIO_COL_YEAR__ tax rules</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">State</th><th scope="col" class="num">Take-home pay</th><th scope="col" class="num">Price level (US = 100)</th><th scope="col" class="num">Worth at US-average prices</th><th scope="col" class="num">Rank before prices</th></tr>
+          </thead>
+          <tbody id="col-rows">
+__SALARYTRIO_COL_ROWS__
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title">What changes once prices count</h2>
+__SALARYTRIO_COL_TAKEAWAYS__
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+__SALARYTRIO_COL_FAQ__
+    </section>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">How these figures are worked out</h2>
+      <ul>
+        <li>Take-home pay is the same figure as each <a href="/state-paycheck-calculators">state paycheck calculator</a>: __SALARYTRIO_COL_YEAR__ federal brackets and the __SALARYTRIO_COL_STD__ standard deduction, Social Security at 6.2% up to __SALARYTRIO_COL_SS_BASE__, Medicare at 1.45% (plus 0.9% above $200,000), and each state’s income tax and employee payroll contributions from its official publications.</li>
+        <li>Price levels are the U.S. Bureau of Economic Analysis Regional Price Parities for all items, __SALARYTRIO_COL_RPP_YEAR__ (published <time datetime="__SALARYTRIO_COL_RPP_RELEASED_ISO__">__SALARYTRIO_COL_RPP_RELEASED__</time>), the latest available. They cover everything people buy, housing included, as a percentage of the US average.</li>
+        <li>Worth at US-average prices = take-home pay × 100 ÷ price level, rounded to the dollar.</li>
+        <li>A state’s price level is an average over its cities and countryside: living in its largest city usually costs more, and rural areas less.</li>
+        <li>City and county income taxes, pre-tax deductions such as 401(k) contributions, and tax credits are not included. States that have not yet published __SALARYTRIO_COL_YEAR__ figures use their 2026 rules.</li>
+        <li>BEA publishes __SALARYTRIO_COL_RPP_NEXT_YEAR__ price levels on <time datetime="__SALARYTRIO_COL_RPP_NEXT_ISO__">__SALARYTRIO_COL_RPP_NEXT__</time>; this page will move to them then.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul>
+        <li><a href="__SALARYTRIO_COL_RPP_SOURCE__" rel="noopener">BEA Regional Price Parities by state, table SARPP</a></li>
+        <li><a href="__SALARYTRIO_COL_RPP_RELEASE__" rel="noopener">BEA news release: Real personal consumption expenditures and real personal income by state, __SALARYTRIO_COL_RPP_YEAR__</a></li>
+        <li>State tax sources are listed on each state’s calculator page.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="cite-title">
+      <h2 id="cite-title">Using these figures</h2>
+      <p>Journalists, bloggers and teachers are welcome to quote or chart these figures. Please link to this page so readers can check them or try their own salary.</p>
+      <div class="cite">
+        <strong>Suggested credit</strong>
+        <code>Source: SalaryTrio, cost-of-living adjusted take-home pay by state (https://salarytrio.com/__SALARYTRIO_COL_SLUG__), using BEA Regional Price Parities.</code>
+      </div>
+    </section>
+  </main>
+  <footer class="page-footer shell">
+    <p>All calculations run in your browser.</p>
+  </footer>
+  <script>
+__SALARYTRIO_COL_JS__
+    const COL = __SALARYTRIO_COL_DATA__;
+    const colSelect = document.getElementById('col-salary');
+    colSelect.addEventListener('change', () => {
+      document.getElementById('col-rows').innerHTML = colRowsHtml(COL.states, Number(colSelect.value));
+    });
+  </script>
+</body>
+</html>

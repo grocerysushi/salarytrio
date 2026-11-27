@@ -237,7 +237,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -776,6 +776,48 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   const tax = federalReturn({ year: '2027', status: 'single', wages: D(234000) }).owed;
   assert.equal(under['w4-now'], `$${formatCents(tax - D(13000))}`);
   assert.ok(readFileSync(join(dist, 'w4-calculator.html'), 'utf8').includes('function w4Withholding('), 'W-4 page script');
+}
+
+// 13k. Cost-of-living ranking (src/cost-of-living.mjs, src/price-parities.mjs).
+{
+  const { PRICE_PARITIES } = await import(new URL('./src/price-parities.mjs', import.meta.url).href);
+  const { colRowsHtml, colAdjusted } = await import(new URL('./src/cost-of-living.mjs', import.meta.url).href);
+  const html = readFileSync(join(dist, 'cost-of-living-adjusted-take-home-pay.html'), 'utf8');
+  const data = JSON.parse(html.match(/const COL = (\{.*\});/)[1]);
+  // BEA's 2024 release: California 110.7, Hawaii 110.0, New Jersey 108.8, DC 109.9 highest;
+  // Arkansas 86.9, Mississippi 87.0, Iowa and Oklahoma 87.8 lowest.
+  const p = PRICE_PARITIES.states;
+  assert.deepEqual([p.CA.all, p.HI.all, p.NJ.all, p.DC.all, p.AR.all, p.MS.all, p.IA.all, p.OK.all], [110.72, 109.951, 108.805, 109.901, 86.937, 86.953, 87.762, 87.843]);
+  assert.equal(Object.keys(p).length, 51);
+  assert.equal(data.states.length, usStates.length);
+  // Every take-home figure is the state page's own example row (same salary, same rules).
+  for (const s of data.states) {
+    assert.equal(s.parity, Math.round(p[s.abbr].all * 1000), `${s.abbr} parity`);
+    const page = readFileSync(join(dist, `${s.slug}.html`), 'utf8');
+    data.salaries.forEach((salary, i) => {
+      const row = page.match(new RegExp(`<tr data-amount="${salary}">([\\s\\S]*?)</tr>`));
+      assert.ok(row, `${s.slug} has a ${salary} example`);
+      const cells = [...row[1].matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      assert.equal(`$${formatCents(BigInt(s.net[i]))}`, cells[3], `${s.abbr} take-home on ${salary}`);
+    });
+  }
+  // Adjusted = take-home x 100 / parity: South Dakota $61,873.00 / 0.88586 = $69,845.12.
+  assert.equal(colAdjusted(6187300, 88586), 6984512);
+  const rows = [...html.matchAll(/<tr data-state="([A-Z]{2})">([\s\S]*?)<\/tr>/g)];
+  assert.equal(rows[0][1], 'SD');
+  assert.equal(rows[rows.length - 1][1], 'CA');
+  assert.ok(html.includes('<strong>$69,845</strong>') && html.includes('<strong>$52,527</strong>'), 'headline figures');
+  // The page's own script redraws exactly the prerendered table.
+  const tbody = html.match(/<tbody id="col-rows">\n([\s\S]*?)\n\s*<\/tbody>/)[1].trim();
+  assert.equal(tbody, colRowsHtml(data.states, data.salaries.indexOf('75000')));
+  const dataAt = html.indexOf('const COL = ');
+  const script = html.slice(html.lastIndexOf('<script>', dataAt) + '<script>'.length, dataAt);
+  assert.ok(script.includes('function colRowsHtml('), 'ranking code on the page');
+  const pageRows = new Function('states', 'i', `${script}\nreturn colRowsHtml(states, i);`);
+  data.salaries.forEach((_, i) => assert.equal(pageRows(data.states, i), colRowsHtml(data.states, i)));
+  // Ranks run 1..51 in order of adjusted pay.
+  const adj = rows.map((r) => Number(r[2].match(/class="num adj">\$([\d,]+)/)[1].replaceAll(',', '')));
+  assert.ok(adj.every((v, k) => k === 0 || v <= adj[k - 1]), 'ranked highest first');
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
