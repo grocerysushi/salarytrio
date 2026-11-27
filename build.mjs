@@ -385,7 +385,8 @@ function withSiteChrome(file, html) {
     : out.replace('</body>', `  ${siteFooter}\n</body>`);
   if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   const twitter = out.includes('name="twitter:card"') ? '' : '  <meta name="twitter:card" content="summary_large_image">\n';
-  return out.replace('</head>', `${twitter}  <style>\n${siteCss}  </style>\n</head>`);
+  const fonts = '  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">\n';
+  return out.replace('</head>', `${twitter}${fonts}  <style>\n${siteCss}  </style>\n</head>`);
 }
 
 // Every byte that ends up in dist/ feeds the service-worker cache name, so any
