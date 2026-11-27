@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="__SALARYTRIO_WV_DESCRIPTION__">
+  <meta name="theme-color" content="#f4f4ee">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SalaryTrio">
+  <meta property="og:title" content="__SALARYTRIO_WV_OG_TITLE__">
+  <meta property="og:description" content="__SALARYTRIO_WV_DESCRIPTION__">
+  <meta property="og:url" content="https://salarytrio.com/__SALARYTRIO_WV_SLUG__">
+  <meta property="og:image" content="https://salarytrio.com/og-image.png">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="96x96">
+  <link rel="canonical" href="https://salarytrio.com/__SALARYTRIO_WV_SLUG__">
+  <title>__SALARYTRIO_WV_TITLE__</title>
+  <script type="application/ld+json">
+__SALARYTRIO_WV_JSONLD__
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f4ee;
+      --ink: #1c1e19;
+      --muted: #55584b;
+      --rule: #d7d9cd;
+      --lime: #dcfa69;
+      --mono: "Consolas", "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: inherit; text-underline-offset: .2em; }
+    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
+    main { padding-block: clamp(2.5rem, 7vw, 5rem); }
+    h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 5rem); font-weight: 750; letter-spacing: -.07em; line-height: .96; max-width: 16ch; }
+    .lede { max-width: 46rem; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; line-height: 1.55; }
+    .checked { margin: .8rem 0 0; color: var(--muted); font-size: .9rem; }
+    .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 2.2rem 0 0; }
+    .finding { padding: 1.1rem 1.2rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    .finding strong { display: block; font: 700 1.6rem/1.1 var(--mono); letter-spacing: -.02em; }
+    .finding span { display: block; margin-top: .4rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .finding:first-child { background: var(--ink); color: #f5f5ef; border-color: var(--ink); }
+    .finding:first-child strong { color: var(--lime); }
+    .finding:first-child span { color: #c6c9bb; }
+    section { margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+    h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.03em; }
+    h3 { margin: 1.4rem 0 0; font-size: 1.1rem; }
+    section > p, .faq p, .country > p { max-width: 46rem; margin: .5rem 0 1rem; color: var(--muted); line-height: 1.55; }
+    .jump { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+    .jump a { display: inline-block; padding: .35rem .7rem; border: 1px solid var(--rule); border-radius: 999px; background: #fbfbf6; font-size: .88rem; text-decoration: none; }
+    .jump a:hover { border-color: var(--ink); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: .7rem .8rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    thead th { color: var(--muted); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
+    td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+    thead th.num { text-align: right; }
+    tbody th { font-weight: 700; }
+    .country { margin-top: clamp(2.5rem, 6vw, 3.5rem); padding-top: 1.5rem; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
+    .visas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+    .visa { padding: 1.1rem 1.2rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
+    .visa h3 { margin: 0; }
+    .visa .kind { display: inline-block; margin-top: .4rem; padding: .15rem .55rem; border-radius: 999px; background: #e6e8dc; color: var(--ink); font-size: .74rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+    .visa .kind.nomad { background: var(--lime); }
+    .visa p { margin: .6rem 0 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+    .visa dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .8rem; margin: .8rem 0 0; font-size: .9rem; line-height: 1.45; }
+    .visa dt { color: var(--muted); }
+    .visa dd { margin: 0; }
+    .visa dd.salary { font-weight: 700; }
+    .visa .official { display: inline-block; margin-top: .8rem; font-size: .88rem; font-weight: 700; }
+    .method ul { max-width: 46rem; padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
+    @media (max-width: 50rem) { .findings { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
+  </header>
+  <main class="shell">
+    <h1>Work visas by country.</h1>
+    <p class="lede">__SALARYTRIO_WV_LEDE__</p>
+    <p class="checked">Checked against official government sources on <time datetime="__SALARYTRIO_WV_CHECKED_ISO__">__SALARYTRIO_WV_CHECKED__</time>. Not legal advice: rules change, so confirm on the official page before you apply.</p>
+    <div class="findings">
+__SALARYTRIO_WV_FINDINGS__
+    </div>
+    <ul class="jump" aria-label="Countries">
+__SALARYTRIO_WV_JUMP__
+    </ul>
+
+    <section aria-labelledby="compare-title">
+      <h2 id="compare-title">Work visa salary requirements compared</h2>
+      <p>The main skilled work route in each country, its minimum salary, the same figure in US dollars, and what that salary takes home after the country’s income tax and payroll deductions.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Country</th><th scope="col">Main skilled work visa</th><th scope="col">Minimum salary</th><th scope="col" class="num">In US dollars a year</th><th scope="col" class="num">Take-home a year at that salary</th><th scope="col">Remote work visa</th></tr>
+          </thead>
+          <tbody>
+__SALARYTRIO_WV_ROWS__
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+__SALARYTRIO_WV_COUNTRIES__
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+__SALARYTRIO_WV_FAQ__
+    </section>
+
+    <section class="method" aria-labelledby="method-title">
+      <h2 id="method-title">How this page is put together</h2>
+      <ul>
+        <li>Every visa, salary threshold and fee comes from the immigration authority’s own pages, linked on each card. Figures were checked on <time datetime="__SALARYTRIO_WV_CHECKED_ISO__">__SALARYTRIO_WV_CHECKED__</time>; changes already announced are listed with their dates.</li>
+        <li>US dollar figures use the European Central Bank’s reference rates for <time datetime="__SALARYTRIO_WV_FX_ISO__">__SALARYTRIO_WV_FX__</time> (the UAE dirham at its fixed rate of 3.6725 to the dollar), rounded to the nearest $100. Monthly thresholds are multiplied by 12 and hourly ones by 40 hours a week for 52 weeks.</li>
+        <li>Take-home pay is worked out with SalaryTrio’s own calculator for that country, as a single employee with no other income: income tax plus employee social security, without the pension savings a temporary visa holder usually cannot join (CPF in Singapore, KiwiSaver in New Zealand).</li>
+        <li>Most routes also need a qualification, experience, a sponsor’s approval or a points score; the salary is only one test. Fees paid by the employer are not always shown.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="page-footer shell">
+    <p>Salary figures from official sources; take-home from SalaryTrio’s calculators.</p>
+  </footer>
+</body>
+</html>

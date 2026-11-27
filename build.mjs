@@ -317,6 +317,7 @@ const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')
 const toolLinks = [
   ['/2027-tax-brackets', '2027 tax brackets', 'IRS brackets and standard deduction'],
   ['/cost-of-living-adjusted-take-home-pay', 'Take-home by cost of living', 'States ranked by what pay buys'],
+  ['/work-visas-by-country', 'Work visas by country', 'Salary rules for moving abroad'],
   ...usTools.map((tool) => [`/${tool.slug}`, tool.name, tool.menuNote]),
   ['/compare-job-offers', 'Compare job offers', 'Total pay and effective hourly rate'],
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
@@ -526,6 +527,37 @@ const colPriceText = (parity) => {
   const d = Math.round(Math.abs(parity - 100000) / 100) / 10;
   return d === 0 ? 'in line with the US average' : `${d}% ${parity < 100000 ? 'below' : 'above'} the US average`;
 };
+// Work visas by country (src/work-visas.mjs): each salary threshold a year, in US dollars
+// (src/fx-rates.mjs) and, where SalaryTrio has the country, its take-home pay.
+const WORK_VISAS_SLUG = 'work-visas-by-country';
+const { VISA_COUNTRIES, VISAS_CHECKED } = await import(pathToFileURL(join(root, 'src', 'work-visas.mjs')).href);
+const { FX, toUsd } = await import(pathToFileURL(join(root, 'src', 'fx-rates.mjs')).href);
+const VISA_CURRENCY = { USD: ['US$', ''], GBP: ['£', ''], CAD: ['C$', ''], AUD: ['A$', ''], NZD: ['NZ$', ''], EUR: ['€', ''], SGD: ['S$', ''], INR: ['₹', ''], ZAR: ['R', ''], AED: ['AED ', ''], JPY: ['¥', ''] };
+const visaMoney = (amount, currency, cents = false) => {
+  const [pre] = VISA_CURRENCY[currency];
+  return `${pre}${Number(amount).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })}`;
+};
+const visaYearly = (salary) => salary.amount * (salary.per === 'month' ? 12 : salary.per === 'hour' ? 2080 : 1);
+for (const vc of VISA_COUNTRIES) {
+  const calc = vc.calculator && countries.find((c) => c.slug === vc.calculator.slug);
+  if (vc.calculator && !calc) throw new Error(`No calculator ${vc.calculator.slug}`);
+  vc.page = calc ?? null;
+  for (const v of vc.visas) {
+    if (!v.salary) continue;
+    const currency = v.salary.currency ?? vc.currency;
+    v.yearly = visaYearly(v.salary);
+    v.usd = currency === 'USD' ? v.yearly : toUsd(v.yearly, currency);
+    // Take-home on the threshold, in the country's own money, for salaries paid there.
+    if (calc && currency === calc.currency.code && v.kind !== 'Remote work') {
+      const hours100 = Math.round(Number(calc.hours) * 100);
+      const r = calc.jsCountry
+        ? countryTakeHome(calc.jsCountry, BigInt(v.yearly) * 100n, { ...(calc.optionDefaults ?? {}), ...(vc.calculator.options ?? {}) }, hours100, 52)
+        : takeHome(calc, String(v.yearly), hours100, 0);
+      v.takeHome = r.year;
+    }
+  }
+}
+const visaMain = (vc) => vc.visas[vc.main.visa];
 const takeHomePages = [...countries, ...states.map(statePage)];
 for (const country of takeHomePages) {
   const { code, symbol } = country.currency;
@@ -535,6 +567,13 @@ for (const country of takeHomePages) {
   const extraDefault = country.extra ? Math.round(Number(country.extra.default) * 100) : 0;
   const result = takeHome(country, country.defaultAmount, hours100, extraDefault);
   if (country.isState) country.guide = stateGuide(country, takeHome(country, country.defaultAmount, hours100, 0));
+  const visaCountry = !country.isState && VISA_COUNTRIES.find((vc) => vc.calculator?.slug === country.slug);
+  if (visaCountry && !country.guideVisa) {
+    const m = visaMain(visaCountry);
+    const takeHomeText = m.takeHome ? ` On that salary, take-home pay is ${visaMoney(Number(m.takeHome.replaceAll(',', '')), visaCountry.currency, true)} a year after tax.` : '';
+    country.guide = `${country.guide.trimEnd()}\n      <h3>Moving to ${visaCountry.name === 'United States' || visaCountry.name === 'United Kingdom' ? 'the ' : ''}${visaCountry.name} for work</h3>\n      <p>The main work route for people from abroad is the ${m.name}: ${(m.salary ? m.salary.text : m.salaryNote.replace(/\.$/, '')).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.${takeHomeText} See every route, salary rule and official link in <a href="/${WORK_VISAS_SLUG}#${visaCountry.id}">work visas by country</a>.</p>\n`;
+    country.guideVisa = true;
+  }
   const netLabelWhenZero = country.extra ? `Take-home ${country.extra.before}` : null;
   const netLabel = country.extra && extraDefault === 0 ? netLabelWhenZero : 'Take-home pay';
   const pageUrl = `${siteUrl}/${country.slug}`;
@@ -872,6 +911,146 @@ const COL_SLUG = 'cost-of-living-adjusted-take-home-pay';
   contentHash.update(COL_SLUG).update(html);
   // Unused in the page itself but handy in the build log: the headline figures.
   console.log(`Cost of living: top ${top.name} ${whole(top.adj)}, bottom ${bottom.name} ${whole(bottom.adj)}, parity ${colParity(top.parity)}/${colParity(bottom.parity)}`);
+}
+
+// Work visas by country: every route from src/work-visas.mjs, with salaries in US dollars
+// and take-home pay from the country calculators (worked out before the country pages).
+{
+  const { VISA_ORDER } = await import(pathToFileURL(join(root, 'src', 'work-visas.mjs')).href);
+  const list = VISA_ORDER.map((id) => {
+    const vc = VISA_COUNTRIES.find((c) => c.id === id);
+    if (!vc) throw new Error(`No visa country ${id}`);
+    return vc;
+  });
+  if (list.length !== VISA_COUNTRIES.length) throw new Error('VISA_ORDER must list every country');
+  const the = (vc) => (['United States', 'United Kingdom', 'Netherlands', 'United Arab Emirates'].includes(vc.name) ? `the ${vc.name}` : vc.name);
+  const usdText = (n) => `$${n.toLocaleString('en-US')}`;
+  const dateText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const allVisas = list.flatMap((vc) => vc.visas.map((v) => ({ ...v, country: vc })));
+  const remote = allVisas.filter((v) => v.kind === 'Remote work');
+  const noOffer = allVisas.filter((v) => !v.jobOffer && v.kind !== 'Remote work');
+  const remoteText = (vc) => {
+    const r = vc.visas.find((v) => v.kind === 'Remote work');
+    return r ? `${escapeHtml(r.name.replace(/ \(.*\)$/, ''))}: ${escapeHtml(r.salary.short)}` : 'None';
+  };
+  const rowsHtml = list.map((vc) => {
+    const m = visaMain(vc);
+    const calc = vc.page;
+    const takeHome = m.takeHome && calc
+      ? `<a href="/${calc.slug}">${visaMoney(Number(m.takeHome.replaceAll(',', '')), vc.currency, false)}</a>`
+      : '–';
+    return `            <tr data-country="${vc.id}"><th scope="row"><a href="#${vc.id}">${escapeHtml(vc.name)}</a></th><td>${escapeHtml(m.name)}</td><td>${escapeHtml(vc.main.short)}</td><td class="num">${m.usd ? usdText(m.usd) : '–'}</td><td class="num">${takeHome}</td><td>${remoteText(vc)}</td></tr>`;
+  }).join('\n');
+  const card = (vc, v) => {
+    const cur = v.salary?.currency ?? vc.currency;
+    const rows = [
+      ['Minimum salary', v.salary ? `${escapeHtml(v.salary.text)}${cur !== 'USD' ? ` (about ${usdText(v.usd)} a year)` : ''}` : escapeHtml(v.salaryNote), 'salary'],
+      v.takeHome && vc.page ? ['Take-home at that salary', `${visaMoney(Number(v.takeHome.replaceAll(',', '')), vc.currency, true)} a year after tax (<a href="/${vc.page.slug}">${escapeHtml(vc.name)} calculator</a>)`] : null,
+      ['Job offer needed', v.jobOffer ? 'Yes' : 'No'],
+      ['First stay', escapeHtml(v.stay)],
+      ['Path to residence', escapeHtml(v.residence)],
+      v.costs ? ['Costs', escapeHtml(v.costs)] : null,
+      v.salaryFrom ? ['In force from', `<time datetime="${v.salaryFrom}">${dateText(v.salaryFrom)}</time>`] : null,
+      v.change ? ['Coming up', escapeHtml(v.change)] : null,
+    ].filter(Boolean);
+    return `        <article class="visa">
+          <h3>${escapeHtml(v.name)}</h3>
+          <span class="kind${v.kind === 'Remote work' ? ' nomad' : ''}">${escapeHtml(v.kind)}</span>
+          <p>${escapeHtml(v.who)}${v.notes ? ` ${escapeHtml(v.notes)}` : ''}</p>
+          <dl>
+${rows.map(([dt, dd, cls]) => `            <dt>${dt}</dt><dd${cls ? ` class="${cls}"` : ''}>${dd}</dd>`).join('\n')}
+          </dl>
+          <a class="official" href="${escapeHtml(v.url)}" rel="noopener">Official page</a>
+        </article>`;
+  };
+  const sections = list.map((vc) => {
+    const m = visaMain(vc);
+    const calcLine = vc.page
+      ? `<p>Planning the move? The <a href="/${vc.page.slug}">${escapeHtml(vc.name)} take-home pay calculator</a> shows what any salary leaves after ${escapeHtml(vc.page.taxLabel.toLowerCase())} and deductions${m.takeHome ? `: on the ${escapeHtml(m.name)} minimum it is ${visaMoney(Number(m.takeHome.replaceAll(',', '')), vc.currency, true)} a year` : ''}.</p>`
+      : '';
+    return `    <section class="country" id="${vc.id}" aria-labelledby="${vc.id}-title">
+      <h2 id="${vc.id}-title">Work visas in ${escapeHtml(the(vc))}</h2>
+      <p>${escapeHtml(vc.intro)}</p>
+      ${calcLine}
+      <div class="visas">
+${vc.visas.map((v) => card(vc, v)).join('\n')}
+      </div>
+    </section>`;
+  }).join('\n\n');
+  const jump = list.map((vc) => `      <li><a href="#${vc.id}">${escapeHtml(vc.name)}</a></li>`).join('\n');
+  const byCountry = (visas) => {
+    const groups = [];
+    for (const v of visas) {
+      const g = groups.find((x) => x.vc === v.country);
+      const name = v.name.replace(/ \([^)]*\)$/, '');
+      if (g) g.names.push(name); else groups.push({ vc: v.country, names: [name] });
+    }
+    return listText(groups.map((g) => `${the(g.vc)} (${listText(g.names)})`));
+  };
+  // A fixed salary floor: not a remote work visa, and not a salary that only earns points.
+  const salaried = allVisas.filter((v) => v.usd && v.kind !== 'Remote work' && !v.salary.points).sort((a, b) => a.usd - b.usd);
+  const lowest = salaried[0];
+  const sortedRemote = [...remote].sort((a, b) => a.usd - b.usd);
+  const faq = [
+    ['Which countries offer work visas without a job offer?', `Several routes let you move or settle without a job offer: ${byCountry(noOffer)}. Most need a points score, a recognised qualification, a top university degree or an endorsement instead.`],
+    ['Which countries have a digital nomad or remote work visa?', `Of the ${list.length} countries here, ${remote.length} do: ${listText(sortedRemote.map((v) => `${the(v.country)} (${v.salary.short}, about ${usdText(v.usd)} a year)`))}. They are for people paid by employers or clients abroad and do not let you take a local job.`],
+    ['Which work visa has the lowest salary requirement?', `Among the routes here with a fixed salary floor, the lowest is ${the(lowest.country)}’s ${lowest.name} at ${lowest.salary.short}${lowest.salary.currency === 'USD' ? '' : `, about ${usdText(lowest.usd)}`}. Others tie pay to the market rate or the national average instead of a fixed figure, including the main routes in ${listText(list.filter((vc) => !visaMain(vc).salary).map((vc) => the(vc)))}.`],
+    ['Which work visas lead to permanent residence?', `Some give permanent residence straight away: ${byCountry(allVisas.filter((v) => v.kind === 'Permanent residence' && /^Permanent/.test(v.stay)))}. Most employer visas can lead there after 2 to 5 years; the UAE and India have no standard route to permanent residence for workers.`],
+    ['Will I pay tax in the country I move to?', 'Usually, yes: most countries tax you as a resident once you live there for more than 183 days in a year, and your salary is taxed where you do the work. SalaryTrio’s take-home calculators for the countries above show income tax and social security on any salary.'],
+  ].map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n');
+  const findings = [
+    [String(allVisas.length), `work and expat visas in ${list.length} countries, each with its salary rule and a link to the official page.`],
+    [String(noOffer.length), `routes need no job offer, from Canada’s Express Entry to Germany’s Opportunity Card.`],
+    [String(remote.length), `countries offer a remote work visa: ${listText(sortedRemote.map((v) => the(v.country)))}.`],
+  ].map(([value, text]) => `      <div class="finding"><strong>${value}</strong><span>${escapeHtml(text)}</span></div>`).join('\n');
+  const lede = `Moving abroad for work? These are the main visas that let people from other countries work in ${list.length} popular destinations: who each is for, the minimum salary in local money and US dollars, what that salary takes home after tax, and whether it leads to permanent residence.`;
+  const title = `Work Visas by Country ${US_YEAR}: Salary Requirements | SalaryTrio`;
+  const description = `Work and expat visas in ${list.length} countries for people moving abroad: minimum salaries in local money and US dollars, take-home pay, remote work visas and residence.`;
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Work visas by country', item: `${siteUrl}/${WORK_VISAS_SLUG}` },
+        ],
+      },
+      {
+        '@type': 'Article',
+        headline: `Work visas by country, ${US_YEAR}: salary requirements`,
+        description,
+        url: `${siteUrl}/${WORK_VISAS_SLUG}`,
+        dateModified: VISAS_CHECKED,
+        author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        publisher: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        about: list.map((vc) => ({ '@type': 'Country', name: vc.name })),
+      },
+    ],
+  }, null, 2).replace(/^/gm, '    ');
+  let html = readFileSync(join(root, 'src', 'work-visas.html'), 'utf8');
+  const values = {
+    TITLE: escapeHtml(title),
+    OG_TITLE: escapeHtml(title.replace(' | SalaryTrio', '')),
+    DESCRIPTION: escapeHtml(description),
+    SLUG: WORK_VISAS_SLUG,
+    JSONLD: jsonLd,
+    LEDE: escapeHtml(lede),
+    CHECKED_ISO: VISAS_CHECKED,
+    CHECKED: dateText(VISAS_CHECKED),
+    FX_ISO: FX.date,
+    FX: dateText(FX.date),
+    FINDINGS: findings,
+    JUMP: jump,
+    ROWS: rowsHtml,
+    COUNTRIES: sections,
+    FAQ: faq,
+  };
+  for (const [key, value] of Object.entries(values)) html = html.replaceAll(`__SALARYTRIO_WV_${key}__`, () => value);
+  html = withAnalytics(`${WORK_VISAS_SLUG}.html`, html);
+  if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error(`Unreplaced placeholder in ${WORK_VISAS_SLUG}.html`);
+  writeFileSync(join(dist, `${WORK_VISAS_SLUG}.html`), html);
+  contentHash.update(WORK_VISAS_SLUG).update(html);
 }
 
 // Amount pages: "$25 an hour" and "$50,000 a year". Each one is data, not filler: the
@@ -1319,6 +1498,7 @@ const indexableSlugs = [
   ...countries.map((country) => country.slug),
   STATES_HUB.slice(1),
   COL_SLUG,
+  WORK_VISAS_SLUG,
   ...states.map((st) => st.slug),
   ...amountSlugs,
   'about',

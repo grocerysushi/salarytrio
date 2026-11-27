@@ -237,7 +237,7 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
-pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay'].map((s) => [s, `${s}.html`]));
+pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'work-visas-by-country'].map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -838,6 +838,43 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   for (const slug of ['w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'texas-paycheck-calculator', 'uk-take-home-pay-calculator', '75000-a-year']) {
     assert.ok(llms.includes(`https://salarytrio.com/${slug})`), `llms.txt lists ${slug}`);
   }
+}
+
+// 13m. Work visas by country (src/work-visas.mjs, src/fx-rates.mjs).
+{
+  const { VISA_COUNTRIES, VISA_ORDER } = await import(new URL('./src/work-visas.mjs', import.meta.url).href);
+  const { toUsd } = await import(new URL('./src/fx-rates.mjs', import.meta.url).href);
+  const { countryTakeHome } = await import(new URL('./src/country-tax.mjs', import.meta.url).href);
+  const html = readFileSync(join(dist, 'work-visas-by-country.html'), 'utf8');
+  assert.deepEqual([...VISA_ORDER].sort(), VISA_COUNTRIES.map((c) => c.id).sort(), 'every country in the page order');
+  const rows = [...html.matchAll(/<tr data-country="([a-z-]+)">([\s\S]*?)<\/tr>/g)];
+  assert.deepEqual(rows.map((r) => r[1]), VISA_ORDER);
+  for (const vc of VISA_COUNTRIES) {
+    assert.ok(html.includes(`<section class="country" id="${vc.id}"`), `${vc.id} section`);
+    assert.ok(vc.visas[vc.main.visa], `${vc.id} main visa`);
+    for (const v of vc.visas) {
+      assert.ok(/^https:\/\//.test(v.url), `${v.name} official link`);
+      assert.ok(v.salary || v.salaryNote, `${v.name} salary rule`);
+      assert.ok(html.includes(`<h3>${v.name.replace(/&/g, '&amp;')}</h3>`), `${v.name} card`);
+      if (v.kind === 'Remote work') assert.ok(v.salary?.short, `${v.name} short salary`);
+    }
+  }
+  // Pinned thresholds from the official pages (checked 27 November 2026).
+  const salary = (id, name) => VISA_COUNTRIES.find((c) => c.id === id).visas.find((v) => v.name.startsWith(name)).salary.amount;
+  assert.deepEqual(
+    [salary('united-kingdom', 'Skilled Worker'), salary('ireland', 'Critical Skills'), salary('ireland', 'General'), salary('australia', 'Skills in Demand visa (subclass 482), Core'), salary('germany', 'EU Blue Card'), salary('netherlands', 'Highly skilled'), salary('singapore', 'Employment Pass'), salary('malta', 'Key Employee'), salary('malta', 'Nomad'), salary('south-africa', 'Remote'), salary('portugal', 'D8'), salary('japan', 'Digital nomad')],
+    [41700, 40904, 36605, 79423, 50700, 5942, 6000, 45000, 42000, 650796, 3680, 10000000],
+  );
+  // US dollars at the ECB rates of 26 November 2026: £41,700 / 0.83755 x 1.0975 = $54,643 -> $54,600.
+  assert.equal(toUsd(41700, 'GBP'), 54600);
+  assert.equal(toUsd(15000 * 12, 'AED'), 49000);
+  // Take-home on the threshold matches the country calculators: UK £41,700 leaves £33,543.60
+  // (tax £5,826.00, NI £2,330.40); Singapore S$72,000 without CPF leaves S$69,280.00.
+  assert.equal(countryTakeHome('UK', 4170000n, {}, 3750, 52).year, '33,543.60');
+  assert.equal(countryTakeHome('SG', 7200000n, { cpf: 'no' }, 4400, 52).year, '69,280.00');
+  assert.ok(html.includes('<td class="num"><a href="/uk-take-home-pay-calculator">£33,544</a></td>'), 'UK take-home cell');
+  assert.ok(readFileSync(join(dist, 'uk-take-home-pay-calculator.html'), 'utf8').includes('href="/work-visas-by-country#united-kingdom"'), 'UK page links its visa section');
+  assert.ok(readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/work-visas-by-country"'), 'homepage link');
 }
 
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
