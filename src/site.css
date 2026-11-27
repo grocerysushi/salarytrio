@@ -582,3 +582,9 @@
       .comp-table th { font-size: .66rem; letter-spacing: 0; }
     }
     @media (max-width: 52rem) { .panel .hero-out .delta { display: none; } }
+
+    /* Province ranking (Canada pages) */
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ca-rank { min-width: 34rem; }
+    .ca-rank tr.current td, .ca-rank tr.current th { background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
+    .ca-rank td:first-child { color: var(--muted); width: 2rem; }

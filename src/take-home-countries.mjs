@@ -4,6 +4,7 @@
 // Figures quoted in prose must match the constants in converter.rs (test.mjs checks).
 
 import { countryTakeHome } from './country-tax.mjs';
+import { canadaCountry } from './ca-provinces.mjs';
 
 export const TAX_CHECKED = '2026-11-23';
 
@@ -177,61 +178,7 @@ const baseCountries = [
       ['GOV.UK: National Insurance rates', 'https://www.gov.uk/national-insurance/how-much-you-pay'],
     ],
   },
-  {
-    slug: 'canada-take-home-pay-calculator',
-    name: 'Canada',
-    short: 'Canada',
-    regime: 3,
-    currency: { code: 'CAD', symbol: '$', precision: 2 },
-    taxYear: '2026',
-    title: 'Canada Income Tax & Take-Home Pay Calculator 2026',
-    h1: 'Canada take-home pay calculator.',
-    description: 'Estimate your Canadian take-home pay for 2026: federal income tax, CPP, CPP2 and EI on any salary, with an optional provincial rate.',
-    intro: 'Enter your salary to see 2026 federal income tax, CPP and EI contributions, and your net pay. Add your province’s rate to include provincial tax.',
-    taxLabel: 'Federal income tax',
-    taxLabelWithExtra: 'Income tax (federal + provincial)',
-    socialLabel: 'CPP and EI',
-    hours: '40',
-    defaultAmount: '65000',
-    biweeklyLabel: 'Bi-weekly',
-    extra: {
-      label: 'Provincial tax (% of taxable income)',
-      default: '0',
-      hint: 'Leave at 0 to see federal tax only, or enter a single average rate for your province.',
-      before: 'before provincial tax',
-      error: 'Enter a provincial rate between 0% and 80%.',
-    },
-    examples: ['40000', '50000', '60000', '70000', '80000', '100000', '120000', '150000', '200000'],
-    guide: `
-      <h2>How Canadian take-home pay is worked out</h2>
-      <p>Payroll takes three things off gross pay: federal income tax, provincial or territorial income tax, and your CPP and EI contributions. This page works out the federal and payroll parts exactly and leaves provincial tax to the rate you enter.</p>
-      <h3>Federal income tax, 2026</h3>
-      <table class="band-table">
-        <thead><tr><th scope="col">Taxable income</th><th scope="col">Rate</th></tr></thead>
-        <tbody>
-          <tr><td>Up to $58,523</td><td>14%</td></tr>
-          <tr><td>$58,523 to $117,045</td><td>20.5%</td></tr>
-          <tr><td>$117,045 to $181,440</td><td>26%</td></tr>
-          <tr><td>$181,440 to $258,482</td><td>29%</td></tr>
-          <tr><td>Over $258,482</td><td>33%</td></tr>
-        </tbody>
-      </table>
-      <p>Tax is then reduced by non-refundable credits at 14%: the basic personal amount of $16,452 (reduced gradually to $14,829 as taxable income rises from $181,440 to $258,482), the Canada employment amount of up to $1,501, and the base part of your CPP and EI contributions.</p>
-      <h3>CPP, CPP2 and EI</h3>
-      <p>Employees pay CPP at 5.95% of pay between $3,500 and $74,600, then CPP2 at 4% on pay between $74,600 and $85,000. EI premiums are 1.63% of pay up to $68,900. The enhanced part of CPP (1 of the 5.95 points) and all of CPP2 are deducted from income before tax rather than claimed as credits.</p>
-      <h3>Worked example</h3>
-      <p>On $65,000, CPP is $3,659.25 (base $3,044.25 plus enhanced $615.00) and EI is $1,059.50, $4,718.75 in all. Federal income tax after credits is $6,306.98, leaving $53,974.27 a year before provincial tax, or $4,497.86 a month.</p>`,
-    leavesOut: [
-      'Real provincial and territorial brackets and credits. The rate you enter is applied to all taxable income.',
-      'Quebec, which has its own pension plan (QPP), parental insurance (QPIP) and a federal abatement.',
-      'RRSP and pension deductions, union dues, and other credits such as the Canada workers benefit.',
-    ],
-    sources: [
-      ['CRA: Tax rates and income brackets for individuals', 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets.html'],
-      ['CRA: CPP contribution rates, maximums and exemptions', 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html'],
-      ['CRA: EI premium rates and maximums', 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/employment-insurance-ei/ei-premium-rates-maximums.html'],
-    ],
-  },
+  canadaCountry,
   {
     slug: 'australia-take-home-pay-calculator',
     name: 'Australia',

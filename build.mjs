@@ -559,7 +559,8 @@ for (const vc of VISA_COUNTRIES) {
   }
 }
 const visaMain = (vc) => vc.visas[vc.main.visa];
-const takeHomePages = [...countries, ...states.map(statePage)];
+const { provincePages, caSlug, CA_ORDER } = await import(pathToFileURL(join(root, 'src', 'ca-provinces.mjs')).href);
+const takeHomePages = [...countries, ...provincePages, ...states.map(statePage)];
 for (const country of takeHomePages) {
   const { code, symbol } = country.currency;
   const money = (text) => `${symbol}${groupForCurrency(code, text)}`;
@@ -604,7 +605,9 @@ for (const country of takeHomePages) {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
-          { '@type': 'ListItem', position: 2, name: `${country.short} take-home pay calculator`, item: pageUrl },
+          ...(country.isProvince
+            ? [{ '@type': 'ListItem', position: 2, name: 'Canada take-home pay calculator', item: `${siteUrl}/canada-take-home-pay-calculator` }, { '@type': 'ListItem', position: 3, name: `${country.name} take-home pay calculator`, item: pageUrl }]
+            : [{ '@type': 'ListItem', position: 2, name: `${country.short} take-home pay calculator`, item: pageUrl }]),
         ],
       },
       {
@@ -615,7 +618,7 @@ for (const country of takeHomePages) {
         applicationCategory: 'FinanceApplication',
         operatingSystem: 'Any',
         isAccessibleForFree: true,
-        dateModified: TAX_CHECKED,
+        dateModified: country.checked ?? TAX_CHECKED,
         offers: { '@type': 'Offer', price: '0', priceCurrency: code },
       },
     ],
@@ -646,6 +649,11 @@ for (const country of takeHomePages) {
     ? states.filter((s) => s.slug !== country.slug)
       .map((s) => `            <li><a href="/${s.slug}">${escapeHtml(s.name)} paycheck calculator</a></li>`)
       .concat(`            <li><a href="${STATES_HUB}">All state paycheck calculators</a></li>`, '            <li><a href="/us-take-home-pay-calculator">US federal only</a></li>')
+      .join('\n')
+    : country.isProvince
+    ? provincePages.filter((p) => p !== country)
+      .map((p) => `            <li><a href="/${p.slug}">${escapeHtml(p.name)} take-home pay</a></li>`)
+      .concat('            <li><a href="/canada-take-home-pay-calculator">Canada: every province in one calculator</a></li>')
       .join('\n')
     : countries.filter((c) => c !== country)
     .map((c) => `            <li><a href="/${c.slug}">${escapeHtml(c.name)} take-home pay</a></li>`)
@@ -687,8 +695,8 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     H1: escapeHtml(country.h1),
     INTRO: escapeHtml(country.intro),
     TAX_YEAR: escapeHtml(country.taxYear),
-    CHECKED_ISO: TAX_CHECKED,
-    CHECKED: checkedLabel,
+    CHECKED_ISO: country.checked ?? TAX_CHECKED,
+    CHECKED: country.checked ? new Date(`${country.checked}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : checkedLabel,
     CURRENCY_CODE: code,
     DEFAULT_AMOUNT: country.defaultAmount,
     HOURS: country.hours,
@@ -714,7 +722,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     LEAVES_OUT: country.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
     SOURCES: country.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),
     OTHER_COUNTRIES: others,
-    OTHER_TITLE: country.isState ? 'Other states' : 'Other countries',
+    OTHER_TITLE: country.isState ? 'Other states' : country.isProvince ? 'Other provinces and territories' : 'Other countries',
     EXAMPLES_TITLE: escapeHtml(examplesTitle),
     EXAMPLES_LEDE: escapeHtml(examplesLede),
     REGIME: String(country.regime),
@@ -1497,6 +1505,7 @@ const indexableSlugs = [
   TAX_BRACKETS_SLUG,
   ...usTools.map((tool) => tool.slug),
   ...countries.map((country) => country.slug),
+  ...provincePages.map((page) => page.slug),
   STATES_HUB.slice(1),
   COL_SLUG,
   WORK_VISAS_SLUG,

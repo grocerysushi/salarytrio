@@ -238,6 +238,8 @@ const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs'
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
 pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'work-visas-by-country'].map((s) => [s, `${s}.html`]));
+const CA_PROVINCE_SLUGS = ['newfoundland-and-labrador', 'prince-edward-island', 'nova-scotia', 'new-brunswick', 'quebec', 'ontario', 'manitoba', 'saskatchewan', 'alberta', 'british-columbia', 'yukon', 'northwest-territories', 'nunavut'].map((p) => `${p}-take-home-pay-calculator`);
+pages.push(...CA_PROVINCE_SLUGS.map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
 
 for (const [slug, file] of pages) {
@@ -901,6 +903,62 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   for (const slug of ['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator']) {
     const ids = [...page(slug).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `duplicate id on ${slug}`);
+  }
+}
+
+// 13n. Canada by province (src/country-tax.mjs caTax, src/ca-provinces.mjs). Outside Quebec
+// the federal part and CPP/EI equal engine regime 3 (2026) to the cent; provincial figures
+// are pinned to hand calculations with CRA T4127 and Revenu Québec TP-1015.F-V values.
+{
+  const { caTax, countryTakeHome: cth } = await import(new URL('./src/country-tax.mjs', import.meta.url).href);
+  const { provincePages, caRanking } = await import(new URL('./src/ca-provinces.mjs', import.meta.url).href);
+  const c = (v) => (Number(v) / 100).toFixed(2);
+  for (let g = 0; g <= 320000; g += 1987.65) {
+    const amount = g.toFixed(2);
+    const e = tax(amount, 3);
+    for (const province of ['ON', 'BC', 'AB', 'NU']) {
+      const r = cth('CA', BigInt(Math.round(g * 100)), { province, year: '2026' }, 4000, 52);
+      assert.deepEqual([r.tax, r.social], [e.income, e.social], `Canada federal JS vs engine at $${amount} (${province})`);
+    }
+  }
+  // Ontario 2026 on $65,000: taxable 64,385; 2,721.50 + 960.20 - 5.05% x 17,092.75 credits = 2,818.52; OHP capped at $600.
+  assert.deepEqual(caTax(6500000n, { province: 'ON', year: '2026' }).extras.map((e) => c(e.cents)), ['2818.52', '600.00']);
+  // BC 2026 full-year 5.6% rate: 2,820.33 + 1,079.69 - 969.91 credits; Alberta 8% bracket: 5,214.50 - 2,149.82.
+  assert.equal(c(caTax(6500000n, { province: 'BC', year: '2026' }).extras[0].cents), '2930.11');
+  assert.equal(c(caTax(6500000n, { province: 'AB', year: '2026' }).extras[0].cents), '3064.68');
+  // Ontario surtax and tax reduction: $200,000 pays surtax; $20,000 has its tax cancelled by the reduction.
+  assert.ok(caTax(20000000n, { province: 'ON', year: '2027' }).extras[0].cents > 0n);
+  assert.equal(c(caTax(2000000n, { province: 'ON', year: '2027' }).extras[0].cents), '0.00');
+  // NWT and Nunavut 2% payroll tax.
+  assert.equal(c(caTax(6500000n, { province: 'NT', year: '2027' }).extras[1].cents), '1300.00');
+  // Quebec 2026 on $65,000: QPP 3,874.50 + EI 845.00; federal 6,267.75 less the 16.5% abatement;
+  // Quebec taxable 65,000 - 1,450 workers' deduction - 615 additional QPP = 62,935 -> 9,240.40 - 2,653.28.
+  const qc = caTax(6500000n, { province: 'QC', year: '2026' });
+  assert.deepEqual([c(qc.income), c(qc.social), ...qc.extras.map((e) => c(e.cents))], ['5233.57', '4719.50', '6587.12', '279.50']);
+  assert.deepEqual(caTax(6500000n, { province: 'QC', year: '2027' }), qc, 'Quebec falls back to 2026 until 2027 formulas exist');
+  // 2027: base CPP 4.75% + 1% on 61,500 = 3,536.25; EI 1.64% = 1,066.00.
+  assert.equal(c(caTax(6500000n, { province: 'ON', year: '2027' }).social), '4602.25');
+  // Every province page: example rows, default result, ranking and links agree with caTax.
+  const ranking = caRanking();
+  assert.equal(ranking.length, 13);
+  const canada = readFileSync(join(dist, 'canada-take-home-pay-calculator.html'), 'utf8');
+  for (const page of provincePages) {
+    const html = readFileSync(join(dist, `${page.slug}.html`), 'utf8');
+    assert.ok(canada.includes(`href="/${page.slug}"`), `Canada page must link to ${page.slug}`);
+    const rows = [...html.matchAll(/<tr data-amount="(\d+)">([\s\S]*?)<\/tr>/g)];
+    assert.equal(rows.length, page.examples.length, `${page.slug} example rows`);
+    for (const [, amount, cellsHtml] of rows) {
+      const r = cth('CA', BigInt(amount) * 100n, page.optionDefaults, 4000, 52);
+      const cells = [...cellsHtml.matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+      assert.deepEqual(cells, [`$${r.tax}`, `$${r.social}`, ...r.payroll.map((p) => `$${p.amount}`), `$${r.year}`, `$${r.month}`, `${r.effective}%`], `${page.slug} row ${amount}`);
+    }
+    const d = cth('CA', BigInt(page.defaultAmount) * 100n, page.optionDefaults, 4000, 52);
+    assert.ok(html.includes(`id="th-net">$${d.year}<`), `${page.slug} default result`);
+    const rank = ranking.findIndex((row) => row.code === page.province) + 1;
+    assert.ok(html.includes(`ranks #${rank} of 13`), `${page.slug} rank`);
+    assert.ok(html.includes(`<tr class="current"><td>${rank}</td>`), `${page.slug} ranking table highlights its own row`);
+    for (const other of provincePages.filter((p) => p !== page)) assert.ok(html.includes(`href="/${other.slug}"`), `${page.slug} must link to ${other.slug}`);
+    assert.ok(html.includes(`data-opt="province" value="${page.province}"`), `${page.slug} province option`);
   }
 }
 

@@ -11,7 +11,10 @@ function units(pct) {
   return BigInt(whole) * 1000000n + BigInt(frac.padEnd(6, '0').slice(0, 6));
 }
 function pctOf(amount, pct) { return rd(amount * units(pct), 100000000n); }
-function pounds(value) { return BigInt(value) * 100n; }
+function pounds(value) {
+  const [whole, frac = ''] = String(value).split('.');
+  return BigInt(whole) * 100n + BigInt((frac + '00').slice(0, 2));
+}
 function pos(n) { return n > 0n ? n : 0n; }
 function bands(taxable, list) {
   let tax = 0n;
@@ -184,7 +187,197 @@ export function zaTax(gross) {
   };
 }
 
-const COUNTRY_TAX = { UK: ukTax, IE: ieTax, MT: mtTax, NZ: nzTax, SG: sgTax, ZA: zaTax };
+// Canada, by province and territory: the CRA's payroll formulas (T4127) worked over a full
+// year, so the figures are what comes off an employee's pay, not the year-end return
+// (low-income tax reductions such as Ontario's LIFT credit come back at tax time).
+// Federal: brackets, basic personal amount (phased out across the 29% bracket), Canada
+// employment amount, base CPP and EI as credits at the lowest rate; enhanced CPP and CPP2
+// are deductions. Outside Quebec this equals engine regime 3 to the cent (test.mjs).
+// Provinces: brackets on the same taxable income, minus credits at the province's lowest
+// rate (basic amount, base CPP, EI; Yukon also the employment amount), then Ontario's
+// surtax, tax reduction and Health Premium, BC's tax reduction, Alberta's supplemental
+// credit. NWT and Nunavut also take a 2% payroll tax from employees' pay.
+// 2026 values: T4127 122nd edition (January 2026, rev. May 2026); BC, Newfoundland and
+// Labrador and PEI changed mid-year, retroactive to January, and use the full-year values
+// in the 123rd edition (July 2026), chapter 5.
+export const CA = {
+  // 2027: T4127 124th edition (January 2027). The base CPP rate falls to 4.75%; BC's
+  // amounts stay at their 2026 values (indexing paused 2027-2030); Manitoba and PEI are not
+  // indexed. Quebec's 2027 formulas are not out yet, so Quebec uses 2026 (CA_LATEST_QC).
+  2027: {
+    fed: {
+      bands: [{ upTo: 60044, pct: '14' }, { upTo: 120088, pct: '20.5' }, { upTo: 186157, pct: '26' }, { upTo: 265203, pct: '29' }, { upTo: null, pct: '33' }],
+      bpa: { max: 16879, min: 15214, from: 186157, to: 265203 },
+      cea: 1540,
+    },
+    cpp: { exemption: 3500, ympe: 76700, yampe: 87400, base: '4.75', enhanced: '1', second: '4' },
+    ei: { max: 70800, pct: '1.64' },
+    prov: {
+      NL: { bands: [{ upTo: 46152, pct: '8.7' }, { upTo: 92303, pct: '14.5' }, { upTo: 164792, pct: '15.8' }, { upTo: 230710, pct: '17.8' }, { upTo: 294734, pct: '19.8' }, { upTo: 589469, pct: '20.8' }, { upTo: 1178938, pct: '21.3' }, { upTo: null, pct: '21.8' }], bpa: 15495 },
+      PE: { bands: [{ upTo: 33928, pct: '9.5' }, { upTo: 65820, pct: '13.47' }, { upTo: 106890, pct: '16.6' }, { upTo: 142520, pct: '17.62' }, { upTo: 200000, pct: '19' }, { upTo: null, pct: '20' }], bpa: 15000 },
+      NS: { bands: [{ upTo: 32080, pct: '8.79' }, { upTo: 64160, pct: '14.95' }, { upTo: 100827, pct: '16.67' }, { upTo: 162624, pct: '17.5' }, { upTo: null, pct: '21' }], bpa: 12350 },
+      NB: { bands: [{ upTo: 53693, pct: '9.4' }, { upTo: 107388, pct: '14' }, { upTo: 198902, pct: '16' }, { upTo: null, pct: '19.5' }], bpa: 14019 },
+      ON: {
+        bands: [{ upTo: 55023, pct: '5.05' }, { upTo: 110049, pct: '9.15' }, { upTo: 150000, pct: '11.16' }, { upTo: 220000, pct: '12.16' }, { upTo: null, pct: '13.16' }],
+        bpa: 13261,
+        surtax: [{ over: 5940, pct: '20' }, { over: 7603, pct: '36' }],
+        reduction: 306,
+      },
+      MB: { bands: [{ upTo: 47000, pct: '10.8' }, { upTo: 100000, pct: '12.75' }, { upTo: null, pct: '17.4' }], bpa: 15780, bpaMb: { from: 200000, to: 400000 } },
+      SK: { bands: [{ upTo: 55950, pct: '10.5' }, { upTo: 159856, pct: '12.5' }, { upTo: null, pct: '14.5' }], bpa: 21411 },
+      AB: { bands: [{ upTo: 62424, pct: '8' }, { upTo: 157344, pct: '10' }, { upTo: 188813, pct: '12' }, { upTo: 251750, pct: '13' }, { upTo: 377625, pct: '14' }, { upTo: null, pct: '15' }], bpa: 23225, supplemental: { over: '4993.92', pct: '25' } },
+      BC: { bands: [{ upTo: 50363, pct: '5.6' }, { upTo: 100728, pct: '7.7' }, { upTo: 115648, pct: '10.5' }, { upTo: 140430, pct: '12.29' }, { upTo: 190405, pct: '14.7' }, { upTo: 265545, pct: '16.8' }, { upTo: null, pct: '20.5' }], bpa: 13216, reduction: { max: 690, from: 25570, pct: '3.56' } },
+      YT: { bands: [{ upTo: 60044, pct: '6.4' }, { upTo: 120088, pct: '9' }, { upTo: 186157, pct: '10.9' }, { upTo: 500000, pct: '12.8' }, { upTo: null, pct: '15' }], bpaFederal: true, cea: true },
+      NT: { bands: [{ upTo: 54381, pct: '5.9' }, { upTo: 108765, pct: '8.6' }, { upTo: 176827, pct: '12.2' }, { upTo: null, pct: '14.05' }], bpa: 18672, payrollTax: '2' },
+      NU: { bands: [{ upTo: 57252, pct: '4' }, { upTo: 114503, pct: '7' }, { upTo: 186156, pct: '9' }, { upTo: null, pct: '11.5' }], bpa: 20170, payrollTax: '2' },
+    },
+  },
+  2026: {
+    fed: {
+      bands: [{ upTo: 58523, pct: '14' }, { upTo: 117045, pct: '20.5' }, { upTo: 181440, pct: '26' }, { upTo: 258482, pct: '29' }, { upTo: null, pct: '33' }],
+      bpa: { max: 16452, min: 14829, from: 181440, to: 258482 },
+      cea: 1501,
+    },
+    cpp: { exemption: 3500, ympe: 74600, yampe: 85000, base: '4.95', enhanced: '1', second: '4' },
+    ei: { max: 68900, pct: '1.63' },
+    prov: {
+      NL: { bands: [{ upTo: 44678, pct: '8.7' }, { upTo: 89354, pct: '14.5' }, { upTo: 159528, pct: '15.8' }, { upTo: 223340, pct: '17.8' }, { upTo: 285319, pct: '19.8' }, { upTo: 570638, pct: '20.8' }, { upTo: 1141275, pct: '21.3' }, { upTo: null, pct: '21.8' }], bpa: 13094 },
+      PE: { bands: [{ upTo: 33928, pct: '9.5' }, { upTo: 65820, pct: '13.47' }, { upTo: 106890, pct: '16.6' }, { upTo: 142520, pct: '17.62' }, { upTo: 200000, pct: '19' }, { upTo: null, pct: '20' }], bpa: 15000 },
+      NS: { bands: [{ upTo: 30995, pct: '8.79' }, { upTo: 61991, pct: '14.95' }, { upTo: 97417, pct: '16.67' }, { upTo: 157124, pct: '17.5' }, { upTo: null, pct: '21' }], bpa: 11932 },
+      NB: { bands: [{ upTo: 52333, pct: '9.4' }, { upTo: 104666, pct: '14' }, { upTo: 193861, pct: '16' }, { upTo: null, pct: '19.5' }], bpa: 13664 },
+      ON: {
+        bands: [{ upTo: 53891, pct: '5.05' }, { upTo: 107785, pct: '9.15' }, { upTo: 150000, pct: '11.16' }, { upTo: 220000, pct: '12.16' }, { upTo: null, pct: '13.16' }],
+        bpa: 12989,
+        surtax: [{ over: 5818, pct: '20' }, { over: 7446, pct: '36' }],
+        reduction: 300,
+      },
+      MB: { bands: [{ upTo: 47000, pct: '10.8' }, { upTo: 100000, pct: '12.75' }, { upTo: null, pct: '17.4' }], bpa: 15780, bpaMb: { from: 200000, to: 400000 } },
+      SK: { bands: [{ upTo: 54532, pct: '10.5' }, { upTo: 155805, pct: '12.5' }, { upTo: null, pct: '14.5' }], bpa: 20381 },
+      AB: { bands: [{ upTo: 61200, pct: '8' }, { upTo: 154259, pct: '10' }, { upTo: 185111, pct: '12' }, { upTo: 246813, pct: '13' }, { upTo: 370220, pct: '14' }, { upTo: null, pct: '15' }], bpa: 22769, supplemental: { over: '4896', pct: '25' } },
+      BC: { bands: [{ upTo: 50363, pct: '5.6' }, { upTo: 100728, pct: '7.7' }, { upTo: 115648, pct: '10.5' }, { upTo: 140430, pct: '12.29' }, { upTo: 190405, pct: '14.7' }, { upTo: 265545, pct: '16.8' }, { upTo: null, pct: '20.5' }], bpa: 13216, reduction: { max: 690, from: 25570, pct: '3.56' } },
+      YT: { bands: [{ upTo: 58523, pct: '6.4' }, { upTo: 117045, pct: '9' }, { upTo: 181440, pct: '10.9' }, { upTo: 500000, pct: '12.8' }, { upTo: null, pct: '15' }], bpaFederal: true, cea: true },
+      NT: { bands: [{ upTo: 53003, pct: '5.9' }, { upTo: 106009, pct: '8.6' }, { upTo: 172346, pct: '12.2' }, { upTo: null, pct: '14.05' }], bpa: 18198, payrollTax: '2' },
+      NU: { bands: [{ upTo: 55801, pct: '4' }, { upTo: 111602, pct: '7' }, { upTo: 181439, pct: '9' }, { upTo: null, pct: '11.5' }], bpa: 19659, payrollTax: '2' },
+      // Quebec: Revenu Québec TP-1015.F-V (2026-01) and Principal Changes for 2026; federal
+      // side from T4127 (K2Q, F5Q, the 16.5% abatement). QPP replaces CPP, QPIP is added and
+      // EI is charged at Quebec's lower rate.
+      QC: {
+        bands: [{ upTo: 54345, pct: '14' }, { upTo: 108680, pct: '19' }, { upTo: 132245, pct: '24' }, { upTo: null, pct: '25.75' }],
+        bpa: 18952,
+        quebec: {
+          worker: { pct: '6', max: 1450 },
+          qpp: { base: '5.3', additional: '1', second: '4' },
+          qpip: { pct: '0.43', max: 103000 },
+          ei: '1.3',
+          abatement: '16.5',
+        },
+      },
+    },
+  },
+};
+
+export const CA_PROVINCES = {
+  NL: 'Newfoundland and Labrador', PE: 'Prince Edward Island', NS: 'Nova Scotia', NB: 'New Brunswick',
+  QC: 'Quebec', ON: 'Ontario', MB: 'Manitoba', SK: 'Saskatchewan', AB: 'Alberta', BC: 'British Columbia',
+  YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
+};
+
+export const CA_YEARS = Object.keys(CA).sort().reverse();
+export const CA_LATEST_QC = CA_YEARS.find((year) => CA[year].prov.QC);
+
+function caFederalBpa(taxable, b) {
+  const max = pounds(b.max); const lo = pounds(b.min); const from = pounds(b.from); const to = pounds(b.to);
+  if (taxable <= from) return max;
+  if (taxable >= to) return lo;
+  return max - rd((taxable - from) * (max - lo), to - from);
+}
+
+// Ontario Health Premium on taxable income: [over, base, cap] for each step, 6% then 25%.
+const OHP = [[200000, 750, 900, '25'], [72000, 600, 750, '25'], [48000, 450, 600, '25'], [36000, 300, 450, '6'], [20000, 0, 300, '6']];
+function caOhp(taxable) {
+  for (const [over, base, cap, pct] of OHP) {
+    if (taxable > pounds(over)) return min(pounds(cap), pounds(base) + pctOf(taxable - pounds(over), pct));
+  }
+  return 0n;
+}
+
+// Quebec: QPP (base 5.3% plus 1% first additional, 4% second additional), QPIP and EI at
+// Quebec's rate. Federal: the additional QPP is deducted; base QPP, EI and QPIP are credits;
+// tax is then cut by the 16.5% Quebec abatement. Quebec: the 6% deduction for workers and
+// the additional QPP come off income; the basic personal amount is the only credit.
+function caQuebec(gross, y, p) {
+  const q = p.quebec;
+  const c = y.cpp;
+  const pensionable = pos(min(gross, pounds(c.ympe)) - pounds(c.exemption));
+  const qppBase = pctOf(pensionable, q.qpp.base);
+  const qppAdditional = pctOf(pensionable, q.qpp.additional);
+  const qpp2 = pctOf(pos(min(gross, pounds(c.yampe)) - pounds(c.ympe)), q.qpp.second);
+  const ei = pctOf(min(gross, pounds(y.ei.max)), q.ei);
+  const qpip = pctOf(min(gross, pounds(q.qpip.max)), q.qpip.pct);
+  const fedTaxable = pos(gross - qppAdditional - qpp2);
+  const fedBpa = caFederalBpa(fedTaxable, y.fed.bpa);
+  const fedCredits = pctOf(fedBpa + qppBase + ei + qpip + min(fedTaxable, pounds(y.fed.cea)), y.fed.bands[0].pct);
+  const fedBasic = pos(bands(fedTaxable, y.fed.bands) - fedCredits);
+  const federal = fedBasic - pctOf(fedBasic, q.abatement);
+  const worker = min(pctOf(gross, q.worker.pct), pounds(q.worker.max));
+  const qcTaxable = pos(gross - worker - qppAdditional - qpp2);
+  const quebec = pos(bands(qcTaxable, p.bands) - pctOf(pounds(p.bpa), p.bands[0].pct));
+  return {
+    income: federal,
+    social: qppBase + qppAdditional + qpp2 + ei,
+    extras: [{ label: 'Quebec income tax', cents: quebec }, { label: 'QPIP', cents: qpip }],
+  };
+}
+
+// opts: { province: 'ON' (default), year: '2026' }
+export function caTax(gross, opts = {}) {
+  const code = opts.province && CA_PROVINCES[opts.province] ? opts.province : 'ON';
+  const year = opts.year && CA[opts.year] ? opts.year : CA_YEARS[0];
+  const y = CA[code === 'QC' && !CA[year].prov.QC ? CA_LATEST_QC : year];
+  const p = y.prov[code];
+  if (p.quebec) return caQuebec(gross, y, p);
+  const c = y.cpp;
+  const pensionable = pos(min(gross, pounds(c.ympe)) - pounds(c.exemption));
+  const cppBase = pctOf(pensionable, c.base);
+  const cppEnhanced = pctOf(pensionable, c.enhanced);
+  const cpp2 = pctOf(pos(min(gross, pounds(c.yampe)) - pounds(c.ympe)), c.second);
+  const ei = pctOf(min(gross, pounds(y.ei.max)), y.ei.pct);
+  const taxable = pos(gross - cppEnhanced - cpp2);
+
+  const fedBpa = caFederalBpa(taxable, y.fed.bpa);
+  const fedCredits = pctOf(fedBpa + cppBase + ei + min(taxable, pounds(y.fed.cea)), y.fed.bands[0].pct);
+  const federal = pos(bands(taxable, y.fed.bands) - fedCredits);
+
+  let bpa = p.bpaFederal ? fedBpa : pounds(p.bpa);
+  if (p.bpaMb) {
+    const from = pounds(p.bpaMb.from); const to = pounds(p.bpaMb.to);
+    if (taxable >= to) bpa = 0n;
+    else if (taxable > from) bpa -= rd((taxable - from) * pounds(p.bpa), to - from);
+  }
+  const lowest = p.bands[0].pct;
+  const credits = pctOf(bpa + cppBase + ei, lowest) + (p.cea ? pctOf(min(gross, pounds(y.fed.cea)), lowest) : 0n);
+  const supplemental = p.supplemental ? pctOf(pos(credits - pounds(p.supplemental.over)), p.supplemental.pct) : 0n;
+  const basic = pos(bands(taxable, p.bands) - credits - supplemental);
+  const name = CA_PROVINCES[code];
+  const extras = [];
+  if (code === 'ON') {
+    const surtax = p.surtax.reduce((sum, s) => sum + pctOf(pos(basic - pounds(s.over)), s.pct), 0n);
+    const before = basic + surtax;
+    const reduction = pos(min(before, pounds(p.reduction) * 2n - before));
+    extras.push({ label: 'Ontario income tax', cents: before - reduction });
+    extras.push({ label: 'Ontario Health Premium', cents: caOhp(taxable) });
+  } else if (p.reduction) {
+    const r = p.reduction;
+    const cut = taxable <= pounds(r.from) ? pounds(r.max) : pos(pounds(r.max) - pctOf(taxable - pounds(r.from), r.pct));
+    extras.push({ label: `${name} income tax`, cents: pos(basic - cut) });
+  } else {
+    extras.push({ label: `${name} income tax`, cents: basic });
+  }
+  if (p.payrollTax) extras.push({ label: `${code === 'NT' ? 'NWT' : 'Nunavut'} payroll tax`, cents: pctOf(gross, p.payrollTax) });
+  return { income: federal, social: cppBase + cppEnhanced + cpp2 + ei, extras };
+}
+
+const COUNTRY_TAX = { UK: ukTax, IE: ieTax, MT: mtTax, NZ: nzTax, SG: sgTax, ZA: zaTax, CA: caTax };
 
 // The same figures the engine's calc_tax gives, from a country function: net per year,
 // month, bi-weekly and hour (rounded half up as the engine does), effective rate on taxes
