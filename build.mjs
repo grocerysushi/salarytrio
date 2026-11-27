@@ -305,6 +305,11 @@ function stateGuide(page, example) {
     : '';
   parts.push('<h3>Worked example</h3>');
   parts.push(`<p>On $75,000, federal income tax is $${example.tax} and Social Security and Medicare $${example.social}.${stateLine}${payrollLine} That leaves $${example.year} a year${st.local ? ` before ${st.local.before.replace(/^before /, '')}` : ''}, or $${example.biweekly} every two weeks.</p>`);
+  const col = COL_RANK.get(st.abbr);
+  parts.push(`<h3>${st.name} take-home after the cost of living</h3>`);
+  parts.push(`<p>Prices in ${st.name} are ${colPriceText(col.parity)} (BEA Regional Price Parities, ${PRICE_PARITIES.year}), so ${colDollars(col.take, true)} of take-home on $75,000 buys what ${colDollars(col.adj, false)} would in an average-priced state. That puts ${st.name} at #${col.rank} of ${states.length} once living costs count, against #${col.rawRank} on taxes alone. <a href="/cost-of-living-adjusted-take-home-pay">See every state ranked by cost of living</a>.</p>`);
+  parts.push(`<h3>More tools for ${st.name} workers</h3>`);
+  parts.push(`<ul><li><a href="/w4-calculator">W-4 calculator</a>: set your ${US_YEAR} withholding so you neither owe nor overpay.</li><li><a href="/tax-refund-calculator">Tax refund calculator</a>: estimate your 2026 refund before you file.</li><li><a href="/bonus-tax-calculator">Bonus tax calculator</a>: what a bonus pays after the 22% federal withholding${st.noIncomeTax ? '' : ` and ${st.name} tax`}.</li><li><a href="/1099-vs-w2-calculator">1099 vs W-2 calculator</a>: the contract rate that matches a salary.</li><li><a href="/self-employment-tax-calculator">Self-employment tax calculator</a>: SE tax and quarterly payments on 1099 income.</li></ul>`);
   return `\n      ${parts.join('\n      ')}`;
 }
 const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, ${US_YEAR}`]);
@@ -378,7 +383,8 @@ function withSiteChrome(file, html) {
     ? out.replace(/<footer class="page-footer shell">[\s\S]*?<\/footer>/, siteFooter)
     : out.replace('</body>', `  ${siteFooter}\n</body>`);
   if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
-  return out.replace('</head>', `  <style>\n${siteCss}  </style>\n</head>`);
+  const twitter = out.includes('name="twitter:card"') ? '' : '  <meta name="twitter:card" content="summary_large_image">\n';
+  return out.replace('</head>', `${twitter}  <style>\n${siteCss}  </style>\n</head>`);
 }
 
 // Every byte that ends up in dist/ feeds the service-worker cache name, so any
@@ -502,6 +508,24 @@ function groupForCurrency(code, text) {
 }
 
 const checkedLabel = new Date(`${TAX_CHECKED}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// Cost-of-living figures (BEA Regional Price Parities): computed before the state pages,
+// which each show their own rank, and reused by the ranking page.
+const { PRICE_PARITIES } = await import(pathToFileURL(join(root, 'src', 'price-parities.mjs')).href);
+const { colRanking, colRowsHtml, colDollars, colParity } = await import(pathToFileURL(join(root, 'src', 'cost-of-living.mjs')).href);
+const COL_SALARIES = ['40000', '50000', '60000', '75000', '100000', '150000', '200000'];
+const COL_MAIN = COL_SALARIES.indexOf('75000');
+const COL_STATES = states.map((st) => {
+  const parity = PRICE_PARITIES.states[st.abbr];
+  if (!parity) throw new Error(`No price parity for ${st.abbr}`);
+  const page = statePage(st);
+  const cents = (text) => Number(text.replaceAll(',', '').replace('.', ''));
+  return { abbr: st.abbr, name: st.name, slug: st.slug, parity: Math.round(parity.all * 1000), net: COL_SALARIES.map((s) => cents(takeHome(page, s, 4000, 0).year)) };
+});
+const COL_RANK = new Map(colRanking(COL_STATES, COL_MAIN).map((r) => [r.abbr, r]));
+const colPriceText = (parity) => {
+  const d = Math.round(Math.abs(parity - 100000) / 100) / 10;
+  return d === 0 ? 'in line with the US average' : `${d}% ${parity < 100000 ? 'below' : 'above'} the US average`;
+};
 const takeHomePages = [...countries, ...states.map(statePage)];
 for (const country of takeHomePages) {
   const { code, symbol } = country.currency;
@@ -741,27 +765,16 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
 // which the page also runs for its salary picker.
 const COL_SLUG = 'cost-of-living-adjusted-take-home-pay';
 {
-  const { PRICE_PARITIES } = await import(pathToFileURL(join(root, 'src', 'price-parities.mjs')).href);
-  const { colRanking, colRowsHtml, colDollars, colParity } = await import(pathToFileURL(join(root, 'src', 'cost-of-living.mjs')).href);
-  const salaries = ['40000', '50000', '60000', '75000', '100000', '150000', '200000'];
-  const main = salaries.indexOf('75000');
-  const cents = (text) => Number(text.replaceAll(',', '').replace('.', ''));
-  const colStates = states.map((st) => {
-    const parity = PRICE_PARITIES.states[st.abbr];
-    if (!parity) throw new Error(`No price parity for ${st.abbr}`);
-    const page = statePage(st);
-    return { abbr: st.abbr, name: st.name, slug: st.slug, parity: Math.round(parity.all * 1000), net: salaries.map((s) => cents(takeHome(page, s, 4000, 0).year)) };
-  });
+  const salaries = COL_SALARIES;
+  const main = COL_MAIN;
+  const colStates = COL_STATES;
   const noTax = new Set(states.filter((s) => s.noIncomeTax).map((s) => s.abbr));
   const ranked = colRanking(colStates, main);
   const top = ranked[0];
   const bottom = ranked[ranked.length - 1];
   const whole = (c) => colDollars(c, false);
   const exact = (c) => colDollars(c, true);
-  const pctFromAverage = (r) => {
-    const d = Math.round(Math.abs(r.parity - 100000) / 100) / 10;
-    return r.parity < 100000 ? `${d}% below the US average` : `${d}% above the US average`;
-  };
+  const pctFromAverage = (r) => colPriceText(r.parity);
   const rawGap = Math.max(...ranked.map((r) => r.take)) - Math.min(...ranked.map((r) => r.take));
   const adjGap = top.adj - bottom.adj;
   const rawTop = ranked.filter((r) => r.rawRank === 1);
@@ -882,6 +895,14 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     return { st, r, federal, net: parseCents(r.year) };
   }).sort((a, b) => (b.net > a.net ? 1 : b.net < a.net ? -1 : a.st.name.localeCompare(b.st.name)));
   const stateRowsHtml = (rows) => rows.map(({ st, r, federal }) => `            <tr data-state="${st.abbr}"><th scope="row"><a href="/${st.slug}">${escapeHtml(st.name)}</a></th><td class="num">$${federal}</td><td class="num">$${r.stateTotal}</td><td class="num">$${r.year}</td><td class="num">$${r.month}</td><td class="num">$${r.biweekly}</td></tr>`).join('\n');
+  const parityOf = new Map(COL_STATES.map((s) => [s.abbr, s.parity]));
+  const colLine = (rows, label) => {
+    const adj = rows.map(({ st, net }) => ({ name: st.name, adj: Math.round((Number(net) * 100000) / parityOf.get(st.abbr)) }))
+      .sort((x, y) => y.adj - x.adj || x.name.localeCompare(y.name));
+    const [a, b, c] = adj;
+    const z = adj[adj.length - 1];
+    return `Once living costs count, ${label} goes furthest in ${a.name}, ${b.name} and ${c.name}, where take-home is worth ${colDollars(c.adj, false)} to ${colDollars(a.adj, false)} at US-average prices, and least far in ${z.name} (${colDollars(z.adj, false)}). See every state in the <a href="/cost-of-living-adjusted-take-home-pay">cost-of-living ranking</a>, or set your withholding on this pay with the <a href="/w4-calculator">W-4 calculator</a>.`;
+  };
   const tile = (label, value, main = false) => `      <div class="tile${main ? ' main' : ''}"><span>${label}</span><strong>$${value}</strong></div>`;
   const method = [
     'Gross pay = hourly rate × hours per week × 52 weeks. Monthly is yearly ÷ 12; bi-weekly is weekly × 2; a day is 8 hours.',
@@ -949,6 +970,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `$${h} an hour after tax, by state`,
       STATES_LEDE: `Take-home pay on $${whole(base.yearly)} a year (40 hours at $${h}) in ${US_YEAR}, highest first.`,
+      COL: colLine(rows, `$${h} an hour`),
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
       NEARBY_TITLE: 'Other hourly wages',
@@ -986,6 +1008,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Hourly rate</th><th scope="col" class="num">Weekly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `${label} a year after tax, by state`,
       STATES_LEDE: `Take-home pay on ${label} in ${US_YEAR}, highest first.`,
+      COL: colLine(rows, label),
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
       NEARBY_TITLE: 'Other salaries',
@@ -1332,6 +1355,36 @@ const sitemapUrls = indexableSlugs
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`;
 writeFileSync(join(root, 'src', 'sitemap.xml'), sitemapXml);
 writeFileSync(join(dist, 'sitemap.xml'), sitemapXml);
+
+// llms.txt (llmstxt.org): a plain summary of the site for AI search tools, from the same
+// link lists as the menus so it never goes stale.
+{
+  const line = ([href, title, note]) => `- [${title}](${siteUrl}${href})${note ? `: ${note}` : ''}`;
+  const llms = [
+    '# SalaryTrio',
+    '',
+    `> Free salary and take-home pay calculators. Converts pay between hourly, daily, weekly, monthly and yearly; works out take-home pay after tax for the US (all 50 states and DC, ${US_YEAR} and 2026 tax rules), the UK, Canada, Australia, India, Ireland, Malta, New Zealand, Singapore and South Africa; and covers US tax tools (W-4, refund, bonus, self-employment, 1099 vs W-2, ${US_YEAR} tax brackets). Every figure is computed from official tax sources listed on each page, with exact decimal arithmetic.`,
+    '',
+    '## Calculators and tools',
+    line(['/', 'Salary converter', 'Hourly, daily, weekly, monthly and yearly pay in 155 currencies']),
+    ...toolLinks.map(line),
+    '',
+    '## Take-home pay by country',
+    ...countryLinks.map(line),
+    '',
+    `## US state paycheck calculators (${US_YEAR})`,
+    ...stateLinks.map(line),
+    '',
+    '## Common wages and salaries',
+    ...amountSlugs.map((slug) => `- [${slug.replace(/-/g, ' ').replace(/^(\d+)/, (n) => `$${Number(n).toLocaleString('en-US')}`)}](${siteUrl}/${slug})`),
+    '',
+    '## About',
+    line(['/about', 'About SalaryTrio', 'How the calculators work and where the figures come from']),
+    line(['/salary-calculator-widget', 'Embed widget', 'Free salary calculator for other websites']),
+    '',
+  ].join('\n');
+  writeFileSync(join(dist, 'llms.txt'), llms);
+}
 
 // The commit this build came from, so indexnow.mjs can tell when a deploy is live.
 function buildCommit() {

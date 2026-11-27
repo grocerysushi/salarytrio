@@ -820,6 +820,26 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.ok(adj.every((v, k) => k === 0 || v <= adj[k - 1]), 'ranked highest first');
 }
 
+// 13l. Site-wide SEO: a Twitter card on every page, each state page's cost-of-living
+// rank matching the ranking page, and llms.txt listing the tools.
+{
+  for (const [, file] of pages) assert.ok(readFileSync(join(dist, file), 'utf8').includes('name="twitter:card"'), `${file} Twitter card`);
+  const ranking = readFileSync(join(dist, 'cost-of-living-adjusted-take-home-pay.html'), 'utf8');
+  const rankOf = Object.fromEntries([...ranking.matchAll(/<tr data-state="([A-Z]{2})"><td class="rank">(\d+)<\/td>/g)].map((m) => [m[1], m[2]]));
+  for (const st of usStates) {
+    const html = readFileSync(join(dist, `${st.slug}.html`), 'utf8');
+    const m = html.match(/That puts .*? at #(\d+) of 51 once living costs count/);
+    assert.ok(m, `${st.slug} cost-of-living line`);
+    assert.equal(m[1], rankOf[st.abbr], `${st.slug} cost-of-living rank`);
+    assert.ok(html.includes('href="/w4-calculator"') && html.includes('href="/cost-of-living-adjusted-take-home-pay"'), `${st.slug} tool links`);
+  }
+  assert.ok(readFileSync(join(dist, '75000-a-year.html'), 'utf8').includes('worth $68,712 to $69,845 at US-average prices'), 'amount page cost-of-living line');
+  const llms = readFileSync(join(dist, 'llms.txt'), 'utf8');
+  for (const slug of ['w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'texas-paycheck-calculator', 'uk-take-home-pay-calculator', '75000-a-year']) {
+    assert.ok(llms.includes(`https://salarytrio.com/${slug})`), `llms.txt lists ${slug}`);
+  }
+}
+
 // 14. US tax tools: figures checked by hand against IRS rules (2027, single).
 {
   const page = (slug) => readFileSync(join(dist, `${slug}.html`), 'utf8');
