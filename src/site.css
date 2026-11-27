@@ -500,8 +500,85 @@
     .tile.main strong { color: var(--lime); }
     .cta { background: var(--brand); color: #fff; }
     .cta:hover { background: var(--brand-ink); color: #fff; }
-    .calc { background: linear-gradient(160deg, #0b3328, #0e4a3a); }
-    .calc h2, .calc h3 { color: #fff; }
     .pill { background: var(--brand-soft); color: var(--brand-ink); border-radius: 999px; padding: .22rem .65rem; font-weight: 650; }
     .pill:hover { background: var(--brand); color: #fff; }
     tbody tr:hover { background: #f3faf6; }
+
+    /* Form fields never spill out of their card: fill the column, shrink with it. */
+    .panel .field, .offer-card .field, .calc label, .tax-controls label { min-width: 0; }
+    .panel .field input:not([type="checkbox"]):not([type="radio"]), .panel .field select,
+    .offer-card .field input, .offer-card .field select { width: 100%; min-width: 0; }
+    main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), main select { max-width: 100%; }
+
+    /* Shared select arrow for the older tools */
+    .offer-card .field select, .calc select, .tax-controls select {
+      appearance: none;
+      padding-right: 2.2rem;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23536072' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .9rem center;
+    }
+
+    /* Tax-bracket calculator: white card, green answer for the coming year */
+    .calc {
+      margin-top: 1.8rem;
+      padding: 1.5rem 1.6rem 1.35rem;
+      max-width: none;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow-lift);
+    }
+    .calc h2 { color: var(--ink); font-size: 1.25rem; letter-spacing: -.02em; }
+    .calc-fields { gap: .9rem 1rem; margin-top: 1.1rem; }
+    .calc label { color: #334155; font-weight: 550; font-size: .86rem; gap: .4rem; }
+    .calc input, .calc select {
+      width: 100%;
+      min-height: 2.9rem;
+      padding: .45rem .85rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: .65rem;
+      background-color: #fff;
+      color: var(--ink);
+      font: 500 1rem var(--sans);
+    }
+    .calc select { padding-right: 2.2rem; }
+    .calc input:hover, .calc select:hover { border-color: #9fb0c3; }
+    .calc input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px #c2410c1f; }
+    .calc-out { gap: 1rem; margin-top: 1.3rem; }
+    .calc-out div {
+      padding: 1.05rem 1.2rem;
+      border: 1px solid var(--rule);
+      border-radius: 1rem;
+      background: #f8fafc;
+    }
+    .calc-out span { color: var(--muted); font-size: .82rem; font-weight: 650; letter-spacing: .02em; }
+    .calc-out strong { margin-top: .35rem; color: var(--ink); font: 800 clamp(1.6rem, 2.6vw, 2rem)/1.05 var(--sans); letter-spacing: -.03em; }
+    .calc-out em { margin-top: .4rem; color: var(--muted); font-size: .84rem; }
+    .calc-out div:first-child {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--brand-ink), var(--brand) 140%);
+      box-shadow: 0 14px 30px -18px #0a4a3acc;
+    }
+    .calc-out div:first-child span { color: #d3efe3; }
+    .calc-out div:first-child strong { color: var(--lime); }
+    .calc-out div:first-child em { color: #b5e0cf; }
+    .calc small { margin-top: 1rem; color: var(--muted); font-size: .84rem; }
+    @media print {
+      .calc-out div:first-child { background: #fff; border-color: #999; box-shadow: none; }
+      .calc-out div:first-child span, .calc-out div:first-child strong, .calc-out div:first-child em { color: #000; }
+    }
+
+    /* Second line on the green result card (overtime, pay raise, freelance) */
+    .panel .hero-out .delta { color: #b5e0cf; font-family: var(--sans); font-weight: 500; }
+    /* Section labels inside white cards (W-4, 1099 vs W-2) */
+    .compare h3 { color: var(--brand); text-transform: none; letter-spacing: -.01em; font-weight: 700; }
+    /* Dark call-to-action blocks use the brand green, not navy */
+    .address, .cta { background: var(--brand-deep); }
+    .address:hover { background: var(--brand-ink); }
+    /* Before/after table fits a phone */
+    @media (max-width: 30rem) {
+      .comp-table { font-size: .8rem; }
+      .comp-table th, .comp-table td { padding-inline: .25rem !important; }
+      .comp-table th { font-size: .66rem; letter-spacing: 0; }
+    }
+    @media (max-width: 52rem) { .panel .hero-out .delta { display: none; } }

@@ -1294,7 +1294,7 @@ ${STATUSES.map(([key, label]) => `            <option value="${key}"${key === 's
         <div><span>2027</span><strong id="tb-tax-2027">${money(sample)}</strong><em id="tb-rate-2027"></em></div>
         <div><span>2026</span><strong id="tb-tax-2026">${money(bracketTax((75000 - y26.standard.single) * 100, y26.brackets.single))}</strong><em id="tb-rate-2026"></em></div>
       </div>
-      <small>Federal income tax only, with the standard deduction and no credits. For take-home pay after Social Security, Medicare and state tax, use the <a href="/us-take-home-pay-calculator" style="color:inherit">paycheck calculator</a>.</small>
+      <small>Federal income tax only, with the standard deduction and no credits. For take-home pay after Social Security, Medicare and state tax, use the <a href="/us-take-home-pay-calculator">paycheck calculator</a>.</small>
     </form>
 
     <section aria-labelledby="brackets-title">
