@@ -222,6 +222,8 @@ function statePage(st) {
   const [current] = years;
   const Y = current.year;
   const long = `${st.name} (${st.abbr}) Paycheck Calculator ${Y}`;
+  // Searchers add 'hourly' and 'salary' to state paycheck queries; keep titles within 66 characters with ' | SalaryTrio'.
+  const title = [`${st.name} (${st.abbr}) Paycheck Calculator ${Y}: Hourly & Salary`, `${st.name} Paycheck Calculator ${Y}: Hourly & Salary`, long].find((t) => t.length <= 53);
   const payroll = current.state.payroll ?? [];
   const stateBits = st.noIncomeTax
     ? (payroll.length ? `${st.name}'s payroll deductions` : 'no state income tax')
@@ -238,11 +240,17 @@ function statePage(st) {
     years,
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: Y,
-    title: long,
+    title,
     h1: `${st.name} paycheck calculator.`,
-    description: st.noIncomeTax
+    description: [
+      st.noIncomeTax
+        ? `${st.name} paycheck calculator for ${Y}: enter an hourly wage or salary to see take-home pay per paycheck after federal tax, Social Security and Medicare${payroll.length ? ` and ${st.name}'s payroll deductions` : `. No state income tax`}.`
+        : `${st.name} paycheck calculator for ${Y}: enter an hourly wage or salary to see take-home pay per paycheck after federal tax, FICA and ${stateBits}.`,
+      `${st.name} paycheck calculator for ${Y}: hourly or salary take-home pay per paycheck after federal tax, FICA and ${stateBits}.`,
+      `${st.name} paycheck calculator ${Y}: hourly or salary take-home pay after federal tax, FICA and ${stateBits}.`,
+    ].find((d) => d.length <= 170) ?? (st.noIncomeTax
       ? `${st.name} take-home pay for ${Y} on any salary. ${st.name} has no state income tax, so it is federal tax, Social Security and Medicare${payroll.length ? ', plus state payroll deductions' : ' only'}.`
-      : `Work out your ${st.name} take-home pay for ${Y}: federal income tax, Social Security, Medicare and ${stateBits} on any salary.`,
+      : `Work out your ${st.name} take-home pay for ${Y}: federal income tax, Social Security, Medicare and ${stateBits} on any salary.`),
     intro: `Enter your salary to see ${Y} federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks.`,
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: `Income tax (federal + ${st.local ? st.local.before.replace(/^before /, '').replace(/ tax$/, '') : 'local'})`,
@@ -385,7 +393,9 @@ function withSiteChrome(file, html) {
     : out.replace('</body>', `  ${siteFooter}\n</body>`);
   if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   const twitter = out.includes('name="twitter:card"') ? '' : '  <meta name="twitter:card" content="summary_large_image">\n';
-  const fonts = '  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">\n';
+  // The font stylesheet loads without blocking the first paint (system font until Inter arrives).
+  const fontCss = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+  const fonts = `  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="preload" as="style" href="${fontCss}">\n  <link rel="stylesheet" href="${fontCss}" media="print" onload="this.media='all'">\n  <noscript><link rel="stylesheet" href="${fontCss}"></noscript>\n`;
   return out.replace('</head>', `${twitter}${fonts}  <style>\n${siteCss}  </style>\n</head>`);
 }
 
@@ -559,6 +569,7 @@ for (const vc of VISA_COUNTRIES) {
   }
 }
 const visaMain = (vc) => vc.visas[vc.main.visa];
+const { pageFaq } = await import(pathToFileURL(join(root, 'src', 'page-faq.mjs')).href);
 const { provincePages, caSlug, CA_ORDER } = await import(pathToFileURL(join(root, 'src', 'ca-provinces.mjs')).href);
 const takeHomePages = [...countries, ...provincePages, ...states.map(statePage)];
 for (const country of takeHomePages) {
@@ -575,6 +586,14 @@ for (const country of takeHomePages) {
     const takeHomeText = m.takeHome ? ` On that salary, take-home pay is ${visaMoney(Number(m.takeHome.replaceAll(',', '')), visaCountry.currency, true)} a year after tax.` : '';
     country.guide = `${country.guide.trimEnd()}\n      <h3>Moving to ${visaCountry.name === 'United States' || visaCountry.name === 'United Kingdom' ? 'the ' : ''}${visaCountry.name} for work</h3>\n      <p>The main work route for people from abroad is the ${m.name}: ${(m.salary ? m.salary.text : m.salaryNote.replace(/\.$/, '')).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.${takeHomeText} See every route, salary rule and official link in <a href="/${WORK_VISAS_SLUG}#${visaCountry.id}">work visas by country</a>.</p>\n`;
     country.guideVisa = true;
+  }
+  // Common questions (src/page-faq.mjs): visible section here, FAQPage data in the JSON-LD below.
+  if (!country.faqDone) {
+    country.faq = pageFaq(country, takeHome);
+    if (country.faq.length) {
+      country.guide = `${country.guide.trimEnd()}\n      <h2>${escapeHtml(country.name)} take-home pay: common questions</h2>\n${country.faq.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n')}\n`;
+    }
+    country.faqDone = true;
   }
   const netLabelWhenZero = country.extra ? `Take-home ${country.extra.before}` : null;
   const netLabel = country.extra && extraDefault === 0 ? netLabelWhenZero : 'Take-home pay';
@@ -621,6 +640,10 @@ for (const country of takeHomePages) {
         dateModified: country.checked ?? TAX_CHECKED,
         offers: { '@type': 'Offer', price: '0', priceCurrency: code },
       },
+      ...(country.faq?.length ? [{
+        '@type': 'FAQPage',
+        mainEntity: country.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+      }] : []),
     ],
   }, null, 2).replace(/^/gm, '    ');
 
@@ -1070,8 +1093,8 @@ function engineConvert(amount, source, hours100) {
   if (buildEngine.convert(engineInput(amount), source, 2, hours100, 52) !== 1) throw new Error(`convert rejected ${amount}`);
   return { hourly: engineSlot(0), monthly: engineSlot(1), yearly: engineSlot(2), biweekly: engineSlot(3), weekly: engineSlot(4), daily: engineSlot(5) };
 }
-const HOURLY_PAGES = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
-const YEARLY_PAGES = [30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 110000, 120000, 125000, 130000, 140000, 150000, 175000, 200000];
+const HOURLY_PAGES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+const YEARLY_PAGES = [20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000, 150000, 160000, 175000, 180000, 200000, 250000, 300000];
 const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES.map((y) => `${y}-a-year`)];
 {
   const { parseCents, formatCents } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);

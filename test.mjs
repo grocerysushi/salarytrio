@@ -962,4 +962,26 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   }
 }
 
+// 13o. Common questions on state and province pages (src/page-faq.mjs): the FAQPage data
+// matches the visible answers, and the salary answer quotes the calculator's own result.
+{
+  const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&#39;', "'").replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+  const files = readdirSync(dist).filter((f) => /-(paycheck|take-home-pay)-calculator\.html$/.test(f) && readFileSync(join(dist, f), 'utf8').includes('take-home pay: common questions'));
+  assert.equal(files.length, 64, 'questions on every state and province page');
+  for (const file of files) {
+    const html = readFileSync(join(dist, file), 'utf8');
+    const graph = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])['@graph'] ?? []);
+    const faq = graph.find((x) => x['@type'] === 'FAQPage');
+    assert.ok(faq && faq.mainEntity.length === 4, `${file} FAQPage with 4 questions`);
+    const section = unescape(html.slice(html.indexOf('take-home pay: common questions')));
+    for (const q of faq.mainEntity) {
+      assert.ok(section.includes(`<h3>${q.name}</h3>`), `${file} shows question: ${q.name}`);
+      assert.ok(section.includes(`<p>${q.acceptedAnswer.text}</p>`), `${file} shows the same answer for: ${q.name}`);
+      assert.ok(!/NaN|undefined|Infinity/.test(q.acceptedAnswer.text), `${file} answer has a bad value: ${q.name}`);
+    }
+    const net = html.match(/id="th-net">([^<]*)</)[1];
+    if (!html.includes('id="th-extra"')) assert.ok(faq.mainEntity[0].acceptedAnswer.text.includes(`takes home ${net} a year`), `${file} first answer quotes the default result ${net}`);
+  }
+}
+
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
