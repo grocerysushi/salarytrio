@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -56,18 +56,28 @@ function resolveRustc() {
 const wasmPath = join(root, 'src', 'converter.wasm');
 const rustc = resolveRustc();
 if (rustc) {
-  execFileSync(rustc, [
-    '--target', 'wasm32-unknown-unknown',
-    '--crate-type', 'cdylib',
-    '--edition', '2021',
-    '-C', 'opt-level=z',
-    '-C', 'panic=abort',
-    '-C', 'lto=fat',
-    '-C', 'strip=symbols',
-    '-C', 'link-arg=-zstack-size=16384',
-    join(root, 'src', 'converter.rs'),
-    '-o', wasmPath,
-  ], { stdio: 'inherit' });
+  try {
+    execFileSync(rustc, [
+      '--target', 'wasm32-unknown-unknown',
+      '--crate-type', 'cdylib',
+      '--edition', '2021',
+      '-C', 'opt-level=z',
+      '-C', 'panic=abort',
+      '-C', 'lto=fat',
+      '-C', 'strip=symbols',
+      '-C', 'link-arg=-zstack-size=16384',
+      join(root, 'src', 'converter.rs'),
+      '-o', wasmPath,
+    ], { stdio: 'inherit' });
+  } catch (error) {
+    // The compile can fail for reasons outside the code (a Windows Application Control policy
+    // blocking the rust-lld linker, for one). The committed converter.wasm is safe to use only
+    // if converter.rs is unchanged since that commit; otherwise the engine would be stale.
+    for (const f of readdirSync(join(root, 'src')).filter((name) => name.endsWith('.rcgu.o'))) unlinkSync(join(root, 'src', f));
+    const unchanged = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/converter.rs', 'src/converter.wasm'], { cwd: root }).status === 0;
+    if (!unchanged || !existsSync(wasmPath)) throw error;
+    console.warn('rustc could not build converter.wasm; converter.rs is unchanged since the last commit, so using the committed src/converter.wasm.');
+  }
 } else if (!existsSync(wasmPath)) {
   throw new Error('rustc not found and precompiled src/converter.wasm is missing.');
 } else {
@@ -900,6 +910,7 @@ const COL_SLUG = 'cost-of-living-adjusted-take-home-pay';
         description: `Take-home pay after federal and state taxes for a single filer in each of the 50 states and DC at salaries from $40,000 to $200,000 under ${US_YEAR} tax rules, and the same pay divided by the BEA Regional Price Parity for all items (${PRICE_PARITIES.year}).`,
         url: `${siteUrl}/${COL_SLUG}`,
         creator: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        license: 'https://creativecommons.org/licenses/by/4.0/',
         isBasedOn: PRICE_PARITIES.release,
         spatialCoverage: 'United States',
         temporalCoverage: US_YEAR,
