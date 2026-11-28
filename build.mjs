@@ -251,7 +251,7 @@ function statePage(st) {
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: Y,
     title,
-    h1: `${st.name} paycheck calculator.`,
+    h1: `${st.name} paycheck calculator`,
     description: [
       st.noIncomeTax
         ? `${st.name} paycheck calculator for ${Y}: enter an hourly wage or salary to see take-home pay per paycheck after federal tax, Social Security and Medicare${payroll.length ? ` and ${st.name}'s payroll deductions` : `. No state income tax`}.`
@@ -404,7 +404,7 @@ function withSiteChrome(file, html) {
   if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   const twitter = out.includes('name="twitter:card"') ? '' : '  <meta name="twitter:card" content="summary_large_image">\n';
   // The font stylesheet loads without blocking the first paint (system font until Inter arrives).
-  const fontCss = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+  const fontCss = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap';
   const fonts = `  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="preload" as="style" href="${fontCss}">\n  <link rel="stylesheet" href="${fontCss}" media="print" onload="this.media='all'">\n  <noscript><link rel="stylesheet" href="${fontCss}"></noscript>\n`;
   return out.replace('</head>', `${twitter}${fonts}  <style>\n${siteCss}  </style>\n</head>`);
 }
@@ -1183,7 +1183,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       DESCRIPTION: escapeHtml(description),
       JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
       KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
-      H1: `$${h} an hour is <em>$${whole(base.yearly)} a year.</em>`,
+      H1: `$${h} an hour is <em>$${whole(base.yearly)} a year</em>`,
       LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}.`,
       TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?hourly=${h}`,
@@ -1221,7 +1221,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       DESCRIPTION: escapeHtml(description),
       JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
-      H1: `${label} a year is <em>$${base.hourly} an hour.</em>`,
+      H1: `${label} a year is <em>$${base.hourly} an hour</em>`,
       LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}: $${best.r.month} to $${worst.r.month} a month.`,
       TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,

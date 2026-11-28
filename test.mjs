@@ -984,4 +984,10 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   }
 }
 
+// 13p. Wage page headlines keep both dollar figures, e.g. "$50,000 a year is $24.04 an hour".
+for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name))) {
+  const h1 = readFileSync(join(dist, f), 'utf8').match(/<h1>(.*?)<\/h1>/)[1];
+  assert.match(h1, /^\$[\d,]+ a(n hour| year) is <em>\$[\d,.]+ a(n hour| year)<\/em>$/, `${f} headline: ${h1}`);
+}
+
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

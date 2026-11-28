@@ -230,7 +230,7 @@ function provincePage(code) {
     currency: { code: 'CAD', symbol: '$', precision: 2 },
     taxYear: y,
     title: titleFor(code, y),
-    h1: `${name} take-home pay calculator.`,
+    h1: `${name} take-home pay calculator`,
     description: descriptions.find((d) => d.length <= 170),
     intro: quebec
       ? `Enter your salary to see ${y} federal and Quebec income tax, QPP, EI and QPIP, and your take-home pay per paycheque, month and year.`
@@ -278,7 +278,7 @@ ${CA_ORDER.map((code) => `              <option value="${code}"${code === 'ON' ?
   currency: { code: 'CAD', symbol: '$', precision: 2 },
   taxYear: YEAR,
   title: `Canada Income Tax & Take-Home Pay Calculator ${YEAR}`,
-  h1: 'Canada take-home pay calculator.',
+  h1: 'Canada take-home pay calculator',
   description: `Canadian paycheque calculator for ${YEAR} and ${PREV}: federal and provincial income tax, CPP, EI and QPP for every province and territory, on any salary.`,
   intro: `Enter your salary and province to see ${YEAR} federal and provincial income tax, CPP and EI, and your take-home pay per paycheque, month and year. Switch the tax year to ${PREV} for this year’s pay.`,
   taxLabel: 'Federal income tax',

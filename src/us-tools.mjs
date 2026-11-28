@@ -26,7 +26,7 @@ export const usTools = [
     menuNote: '22% withholding vs real tax',
     title: 'Bonus Tax Calculator 2027: What Your Bonus Check Pays',
     description: 'See what a bonus check pays after the 22% federal withholding, Social Security and Medicare, and what the bonus really adds to your tax for 2027 or 2026.',
-    h1: 'Bonus tax calculator.',
+    h1: 'Bonus tax calculator',
     intro: 'Enter a bonus and your salary to see the check you’ll get after the flat 22% federal withholding, and how that compares with the tax the bonus really adds for the year.',
     formTitle: 'Your bonus',
     fields: (states) => [
@@ -124,7 +124,7 @@ ${row('Bonus kept after all taxes', 'b-kept', 'net')}
     menuNote: '1099 tax and quarterly estimates',
     title: 'Self-Employment Tax Calculator 2027 (1099 Taxes)',
     description: 'Work out self-employment tax, federal income tax, the QBI deduction and quarterly estimated payments on 1099 or freelance income for 2027 or 2026.',
-    h1: 'Self-employment tax calculator.',
+    h1: 'Self-employment tax calculator',
     intro: 'Enter your net profit from freelance, gig or 1099 work to see Social Security and Medicare (self-employment tax), federal income tax and what you keep, with the quarterly payment to set aside.',
     formTitle: 'Your business income',
     fields: () => [
@@ -208,7 +208,7 @@ ${row('Total federal tax', 'se-total', 'net')}
     menuNote: 'Contractor rate vs salary',
     title: '1099 vs W-2 Calculator 2027: Contractor Pay vs Salary',
     description: 'Compare a 1099 contractor offer with a W-2 salary after self-employment tax, income tax and benefits, and find the 1099 rate that breaks even, for 2027 or 2026.',
-    h1: '1099 vs W-2 calculator.',
+    h1: '1099 vs W-2 calculator',
     intro: 'Compare a contract offer with a salaried job. Contractors pay both halves of Social Security and Medicare and buy their own benefits, so the same number is worth less on a 1099.',
     formTitle: 'The two offers',
     fields: () => [
@@ -324,7 +324,7 @@ ${row('Total value', 'c-value', 'net')}
     currency: { code: 'GBP', symbol: '£' },
     title: 'Pro-Rata Salary Calculator: Part-Time Pay & Holiday',
     description: 'Work out a pro-rata salary for part-time or term-time hours: yearly, monthly and weekly pay, the hourly rate and your statutory holiday entitlement.',
-    h1: 'Pro-rata salary calculator.',
+    h1: 'Pro-rata salary calculator',
     intro: 'Enter the full-time salary and your hours to see what a part-time or term-time job really pays, per year, month and week, and how much paid holiday you are due.',
     formTitle: 'The job',
     fields: () => [
@@ -426,7 +426,7 @@ ${row('Statutory holiday a year', 'pr-holiday', 'net')}
     chip: 'Tax year 2026, filed in 2027',
     title: 'Tax Refund Calculator 2026 (Filed in 2027)',
     description: 'Estimate your 2026 federal tax refund: wages and withholding, the child tax credit, earned income credit and the new tips, overtime and senior deductions.',
-    h1: 'Tax refund calculator.',
+    h1: 'Tax refund calculator',
     intro: 'Enter the numbers from your W-2 to estimate the refund (or the amount you owe) on the 2026 federal return you file in early 2027, with the child tax credit, earned income credit and the new deductions for tips, overtime and seniors.',
     formTitle: 'Your 2026 return',
     fields: () => [
@@ -573,7 +573,7 @@ ${row('Earned income credit', 'rf-eitc')}
     chip: 'Tax year 2027',
     title: 'W-4 Calculator 2027: Withholding Estimator',
     description: 'Check your 2027 federal withholding from your pay stub and get the W-4 entries (Steps 3, 4(b) and 4(c)) that avoid a big bill or an oversized refund.',
-    h1: 'W-4 withholding calculator.',
+    h1: 'W-4 withholding calculator',
     intro: 'Enter your pay and the federal tax on your latest pay stub to see whether you are on track for a refund or a bill for 2027, and exactly what to put on a new Form W-4 to land close to zero.',
     formTitle: 'Your paycheck',
     fields: () => [

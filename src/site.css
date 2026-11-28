@@ -588,3 +588,100 @@
     .ca-rank { min-width: 34rem; }
     .ca-rank tr.current td, .ca-rank tr.current th { background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
     .ca-rank td:first-child { color: var(--muted); width: 2rem; }
+
+    /* ===================================================================
+       Unslop pass (November 2026). Direction: the pay stub. Exact,
+       plain-spoken, reassuring. Quiet warm-paper chrome, deep green as the
+       one accent, and one moment per page: the result laid out like a pay
+       stub, deductions on ruled lines, a perforated tear line, then the
+       take-home figure. Loaded last, so these rules win.
+       =================================================================== */
+    :root {
+      --paper: #f7f6f3;
+      --paper-raised: #ffffff;
+      --ink: #1c1a17;
+      --muted: #57524a;
+      --faint: #6f6a62;
+      --rule: #1c1a1714;
+      --rule-strong: #1c1a1729;
+      --stub: #f3f0e8;
+      --shadow-soft: 0 1px 2px #0000000d;
+      --shadow-lift: 0 8px 24px #0000000f;
+    }
+
+    /* Type: weight carries less, size and colour carry the hierarchy. */
+    main h1 { font-weight: 600; letter-spacing: -.03em; }
+    main h2 { font-weight: 600; letter-spacing: -.01em; }
+    main h3, main h4 { font-weight: 600; letter-spacing: 0; }
+    main h1 em { background: none; font-style: normal; color: var(--brand); }
+    .site-header .wordmark, .footer-brand { font-weight: 600; letter-spacing: -.02em; }
+    .nav-panel a strong { font-weight: 500; }
+    main strong, main b, main th, main dd, .finding strong, .tile strong { font-weight: 600; }
+    .panel .hero-out .val { font-weight: 600; }
+    /* Sentence case everywhere: the uppercase labels were all decoration. */
+    body * { text-transform: none !important; }
+    main th, main dt, main label, main small, main li, main summary, .tile span, .finding span,
+    .panel .hero-out .lbl, .chips li, .site-footer h2, .nav-panel span { letter-spacing: 0 !important; }
+    .band-table thead th, .example-table thead th, .wage-table thead th, .table-wrap table thead th,
+    .tile span, .metrics dt, .card .k { font-size: .8rem; font-weight: 500; color: var(--faint); }
+
+    /* Neutrals: the old slate greys become the warm paper ramp. */
+    .guide p, .guide li, .panel .field, .offer-card .field, .calc label, .site-nav > a, .nav-menu > summary { color: var(--muted); }
+    .band-table thead th, .example-table thead th, .wage-table thead th, .table-wrap table thead th,
+    .tax-net-grid > div, .metrics > div, .panel .card { background: var(--paper); }
+    .table-wrap tbody tr:hover, .band-table tbody tr:hover, .example-table tbody tr:hover, .wage-table tbody tr:hover, tbody tr:hover { background: #1c1a170a; }
+    .panel .field input, .panel .field select, .calc input, .calc select, .offer-card .field input, .offer-card .field select, .tax-controls select, .tax-controls input { border-color: var(--rule-strong); }
+
+    /* Colour: flat deep green where there were green gradients, no coloured shadows. */
+    .tile.main, .finding:first-child, .verdict, .calc-out div:first-child { background: var(--brand-deep); box-shadow: none; }
+    .calculator { background: #0b3328; }
+    .panel .hero-out { background: var(--brand-deep); box-shadow: none; }
+
+    /* Chips under the headline become a quiet line of facts. */
+    .chips { gap: 4px 16px; }
+    .chips li, .chips li:first-child { padding: 0; border: 0; background: none; color: var(--faint); font-size: .84rem; font-weight: 400; }
+    .chips li:first-child { color: var(--ink); font-weight: 500; }
+
+    /* The moment: the yearly breakdown as a pay stub. */
+    .panel .breakdown {
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-top: 16px;
+      padding: 4px 20px;
+      background: var(--stub);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+    }
+    .panel .breakdown th, .panel .breakdown td { padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: .92rem; }
+    .panel .breakdown th { color: var(--muted); font-weight: 400; }
+    .panel .breakdown td { color: var(--ink); font-weight: 500; }
+    .panel .breakdown tr:has(+ tr.net) > * { border-bottom: 0; }
+    /* Signature: the perforated tear line, with a notch punched at each edge. */
+    .panel .breakdown tr.net th, .panel .breakdown tr.net td {
+      position: relative;
+      padding: 16px 0 12px;
+      border-top: 2px dashed #1c1a1747;
+      border-bottom: 0;
+      color: var(--brand-deep);
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    .panel .breakdown tr.net th::before, .panel .breakdown tr.net td::after {
+      content: "";
+      position: absolute;
+      top: -9px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--paper-raised);
+      box-shadow: inset 0 0 0 1px var(--rule-strong);
+    }
+    .panel .breakdown tr.net th::before { left: -29px; }
+    .panel .breakdown tr.net td::after { right: -29px; }
+    .panel .rates { margin-top: 12px; }
+    @media print {
+      .panel .breakdown { background: #fff; }
+      .panel .breakdown tr.net th::before, .panel .breakdown tr.net td::after { display: none; }
+    }
+    /* Small text keeps normal tracking; the font loads 400 to 600 only, so old 700 and 800 rules render at 600. */
+    .site-footer p, .offer-tag, .compare h3 { letter-spacing: 0; }
