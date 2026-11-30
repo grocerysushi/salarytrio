@@ -487,27 +487,65 @@ assert.ok(readFileSync(join(dist, 'contact.html'), 'utf8').includes('href="mailt
     assert.ok(title.length <= 66, `Title too long for search results in ${file} (${title.length}): ${title}`);
   }
   const { redirects } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
-  const matchers = redirects.map(({ source, destination }) => {
-    const [, name, pattern, rest] = source.match(/^\/:(\w+)\(([^)]*)\)(.*)$/) || [];
-    if (!name) return { test: (path) => path === source, destination };
-    const re = new RegExp(`^/(${pattern})${rest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-    return { test: (path) => re.test(path), destination };
-  });
+  // Vercel matches `source` with path-to-regexp. Cover the forms this file uses, and
+  // fail on anything else so a new pattern cannot swallow a sitemap URL unnoticed.
+  function redirectRegExp(source) {
+    let i = 0;
+    let out = '^';
+    const fail = () => { throw new Error(`Unrecognized redirect source: ${source}`); };
+    while (i < source.length) {
+      if (source[i] === '/') { out += '\\/'; i += 1; continue; }
+      if (source[i] === ':') {
+        i += 1;
+        const name = /^[A-Za-z_][A-Za-z0-9_]*/.exec(source.slice(i));
+        if (!name) fail();
+        i += name[0].length;
+        if (source[i] === '(') {
+          let depth = 1;
+          i += 1;
+          const start = i;
+          while (i < source.length && depth > 0) {
+            if (source[i] === '(') depth += 1;
+            else if (source[i] === ')') depth -= 1;
+            if (depth > 0) i += 1;
+          }
+          if (source[i] !== ')') fail();
+          out += `(${source.slice(start, i)})`;
+          i += 1;
+          if ('*+?'.includes(source[i])) fail();
+          continue;
+        }
+        if ('*+?'.includes(source[i])) fail();
+        out += '[^/]+';
+        continue;
+      }
+      const lit = /^[^/:]+/.exec(source.slice(i));
+      if (!lit) fail();
+      out += lit[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      i += lit[0].length;
+    }
+    return new RegExp(`${out}$`);
+  }
+  const matchers = redirects.map(({ source, destination }) => ({ test: (path) => redirectRegExp(source).test(path), destination, source }));
   const oldUrls = [
-    'hourly-to-salary', 'salary-to-hourly', 'monthly-to-hourly', 'part-time-salary-calculator', 'uk-salary-calculator',
+    'salary-to-hourly', 'monthly-to-hourly', 'part-time-salary-calculator', 'uk-salary-calculator',
     'canada-salary-calculator', 'australia-salary-calculator', 'eu-salary-calculator', 'india-salary-calculator',
     'philippines-salary-calculator', 'new-zealand-salary-calculator', 'singapore-salary-calculator', 'japan-salary-calculator',
     'switzerland-salary-calculator',
   ];
-  // The old amount URLs are real pages again.
-  for (const slug of ['15-an-hour', '25-an-hour', '100-an-hour', '35000-a-year', '150000-a-year']) {
+  // The old amount URLs are real pages again. /hourly-to-salary is the amount hub.
+  for (const slug of ['15-an-hour', '25-an-hour', '100-an-hour', '35000-a-year', '150000-a-year', 'hourly-to-salary']) {
     assert.ok(existsSync(join(dist, `${slug}.html`)), `/${slug} must be a page`);
     assert.ok(!matchers.some((m) => m.test(`/${slug}`)), `/${slug} must not redirect`);
   }
   for (const slug of oldUrls) {
     assert.ok(matchers.some((m) => m.test(`/${slug}`)), `/${slug} (from the old sitemap) must redirect`);
   }
-  assert.ok(!matchers.some((m) => m.test('/uk-take-home-pay-calculator') || m.test('/')), 'A redirect catches a live page');
+  for (const [, loc] of entries) {
+    const path = new URL(loc).pathname;
+    const hit = matchers.find((m) => m.test(path));
+    assert.ok(!hit, `${path} is in the sitemap and matches redirect ${hit?.source} -> ${hit?.destination}`);
+  }
 }
 
 // 13. Amount pages: every one lists every state, and its headline conversions and

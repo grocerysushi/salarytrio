@@ -28,7 +28,7 @@
       "permanent": true
     },
     {
-      "source": "/:old(hourly-to-salary|salary-to-hourly|monthly-to-hourly|part-time-salary-calculator|eu-salary-calculator|philippines-salary-calculator|japan-salary-calculator|switzerland-salary-calculator)",
+      "source": "/:old(salary-to-hourly|monthly-to-hourly|part-time-salary-calculator|eu-salary-calculator|philippines-salary-calculator|japan-salary-calculator|switzerland-salary-calculator)",
       "destination": "/",
       "permanent": true
     },
