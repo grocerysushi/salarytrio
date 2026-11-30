@@ -55,16 +55,16 @@ __SALARYTRIO_WAGE_JSONLD__
   </header>
   <main class="shell">
     <h1>Hourly to salary</h1>
-    <p class="lede">Every hourly wage and yearly salary on SalaryTrio, at 40 hours a week and 52 paid weeks. Take-home is a single filer in __SALARYTRIO_WAGE_YEAR__ in the state that keeps the most, after federal tax and FICA. A state income tax can leave less; each row links to the full state table.</p>
+    <p class="lede">Every hourly wage and yearly salary on SalaryTrio, at 40 hours a week and 52 paid weeks. The take-home column is the most a single filer keeps in __SALARYTRIO_WAGE_YEAR__, after federal tax and FICA, so it is marked “up to.” Most states leave less. Each row links to the full state table.</p>
     <a class="cta" href="/">Open the salary calculator</a>
 
     <section aria-labelledby="hourly-title">
       <h2 id="hourly-title">Hourly wage to yearly salary</h2>
-      <p>Gross pay, plus take-home for the highest state. $10 to $50 step by $1, then $55 to $100 step by $5.</p>
+      <p>Gross pay, and take-home up to the highest state. $10 to $50 step by $1, then $55 to $100 step by $5.</p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Hourly</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly, before tax</th><th scope="col" class="num">Take-home a year</th></tr>
+            <tr><th scope="col">Hourly</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly, before tax</th><th scope="col" class="num">Take-home, up to</th></tr>
           </thead>
           <tbody>
 __SALARYTRIO_WAGE_HOURLY_ROWS__
@@ -75,11 +75,11 @@ __SALARYTRIO_WAGE_HOURLY_ROWS__
 
     <section aria-labelledby="yearly-title">
       <h2 id="yearly-title">Yearly salary to an hourly rate</h2>
-      <p>The same salary spread over 2,080 hours, and the highest-state take-home.</p>
+      <p>The same salary spread over 2,080 hours, and take-home up to the highest state.</p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th scope="col">Yearly</th><th scope="col" class="num">Hourly</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Take-home a year</th></tr>
+            <tr><th scope="col">Yearly</th><th scope="col" class="num">Hourly</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Take-home, up to</th></tr>
           </thead>
           <tbody>
 __SALARYTRIO_WAGE_YEARLY_ROWS__
@@ -92,7 +92,7 @@ __SALARYTRIO_WAGE_YEARLY_ROWS__
       <h2 id="method-title">How these figures are worked out</h2>
       <ul>
         <li>Gross pay is the hourly rate times hours per week times 52 weeks. A full-time year here is 40 hours and 2,080 hours. Monthly is yearly divided by 12.</li>
-        <li>Take-home uses the __SALARYTRIO_WAGE_YEAR__ single-filer brackets, the __SALARYTRIO_WAGE_STD__ standard deduction, Social Security at 6.2% up to __SALARYTRIO_WAGE_SS__, and Medicare at 1.45%, then each state’s income tax and employee payroll contributions. The column is the highest of those results.</li>
+        <li>Take-home uses the __SALARYTRIO_WAGE_YEAR__ single-filer brackets, the __SALARYTRIO_WAGE_STD__ standard deduction, Social Security at 6.2% up to __SALARYTRIO_WAGE_SS__, and Medicare at 1.45%, then each state’s income tax and employee payroll contributions. The column shows the highest of those results, as “up to,” because a state income tax leaves less in most states.</li>
         <li>City taxes, 401(k) contributions and health deductions are not included. The <a href="/us-take-home-pay-calculator">take-home pay calculator</a> adds a state rate you choose, and each <a href="/state-paycheck-calculators">state salary calculator</a> has that state’s rules.</li>
       </ul>
     </section>

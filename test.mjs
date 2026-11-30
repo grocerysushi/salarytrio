@@ -994,10 +994,11 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
   const h1 = html.match(/<h1>(.*?)<\/h1>/)[1];
   const hourlyPage = f.endsWith('-an-hour.html');
   assert.match(h1, hourlyPage
-    ? /^<em>\$[\d,.]+ after tax<\/em>\. \$[\d,]+ an hour is \$[\d,.]+ before tax\.$/
-    : /^<em>\$[\d,.]+ after tax<\/em>\. \$[\d,]+ a year is \$[\d,.]+ an hour\.$/, `${f} headline: ${h1}`);
+    ? /^<em>Up to \$[\d,.]+ after tax<\/em>\. \$[\d,]+ an hour is \$[\d,.]+ before tax\.$/
+    : /^<em>Up to \$[\d,.]+ after tax<\/em>\. \$[\d,]+ a year is \$[\d,.]+ an hour\.$/, `${f} headline: ${h1}`);
   const title = html.match(/<title>([^<]*)<\/title>/)[1];
-  assert.match(title, /After Tax/, `${f} title should lead with after tax: ${title}`);
+  assert.match(title, /^Up to \$[\d,.]+ After Tax/, `${f} title should qualify the highest-state take-home: ${title}`);
+  assert.ok(html.includes('>Up to, after tax</span>'), `${f} after-tax tile should say up to`);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   const faq = graph.find((x) => x['@type'] === 'FAQPage');
   assert.ok(faq && faq.mainEntity.length === 4, `${f} FAQPage`);
@@ -1061,8 +1062,11 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
   assert.ok(readFileSync(join(dist, '40-an-hour.html'), 'utf8').includes('href="/45-an-hour"'), '$40 links to $45');
   assert.ok(readFileSync(join(dist, '50-an-hour.html'), 'utf8').includes('href="/45-an-hour"'), '$50 links to $45');
   assert.ok(hour25.includes('href="/pro-rata-salary-calculator"'), 'amount page links to pro-rata');
-  const after = hour25.match(/<em>(\$[\d,.]+) after tax<\/em>/)[1];
+  const after = hour25.match(/<em>Up to (\$[\d,.]+) after tax<\/em>/)[1];
   assert.ok(hour25.includes(`<strong>${after}</strong>`), 'after-tax tile matches the headline');
+  assert.ok(hour25.includes('>Up to, after tax</span>'), 'after-tax tile is qualified');
+  const hubCell = readFileSync(join(dist, 'hourly-to-salary.html'), 'utf8');
+  assert.ok(hubCell.includes('Take-home, up to') && hubCell.includes(`Up to ${after}`), 'hub column qualifies the same ceiling');
   const hub = readFileSync(join(dist, 'hourly-to-salary.html'), 'utf8');
   assert.equal((hub.match(/href="\/\d+-an-hour"/g) || []).length, 51, 'hub lists every hourly page');
   assert.equal((hub.match(/href="\/\d+-a-year"/g) || []).length, 33, 'hub lists every yearly page');
