@@ -322,10 +322,25 @@ ${row('Total value', 'c-value', 'net')}
     noTaxYear: true,
     chip: 'UK holiday rules',
     currency: { code: 'GBP', symbol: '£' },
-    title: 'Pro-Rata Salary Calculator: Part-Time Pay & Holiday',
-    description: 'Work out a pro-rata salary for part-time or term-time hours: yearly, monthly and weekly pay, the hourly rate and your statutory holiday entitlement.',
-    h1: 'Pro-rata salary calculator',
-    intro: 'Enter the full-time salary and your hours to see what a part-time or term-time job really pays, per year, month and week, and how much paid holiday you are due.',
+    title: 'Pro Rata Salary Calculator: Part-Time & Term-Time',
+    description: 'Pro rata salary calculator for part-time and term-time hours: yearly, monthly and weekly pay, the hourly rate, and statutory holiday.',
+    h1: 'Pro rata and part-time salary calculator',
+    intro: 'Work out a pro rata salary from the full-time pay and the hours you work, including a term-time week count, and see the monthly pay, hourly rate and statutory holiday.',
+    faqTitle: 'Pro rata and part-time pay',
+    faq: ({ view }) => {
+      const v = view({ salary: D(30000), ftHours: 3750n, ptHours: 2250n, days: 300n, weeks: 5200n });
+      const term = view({ salary: D(24000), ftHours: 3700n, ptHours: 3000n, days: 500n, weeks: 4500n });
+      return [
+        ['How do you work out a pro rata salary?',
+          `Multiply the full-time salary by your hours, divide by the full-time hours, then scale by paid weeks over 52. A £30,000 salary at 22.5 hours of a 37.5-hour week, paid all year, comes to ${v['pr-pay']} (${v['pr-share']}), ${v['pr-month']} a month and ${v['pr-hourly']} an hour.`],
+        ['What is the part-time salary on a £30,000 job?',
+          `At 22.5 hours against a 37.5-hour full-time week, worked all year, the part-time salary is ${v['pr-pay']} a year, or ${v['pr-week']} a week.`],
+        ['How does a term-time pro rata salary work?',
+          `Use the weeks the employer pays, not 52. A £24,000 full-time role at 30 hours of a 37-hour week, paid for 45 weeks, comes to ${term['pr-pay']} a year.`],
+        ['How much paid holiday does part-time work get?',
+          `The calculator uses 5.6 weeks of statutory holiday, capped at 28 days. Three days a week on the £30,000 example is ${v['pr-holiday']}.`],
+      ];
+    },
     formTitle: 'The job',
     fields: () => [
       field('pr-salary', 'Full-time salary (£)', '30000', 'The salary advertised for full-time hours, sometimes shown as “FTE”.'),
@@ -578,6 +593,7 @@ ${row('Earned income credit', 'rf-eitc')}
     // Answers below restate Publication 15-T, Rev. Proc. 2026-35 and the W-4 rules this
     // page already calculates (src/federal-return.mjs, src/us-tool-views.mjs). The IRS
     // Tax Withholding Estimator is a different tool; the second answer says so.
+    faqTitle: '2027 W-4 and withholding',
     faq: [
       ['What does this 2027 W-4 calculator estimate?',
         'It reads the taxable pay and federal income tax on one pay stub and estimates the refund or the bill for 2027. Withholding follows the IRS percentage method in Publication 15-T: pay is treated as a full year of income, the 2027 standard deduction for the filing status comes off ($16,600 single or married filing separately, $33,200 married filing jointly, $24,925 head of household), tax is worked out on the 2027 brackets, Step 3 credits are subtracted and any Step 4(c) amount is added. The page then shows the Step 3, Step 4(b) and Step 4(c) entries that bring withholding close to that tax.'],

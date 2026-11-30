@@ -21,10 +21,10 @@ const baseCountries = [
     years: [{ year: '2027', regime: 8 }, { year: '2026', regime: 1 }],
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: '2027',
-    title: 'US Paycheck Calculator 2027: Take-Home Pay After Tax',
-    h1: 'US take-home pay calculator',
-    description: 'US paycheck calculator for 2027 or 2026: federal tax for any filing status, Social Security, Medicare, 401(k), health and HSA deductions, per paycheck.',
-    intro: 'Enter your salary to see 2027 federal income tax, Social Security and Medicare, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks, and add a state rate to include state and local income tax.',
+    title: 'Take-Home Pay Calculator 2026–2027, US',
+    h1: 'Take-home pay calculator',
+    description: 'US take-home pay calculator for 2026 and 2027: federal income tax, Social Security, Medicare, 401(k), health and HSA, per paycheck. State tax is the rate you enter.',
+    intro: 'This is the US take-home pay calculator. Enter a salary to see 2027 federal income tax, Social Security and Medicare, and the paycheck after tax. Switch the tax year to 2026 for this year’s paychecks, and add a state rate to include state and local income tax.',
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: 'Income tax (federal + state)',
     socialLabel: 'Social Security and Medicare',
@@ -161,7 +161,9 @@ const baseCountries = [
       <h3>Student loans</h3>
       <p>Repayments are 9% of pay above your plan’s threshold (6% for a postgraduate loan, which you repay alongside any undergraduate plan): Plan 1 £26,900, Plan 2 £29,385, Plan 4 £33,795, Plan 5 £25,000 and postgraduate £21,000 a year for 2026/27. On £40,000 with a Plan 2 loan that is £955.35 a year.</p>
       <h3>Pensions</h3>
-      <p>With <strong>salary sacrifice</strong> the contribution comes off your pay before income tax and National Insurance. A <strong>net pay arrangement</strong> takes it before income tax but not National Insurance. With <strong>relief at source</strong> it comes from pay after tax and your provider adds 20% basic-rate relief, so 80p of every £1 comes from you; higher-rate relief is claimed separately. Under auto-enrolment, at least 5% comes from you and 3% from your employer, on qualifying earnings between £6,240 and £50,270.</p>`,
+      <p>With <strong>salary sacrifice</strong> the contribution comes off your pay before income tax and National Insurance. A <strong>net pay arrangement</strong> takes it before income tax but not National Insurance. With <strong>relief at source</strong> it comes from pay after tax and your provider adds 20% basic-rate relief, so 80p of every £1 comes from you; higher-rate relief is claimed separately. Under auto-enrolment, at least 5% comes from you and 3% from your employer, on qualifying earnings between £6,240 and £50,270.</p>
+      <h3>Part-time and term-time pay</h3>
+      <p>A job advertised at a full-time salary pays less when the hours or the paid weeks are shorter. The <a href="/pro-rata-salary-calculator">pro rata salary calculator</a> works out that part-time or term-time pay, and the statutory holiday that goes with it.</p>`,
     leavesOut: [
       'Pensions worked out on qualifying earnings only; the percentage here applies to the whole salary.',
       'Higher-rate pension relief claimed through Self Assessment under relief at source.',

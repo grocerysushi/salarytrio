@@ -167,6 +167,9 @@ const ALL_STATES = states.length === 51 && states.some((s) => s.abbr === 'DC');
 const statesPhrase = ALL_STATES ? 'all 50 states and DC' : `${states.length} states`;
 const statesHere = ALL_STATES ? 'the 50 states and DC' : `the ${states.length} states here`;
 const US_EXAMPLES = ['30000', '40000', '50000', '60000', '75000', '100000', '125000', '150000', '200000', '250000'];
+const HOURLY_PAGES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+const YEARLY_PAGES = [20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000, 150000, 160000, 175000, 180000, 200000, 250000, 300000];
+const YEARLY_PAGE_SET = new Set(YEARLY_PAGES);
 const usSources = [
   ['IRS: Tax inflation adjustments for tax year 2027', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts'],
   ['IRS: Tax inflation adjustments for tax year 2026', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'],
@@ -281,7 +284,7 @@ function statePage(st) {
     currency: { code: 'USD', symbol: '$', precision: 2 },
     taxYear: Y,
     title,
-    h1: `${st.name} paycheck calculator`,
+    h1: `${st.name} salary calculator`,
     description,
     intro: opening[st.abbr] ?? `Enter your salary to see ${Y} federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks.`,
     taxLabel: 'Federal income tax',
@@ -350,11 +353,17 @@ function stateGuide(page, example) {
   parts.push(`<p>Prices in ${st.name} are ${colPriceText(col.parity)} (BEA Regional Price Parities, ${PRICE_PARITIES.year}), so ${colDollars(col.take, true)} of take-home on $75,000 buys what ${colDollars(col.adj, false)} would in an average-priced state. That puts ${st.name} at #${col.rank} of ${states.length} once living costs count, against #${col.rawRank} on taxes alone. <a href="/cost-of-living-adjusted-take-home-pay">See every state ranked by cost of living</a>.</p>`);
   parts.push(`<h3>More tools for ${st.name} workers</h3>`);
   parts.push(`<ul><li><a href="/w4-calculator">W-4 calculator</a>: set your ${US_YEAR} withholding so you neither owe nor overpay.</li><li><a href="/tax-refund-calculator">Tax refund calculator</a>: estimate your 2026 refund before you file.</li><li><a href="/bonus-tax-calculator">Bonus tax calculator</a>: what a bonus pays after the 22% federal withholding${st.noIncomeTax ? '' : ` and ${st.name} tax`}.</li><li><a href="/1099-vs-w2-calculator">1099 vs W-2 calculator</a>: the contract rate that matches a salary.</li><li><a href="/self-employment-tax-calculator">Self-employment tax calculator</a>: SE tax and quarterly payments on 1099 income.</li></ul>`);
+  const salaryLinks = [40000, 50000, 60000, 75000, 100000, 150000, 200000]
+    .map((amount) => `<a href="/${amount}-a-year">$${amount.toLocaleString('en-US')} a year</a>`)
+    .join(', ');
+  parts.push(`<h3>Common salaries in ${st.name}</h3>`);
+  parts.push(`<p>Take-home on common salaries, with ${st.name} in the state table: ${salaryLinks}. The full list is the <a href="/hourly-to-salary">hourly to salary</a> index.</p>`);
   return `\n      ${parts.join('\n      ')}`;
 }
 const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator, ${US_YEAR}`]);
 const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')).href);
 const toolLinks = [
+  ['/hourly-to-salary', 'Hourly to salary', '84 wages and salaries, with take-home'],
   ['/2027-tax-brackets', '2027 tax brackets', 'IRS brackets and standard deduction'],
   ['/cost-of-living-adjusted-take-home-pay', 'Take-home by cost of living', 'States ranked by what pay buys'],
   ['/work-visas-by-country', 'Work visas by country', 'Salary rules for moving abroad'],
@@ -365,7 +374,11 @@ const toolLinks = [
   ['/freelance-rate-calculator', 'Freelance rate calculator', 'Salary to contractor rate'],
   ['/work-hours-by-country', 'Work hours by country', '30-country reference table'],
 ];
-const countryLinks = countries.map((c) => [`/${c.slug}`, `${c.name}`, `Take-home pay, ${c.taxYear}`])
+const countryLinks = countries.map((c) => [
+  `/${c.slug}`,
+  c.slug === 'us-take-home-pay-calculator' ? 'Take-home pay calculator' : c.name,
+  c.slug === 'us-take-home-pay-calculator' ? `United States, ${c.taxYear}` : `Take-home pay, ${c.taxYear}`,
+])
   .concat([[STATES_HUB, 'US states', `Paycheck calculators for ${statesPhrase}`]]);
 const navScript = `<script>
     // Close the header menus on outside click or Escape.
@@ -601,7 +614,7 @@ for (const vc of VISA_COUNTRIES) {
   }
 }
 const visaMain = (vc) => vc.visas[vc.main.visa];
-const { pageFaq } = await import(pathToFileURL(join(root, 'src', 'page-faq.mjs')).href);
+const { pageFaq, amountFaq } = await import(pathToFileURL(join(root, 'src', 'page-faq.mjs')).href);
 const { provincePages, caSlug, CA_ORDER } = await import(pathToFileURL(join(root, 'src', 'ca-provinces.mjs')).href);
 const takeHomePages = [...countries, ...provincePages, ...states.map(statePage)];
 for (const country of takeHomePages) {
@@ -645,7 +658,11 @@ for (const country of takeHomePages) {
   ].join('');
   const exampleRows = country.examples.map((amount) => {
     const row = takeHome(country, amount, hours100, 0);
-    return `            <tr data-amount="${amount}"><th scope="row">${salaryLabel(amount)}</th><td>${money(row.tax)}</td>${country.socialLabel ? `<td>${money(row.social)}</td>` : ''}${extraCols.map((label) => `<td>${money(row.payroll.find((p) => p.label === label).amount)}</td>`).join('')}${country.state ? `<td>${money(row.stateTotal)}</td>` : ''}<td>${money(row.year)}</td><td>${money(row.month)}</td><td>${row.effective}%</td></tr>`;
+    const salaryText = salaryLabel(amount);
+    const salaryCell = country.slug === 'us-take-home-pay-calculator' && YEARLY_PAGE_SET.has(Number(amount))
+      ? `<a href="/${amount}-a-year">${salaryText}</a>`
+      : salaryText;
+    return `            <tr data-amount="${amount}"><th scope="row">${salaryCell}</th><td>${money(row.tax)}</td>${country.socialLabel ? `<td>${money(row.social)}</td>` : ''}${extraCols.map((label) => `<td>${money(row.payroll.find((p) => p.label === label).amount)}</td>`).join('')}${country.state ? `<td>${money(row.stateTotal)}</td>` : ''}<td>${money(row.year)}</td><td>${money(row.month)}</td><td>${row.effective}%</td></tr>`;
   }).join('\n');
   const examplesHtml = `          <thead><tr>${exampleHead}</tr></thead>\n          <tbody>\n${exampleRows}\n          </tbody>`;
 
@@ -1126,8 +1143,6 @@ function engineConvert(amount, source, hours100) {
   if (buildEngine.convert(engineInput(amount), source, 2, hours100, 52) !== 1) throw new Error(`convert rejected ${amount}`);
   return { hourly: engineSlot(0), monthly: engineSlot(1), yearly: engineSlot(2), biweekly: engineSlot(3), weekly: engineSlot(4), daily: engineSlot(5) };
 }
-const HOURLY_PAGES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
-const YEARLY_PAGES = [20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000, 150000, 160000, 175000, 180000, 200000, 250000, 300000];
 const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES.map((y) => `${y}-a-year`)];
 {
   const { parseCents, formatCents } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);
@@ -1163,7 +1178,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     writeFileSync(join(dist, `${slug}.html`), html);
     contentHash.update(slug).update(html);
   }
-  function jsonLd(slug, name, description) {
+  function jsonLd(slug, name, description, faq) {
     return JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
@@ -1171,19 +1186,41 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
-            { '@type': 'ListItem', position: 2, name: 'Common wages and salaries', item: `${siteUrl}/#wages` },
+            { '@type': 'ListItem', position: 2, name: 'Hourly to salary', item: `${siteUrl}/hourly-to-salary` },
             { '@type': 'ListItem', position: 3, name, item: `${siteUrl}/${slug}` },
           ],
         },
         { '@type': 'Article', headline: name, description, dateModified: STATES_CHECKED, author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` }, mainEntityOfPage: `${siteUrl}/${slug}` },
+        {
+          '@type': 'FAQPage',
+          mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+        },
       ],
     }, null, 2).replace(/^/gm, '    ');
   }
+  // Six either side, so the $1 grid and the $5 grid meet: $40 and $50 both link to $45.
   function nearby(list, index, slugOf, labelOf) {
-    const from = Math.max(0, index - 4);
-    return list.slice(from, from + 9).filter((_, i) => from + i !== index)
+    const from = Math.max(0, index - 6);
+    return list.slice(from, from + 13).filter((_, i) => from + i !== index)
       .map((v) => `          <li><a href="/${slugOf(v)}">${labelOf(v)}</a></li>`).join('\n');
   }
+  function nearest(list, value) {
+    return list.reduce((best, item) => (Math.abs(item - value) < Math.abs(best - value) ? item : best));
+  }
+  function fitTitle(options, what) {
+    const title = options.find((t) => t.length <= 53);
+    if (!title) throw new Error(`No title fits ${what}: ${options.map((t) => `${t.length} ${t}`).join(' | ')}`);
+    return title;
+  }
+  function fitMeta(options, what) {
+    const description = options.find((d) => d.length <= 170);
+    if (!description) throw new Error(`No meta fits ${what}: ${options.map((d) => d.length).join(', ')}`);
+    return description;
+  }
+  const faqHtml = (faq) => faq.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n');
+  const hoursLede = 'Gross pay before tax for 52 paid weeks. Full-time is usually 35 to 40 hours. Working fewer hours? The <a href="/pro-rata-salary-calculator">pro-rata salary calculator</a> turns a full-time salary into part-time or term-time pay.';
+  const hourlyHub = [];
+  const yearlyHub = [];
 
   HOURLY_PAGES.forEach((h, index) => {
     const slug = `${h}-an-hour`;
@@ -1197,28 +1234,47 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       const c = engineConvert(String(h), 0, Math.round(Number(hours) * 100));
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.weekly}</td><td class="num">$${c.monthly}</td><td class="num">$${c.yearly}</td></tr>`;
     }).join('\n');
-    const title = `$${h} an Hour Is How Much a Year? $${whole(base.yearly)} Before Tax`;
-    const description = `$${h} an hour is $${whole(base.yearly)} a year, $${base.monthly} a month or $${base.biweekly} bi-weekly at 40 hours. See ${US_YEAR} take-home pay in ${statesPhrase} and pay at other hours.`;
+    const yearlyGross = whole(base.yearly);
+    const after = whole(best.r.year);
+    const yearlyMatch = nearest(YEARLY_PAGES, h * 2080);
+    const title = fitTitle([
+      `$${after} After Tax: $${h} an Hour Is $${yearlyGross}`,
+      `$${after} After Tax on $${h} an Hour`,
+    ], slug);
+    const description = fitMeta([
+      `$${h} an hour is $${yearlyGross} before tax and $${after} after ${US_YEAR} federal tax in ${bestText}. A month is $${base.monthly}. State tax can be higher.`,
+      `$${h} an hour is $${yearlyGross} a year before tax and $${after} after ${US_YEAR} tax. State tax can be higher.`,
+    ], slug);
+    const headline = `$${after} after tax on $${h} an hour`;
+    const faq = amountFaq({
+      kind: 'hour', hourly: String(h), yearly: yearlyGross, monthly: base.monthly, biweekly: base.biweekly, weekly: base.weekly,
+      afterTax: best.r.year, afterMonth: best.r.month, bestText, worstName: worst.st.name, worstYear: worst.r.year,
+      place: statesHere, noIncomeTax: best.st.noIncomeTax,
+    });
+    hourlyHub.push({ label: `$${h} an hour`, href: `/${slug}`, weekly: base.weekly, monthly: base.monthly, yearly: base.yearly, after: best.r.year });
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
       DESCRIPTION: escapeHtml(description),
-      JSONLD: jsonLd(slug, `$${h} an hour is $${whole(base.yearly)} a year`, description),
+      JSONLD: jsonLd(slug, headline, description, faq),
       KICKER: 'Hourly to salary · 40 hours a week, 52 weeks a year',
-      H1: `$${h} an hour is <em>$${whole(base.yearly)} a year</em>`,
-      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${whole(base.yearly)} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}.`,
-      TILES: [tile('Per year', base.yearly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
+      H1: `<em>$${best.r.year} after tax</em>. $${h} an hour is $${yearlyGross} before tax.`,
+      LEDE: `At $${h} an hour, a full-time year of 2,080 hours pays $${yearlyGross} before tax: $${base.monthly} a month or $${base.biweekly} every two weeks. After ${US_YEAR} federal tax and FICA, a single filer keeps $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}.`,
+      TILES: [tile('After tax a year', best.r.year, true), tile('Per year, before tax', base.yearly), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?hourly=${h}`,
       HOURS_TITLE: `$${h} an hour at other weekly hours`,
-      HOURS_LEDE: 'Gross pay before tax for 52 paid weeks. Full-time is usually 35 to 40 hours.',
+      HOURS_LEDE: hoursLede,
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Weekly</th><th scope="col" class="num">Monthly</th><th scope="col" class="num">Yearly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `$${h} an hour after tax, by state`,
-      STATES_LEDE: `Take-home pay on $${whole(base.yearly)} a year (40 hours at $${h}) in ${US_YEAR}, highest first.`,
+      STATES_LEDE: `Take-home pay on $${yearlyGross} a year (40 hours at $${h}) in ${US_YEAR}, highest first.`,
       COL: colLine(rows, `$${h} an hour`),
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
+      FAQ: faqHtml(faq),
       NEARBY_TITLE: 'Other hourly wages',
       NEARBY: nearby(HOURLY_PAGES, index, (v) => `${v}-an-hour`, (v) => `$${v} an hour`),
+      EQUIV_TITLE: 'The same pay as a salary',
+      EQUIV: `          <li><a href="/${yearlyMatch}-a-year">$${yearlyMatch.toLocaleString('en-US')} a year</a></li>\n          <li><a href="/hourly-to-salary">All hourly and yearly rates</a></li>`,
     });
   });
 
@@ -1235,30 +1291,91 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       const c = engineConvert(String(y), 2, Math.round(Number(hours) * 100));
       return `            <tr${hours === '40' ? ' class="current"' : ''}><th scope="row">${hours} hours</th><td class="num">$${c.hourly}</td><td class="num">$${c.weekly}</td></tr>`;
     }).join('\n');
-    const title = `${label} a Year Is How Much an Hour? $${base.hourly}`;
-    const description = `${label} a year is $${base.hourly} an hour, $${base.monthly} a month or $${base.biweekly} bi-weekly. See ${US_YEAR} take-home pay after tax in ${statesPhrase} and hourly rates at other hours.`;
+    const after = whole(best.r.year);
+    const hourlyMatch = nearest(HOURLY_PAGES, y / 2080);
+    const plain = y.toLocaleString('en-US');
+    const title = fitTitle([
+      `$${after} After Tax: ${label} Is $${base.hourly} an Hour`,
+      `$${after} After Tax on ${label} a Year`,
+    ], slug);
+    const description = fitMeta([
+      `${label} a year is $${base.hourly} an hour before tax and $${after} after ${US_YEAR} federal tax in ${bestText}. A month is $${base.monthly} before tax.`,
+      `${label} a year is $${base.hourly} an hour and $${after} after ${US_YEAR} tax. State tax can be higher.`,
+    ], slug);
+    const headline = `$${after} after tax on ${label} a year`;
+    const faq = amountFaq({
+      kind: 'year', hourly: base.hourly, yearly: plain, monthly: base.monthly, biweekly: base.biweekly, weekly: base.weekly,
+      afterTax: best.r.year, afterMonth: best.r.month, bestText, worstName: worst.st.name, worstYear: worst.r.year,
+      place: statesHere, noIncomeTax: best.st.noIncomeTax,
+    });
+    yearlyHub.push({ label: `${label} a year`, href: `/${slug}`, hourly: base.hourly, monthly: base.monthly, weekly: base.weekly, after: best.r.year });
     writePage(slug, {
       SLUG: slug,
       TITLE: escapeHtml(title),
       DESCRIPTION: escapeHtml(description),
-      JSONLD: jsonLd(slug, `${label} a year is $${base.hourly} an hour`, description),
+      JSONLD: jsonLd(slug, headline, description, faq),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
-      H1: `${label} a year is <em>$${base.hourly} an hour</em>`,
+      H1: `<em>$${best.r.year} after tax</em>. ${label} a year is $${base.hourly} an hour.`,
       LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}: $${best.r.month} to $${worst.r.month} a month.`,
-      TILES: [tile('Per hour', base.hourly, true), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
+      TILES: [tile('After tax a year', best.r.year, true), tile('Per hour, before tax', base.hourly), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,
       HOURS_TITLE: `${label} a year as an hourly rate at other hours`,
-      HOURS_LEDE: 'The same salary spread over different working weeks, 52 paid weeks a year.',
+      HOURS_LEDE: hoursLede,
       HOURS_TABLE: `          <thead><tr><th scope="col">Hours a week</th><th scope="col" class="num">Hourly rate</th><th scope="col" class="num">Weekly</th></tr></thead>\n          <tbody>\n${hoursRows}\n          </tbody>`,
       STATES_TITLE: `${label} a year after tax, by state`,
       STATES_LEDE: `Take-home pay on ${label} in ${US_YEAR}, highest first.`,
       COL: colLine(rows, label),
       STATE_ROWS: stateRowsHtml(rows),
       METHOD: method,
+      FAQ: faqHtml(faq),
       NEARBY_TITLE: 'Other salaries',
       NEARBY: nearby(YEARLY_PAGES, index, (v) => `${v}-a-year`, (v) => `$${v.toLocaleString('en-US')} a year`),
+      EQUIV_TITLE: 'The same pay as an hourly wage',
+      EQUIV: `          <li><a href="/${hourlyMatch}-an-hour">$${hourlyMatch} an hour</a></li>\n          <li><a href="/hourly-to-salary">All hourly and yearly rates</a></li>`,
     });
   });
+
+  const wageTitle = 'Hourly to Salary: 84 Rates and Take-Home Pay';
+  if (`${wageTitle} | SalaryTrio`.length > 66) throw new Error('Hourly-to-salary title is too long');
+  const wageDescription = `All ${HOURLY_PAGES.length} hourly wages and ${YEARLY_PAGES.length} yearly salaries at 40 hours a week, with ${US_YEAR} take-home for a single filer in the highest state. State tax is on each page.`;
+  if (wageDescription.length > 170) throw new Error(`Hourly-to-salary meta is ${wageDescription.length}`);
+  const wageRows = (items, cells) => items.map((item) => `            <tr><th scope="row"><a href="${item.href}">${escapeHtml(item.label)}</a></th>${cells(item)}</tr>`).join('\n');
+  const wageJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Hourly to salary', item: `${siteUrl}/hourly-to-salary` },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Hourly wages and yearly salaries',
+        numberOfItems: hourlyHub.length + yearlyHub.length,
+        itemListElement: [...hourlyHub, ...yearlyHub].map((item, i) => ({
+          '@type': 'ListItem', position: i + 1, name: item.label, url: `${siteUrl}${item.href}`,
+        })),
+      },
+    ],
+  }, null, 2).replace(/^/gm, '    ');
+  let wageHtml = readFileSync(join(root, 'src', 'hourly-to-salary.html'), 'utf8');
+  const wageFields = {
+    TITLE: escapeHtml(wageTitle),
+    DESCRIPTION: escapeHtml(wageDescription),
+    JSONLD: wageJsonLd,
+    YEAR: US_YEAR,
+    STD: usd(FEDERAL[US_YEAR].std),
+    SS: usd(FEDERAL[US_YEAR].ssBase),
+    HOURLY_ROWS: wageRows(hourlyHub, (item) => `<td class="num">$${item.weekly}</td><td class="num">$${item.monthly}</td><td class="num">$${item.yearly}</td><td class="num">$${item.after}</td>`),
+    YEARLY_ROWS: wageRows(yearlyHub, (item) => `<td class="num">$${item.hourly}</td><td class="num">$${item.weekly}</td><td class="num">$${item.monthly}</td><td class="num">$${item.after}</td>`),
+  };
+  for (const [key, value] of Object.entries(wageFields)) wageHtml = wageHtml.replaceAll(`__SALARYTRIO_WAGE_${key}__`, () => value);
+  wageHtml = withAnalytics('hourly-to-salary.html', wageHtml);
+  if (/__SALARYTRIO_[A-Z0-9_]+__/.test(wageHtml)) throw new Error('Unreplaced placeholder in hourly-to-salary.html');
+  writeFileSync(join(dist, 'hourly-to-salary.html'), wageHtml);
+  contentHash.update('hourly-to-salary').update(wageHtml);
 }
 
 const staticFiles = [
@@ -1486,6 +1603,7 @@ ${cgRows}
     const ctx = { view: (inputs) => viewFn(inputs, incomeTax) };
     const view = ctx.view(tool.noTaxYear ? { ...tool.defaults } : { ...tool.defaults, year: '2027' });
     const pageUrl = `${siteUrl}/${tool.slug}`;
+    const faqItems = typeof tool.faq === 'function' ? tool.faq(ctx) : (tool.faq ?? []);
     const examples = tool.examples(ctx);
     const examplesHtml = `          <thead><tr>${examples.head.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead>
           <tbody>
@@ -1512,9 +1630,9 @@ ${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${esc
           dateModified: TAX_CHECKED,
           offers: { '@type': 'Offer', price: '0', priceCurrency: (tool.currency ?? { code: 'USD' }).code },
         },
-        ...(tool.faq?.length ? [{
+        ...(faqItems.length ? [{
           '@type': 'FAQPage',
-          mainEntity: tool.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+          mainEntity: faqItems.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
         }] : []),
       ],
     }, null, 2).replace(/^/gm, '    ');
@@ -1529,7 +1647,7 @@ ${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${esc
     const fields = { STYLE: thStyle, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), SLUG: tool.slug, JSONLD: jsonLd,
       H1: escapeHtml(tool.h1), INTRO: escapeHtml(tool.intro), CHIP: escapeHtml(tool.chip ?? 'Tax year 2027'), YEAR_FIELD: yearField, CHECKED_ISO: TAX_CHECKED, CHECKED: checkedLabel,
       FORM_TITLE: escapeHtml(tool.formTitle), FIELDS: tool.fields(states), RESULTS: tool.results,
-      GUIDE: `${tool.guide(ctx).trim()}${tool.faq?.length ? `\n      <h2>2027 W-4 and withholding</h2>\n${tool.faq.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n')}` : ''}`,
+      GUIDE: `${tool.guide(ctx).trim()}${faqItems.length ? `\n      <h2>${escapeHtml(tool.faqTitle ?? 'Common questions')}</h2>\n${faqItems.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n')}` : ''}`,
       LEAVES_OUT: tool.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
       SOURCES: tool.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),
       RELATED: tool.related.map(([href, label]) => `            <li><a href="${href}">${escapeHtml(label)}</a></li>`).join('\n'),
@@ -1570,6 +1688,7 @@ const indexableSlugs = [
   STATES_HUB.slice(1),
   COL_SLUG,
   WORK_VISAS_SLUG,
+  'hourly-to-salary',
   ...states.map((st) => st.slug),
   ...amountSlugs,
   'about',

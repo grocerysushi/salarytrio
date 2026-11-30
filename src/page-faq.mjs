@@ -54,6 +54,34 @@ function salaryCalculatorFaq(st, current, a, deductions, local) {
   ];
 }
 
+// City queries already land on the state page. Answer only where the calculator treats
+// local tax differently, using the city box (or its absence) and the $75,000 result.
+function cityFaq(st, a) {
+  const kept = `A single filer on $75,000 keeps $${a.year} a year${st.local ? ` (${st.local.before})` : ''}.`;
+  if (st.abbr === 'NY') {
+    return ['Does this include New York City tax?',
+      `Not unless you enter it. The box “${st.local.label}” starts at ${st.local.default}%, so New York City and Yonkers tax are left out of the default paycheck. ${kept}`];
+  }
+  if (st.abbr === 'IL') {
+    return ['Is this a Chicago salary calculator?',
+      `It is the Illinois salary calculator for the whole state. Illinois has no local income tax, so Chicago uses the same state tax as the rest of Illinois. ${kept}`];
+  }
+  if (st.abbr === 'TX') {
+    return ['Is this an Austin paycheck calculator?',
+      `It is the Texas salary calculator for the whole state. Texas does not tax wages, so an Austin paycheck on this page loses federal income tax, Social Security and Medicare only. ${kept}`];
+  }
+  if (st.abbr === 'CA') {
+    return ['Does this include San Francisco city tax?',
+      `This California salary calculator is statewide. There is no city-tax line, so San Francisco is not taxed separately from the rest of California. ${kept}`];
+  }
+  if (!st.local) return null;
+  const startsAtZero = Number(st.local.default) === 0;
+  const box = startsAtZero
+    ? `The box “${st.local.label}” starts at 0%, so the default paycheck leaves that local tax out.`
+    : `The box “${st.local.label}” starts at ${st.local.default}%. Change it for your city or county.`;
+  return [`Does the ${st.name} salary calculator include local tax?`, `${box} ${kept}`];
+}
+
 export function pageFaq(country, takeHome) {
   if (country.isState) {
     const st = country.stateData;
@@ -89,6 +117,8 @@ export function pageFaq(country, takeHome) {
     faq.push([`How much is taken out of a paycheck in ${st.name}?`,
       `On $75,000 paid every two weeks, each $2,884.62 paycheck comes to $${a.paycheck} after tax in ${Y}: ${a.effective}% of pay goes to ${deductions}. Use the calculator above for your own pay, hours and deductions.`]);
     faq.push(salaryCalculatorFaq(st, current, a, deductions, local));
+    const city = cityFaq(st, a);
+    if (city) faq.push(city);
     return faq;
   }
   if (country.isProvince) {
@@ -127,4 +157,31 @@ export function pageFaq(country, takeHome) {
     return faq;
   }
   return [];
+}
+
+// Amount-page questions. Every dollar figure is passed in from the build, which computed
+// it with the same engine and state rules as the tables on the page.
+export function amountFaq({ hourly, yearly, monthly, biweekly, weekly, afterTax, afterMonth, bestText, worstName, worstYear, place, noIncomeTax, kind }) {
+  const where = noIncomeTax ? `${bestText}, with no state income tax` : bestText;
+  const stateLine = `The $${afterTax} figure is a single filer in ${where}, the highest of ${place} under 2027 federal tax and FICA. ${worstName} is the lowest, at $${worstYear}. City taxes, 401(k) and health deductions are not included, and a state income tax can leave you with less.`;
+  if (kind === 'hour') {
+    return [
+      [`How much is $${hourly} an hour a year?`,
+        `At 40 hours a week for 52 weeks, which is 2,080 hours, $${hourly} an hour is $${yearly} a year before tax. That is $${monthly} a month, $${biweekly} every two weeks, or $${weekly} a week.`],
+      [`How much is $${hourly} an hour after taxes?`,
+        `After 2027 federal income tax, Social Security and Medicare, a single filer keeps $${afterTax} a year in ${where}. In ${worstName} the same wage comes to $${worstYear}. The table on this page lists ${place}.`],
+      [`Is $${hourly} an hour the same as a $${yearly} salary?`,
+        `Yes, when the week is 40 hours and the year is 52 paid weeks. At other hours the yearly gross changes; this page’s hours table shows those amounts, and they are not the same $${yearly}.`],
+      ['Does this include state tax?', stateLine],
+    ];
+  }
+  return [
+    [`How much is $${yearly} a year an hour?`,
+      `Over 2,080 hours, $${yearly} a year is $${hourly} an hour before tax. That is $${monthly} a month, $${biweekly} every two weeks, or $${weekly} a week.`],
+    [`How much is $${yearly} a year after taxes?`,
+      `After 2027 federal income tax, Social Security and Medicare, a single filer keeps $${afterTax} of a $${yearly} salary in ${where}. In ${worstName} it comes to $${worstYear}. The table on this page lists ${place}.`],
+    [`How much is $${yearly} a year a month after tax?`,
+      `Before tax, $${yearly} a year is $${monthly} a month. After 2027 federal tax and FICA, a single filer in ${where} keeps $${afterMonth} a month ($${afterTax} a year). Other states are in the table, including a monthly column.`],
+    ['Does this include state tax?', stateLine],
+  ];
 }

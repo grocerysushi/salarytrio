@@ -236,6 +236,7 @@ const pages = [
 const { states: usStates } = await import(new URL('./src/us-states.mjs', import.meta.url).href);
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
+pages.push(['hourly-to-salary', 'hourly-to-salary.html']);
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
 pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'work-visas-by-country'].map((s) => [s, `${s}.html`]));
 const CA_PROVINCE_SLUGS = ['newfoundland-and-labrador', 'prince-edward-island', 'nova-scotia', 'new-brunswick', 'quebec', 'ontario', 'manitoba', 'saskatchewan', 'alberta', 'british-columbia', 'yukon', 'northwest-territories', 'nunavut'].map((p) => `${p}-take-home-pay-calculator`);
@@ -972,7 +973,9 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
     const html = readFileSync(join(dist, file), 'utf8');
     const graph = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])['@graph'] ?? []);
     const faq = graph.find((x) => x['@type'] === 'FAQPage');
-    const expect = file.endsWith('-paycheck-calculator.html') ? 5 : 4;
+    const stForFaq = usStates.find((s) => file === `${s.slug}.html`);
+    const cityFaq = stForFaq && (stForFaq.local || ['CA', 'IL', 'TX'].includes(stForFaq.abbr));
+    const expect = file.endsWith('-paycheck-calculator.html') ? (cityFaq ? 6 : 5) : 4;
     assert.ok(faq && faq.mainEntity.length === expect, `${file} FAQPage with ${expect} questions`);
     const section = unescape(html.slice(html.indexOf('take-home pay: common questions')));
     for (const q of faq.mainEntity) {
@@ -985,10 +988,20 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   }
 }
 
-// 13p. Wage page headlines keep both dollar figures, e.g. "$50,000 a year is $24.04 an hour".
+// 13p. Wage page headlines lead with the after-tax figure and keep the gross conversion.
 for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name))) {
-  const h1 = readFileSync(join(dist, f), 'utf8').match(/<h1>(.*?)<\/h1>/)[1];
-  assert.match(h1, /^\$[\d,]+ a(n hour| year) is <em>\$[\d,.]+ a(n hour| year)<\/em>$/, `${f} headline: ${h1}`);
+  const html = readFileSync(join(dist, f), 'utf8');
+  const h1 = html.match(/<h1>(.*?)<\/h1>/)[1];
+  const hourlyPage = f.endsWith('-an-hour.html');
+  assert.match(h1, hourlyPage
+    ? /^<em>\$[\d,.]+ after tax<\/em>\. \$[\d,]+ an hour is \$[\d,.]+ before tax\.$/
+    : /^<em>\$[\d,.]+ after tax<\/em>\. \$[\d,]+ a year is \$[\d,.]+ an hour\.$/, `${f} headline: ${h1}`);
+  const title = html.match(/<title>([^<]*)<\/title>/)[1];
+  assert.match(title, /After Tax/, `${f} title should lead with after tax: ${title}`);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const faq = graph.find((x) => x['@type'] === 'FAQPage');
+  assert.ok(faq && faq.mainEntity.length === 4, `${f} FAQPage`);
+  assert.ok(graph.some((x) => x['@type'] === 'BreadcrumbList' && x.itemListElement.some((item) => item.item === 'https://salarytrio.com/hourly-to-salary')), `${f} breadcrumb`);
 }
 
 // 13q. State titles lead with "Salary Calculator" and name 2026 and 2027. The W-4 page
@@ -999,6 +1012,7 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
   for (const st of seoStates) {
     const html = readFileSync(join(dist, `${st.slug}.html`), 'utf8');
     const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    assert.ok(html.includes(`<h1>${st.name} salary calculator</h1>`), `${st.slug} h1`);
     assert.ok(title.startsWith(`${st.name} Salary Calculator`), `${st.slug} title: ${title}`);
     assert.ok(title.includes('2026') && title.includes('2027'), `${st.slug} title years: ${title}`);
     const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
@@ -1035,6 +1049,38 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
   for (const file of ['index.html', '2027-tax-brackets.html']) {
     assert.ok(readFileSync(join(dist, file), 'utf8').includes('href="/w4-calculator"'), `${file} links to the W-4 calculator`);
   }
+}
+
+// 13r. Amount pages cross-link hourly and yearly equivalents, the hub lists every rate,
+// the US page owns the generic take-home title, and pro-rata names part-time and term-time.
+{
+  const hour25 = readFileSync(join(dist, '25-an-hour.html'), 'utf8');
+  const year50 = readFileSync(join(dist, '50000-a-year.html'), 'utf8');
+  assert.ok(hour25.includes('href="/50000-a-year"'), '25 an hour links to the nearest salary');
+  assert.ok(year50.includes('href="/24-an-hour"'), '$50,000 links to the nearest hourly wage');
+  assert.ok(readFileSync(join(dist, '40-an-hour.html'), 'utf8').includes('href="/45-an-hour"'), '$40 links to $45');
+  assert.ok(readFileSync(join(dist, '50-an-hour.html'), 'utf8').includes('href="/45-an-hour"'), '$50 links to $45');
+  assert.ok(hour25.includes('href="/pro-rata-salary-calculator"'), 'amount page links to pro-rata');
+  const after = hour25.match(/<em>(\$[\d,.]+) after tax<\/em>/)[1];
+  assert.ok(hour25.includes(`<strong>${after}</strong>`), 'after-tax tile matches the headline');
+  const hub = readFileSync(join(dist, 'hourly-to-salary.html'), 'utf8');
+  assert.equal((hub.match(/href="\/\d+-an-hour"/g) || []).length, 51, 'hub lists every hourly page');
+  assert.equal((hub.match(/href="\/\d+-a-year"/g) || []).length, 33, 'hub lists every yearly page');
+  assert.ok(readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/hourly-to-salary"'), 'homepage links to the hub');
+  const us = readFileSync(join(dist, 'us-take-home-pay-calculator.html'), 'utf8');
+  assert.match(us, /<title>Take-Home Pay Calculator/);
+  assert.ok(us.includes('<h1>Take-home pay calculator</h1>'));
+  assert.ok(us.includes('href="/50000-a-year"') && us.includes('href="/30000-a-year"'), 'US salary table links to amount pages');
+  const pr = readFileSync(join(dist, 'pro-rata-salary-calculator.html'), 'utf8');
+  assert.match(pr, /<title>Pro Rata Salary Calculator: Part-Time &amp; Term-Time \| SalaryTrio<\/title>/);
+  assert.ok(pr.includes('<h1>Pro rata and part-time salary calculator</h1>'));
+  const prFaq = JSON.parse(pr.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((x) => x['@type'] === 'FAQPage');
+  assert.ok(prFaq && prFaq.mainEntity.length === 4, 'pro-rata FAQPage');
+  assert.ok(readFileSync(join(dist, 'uk-take-home-pay-calculator.html'), 'utf8').includes('href="/pro-rata-salary-calculator"'), 'UK page links to pro-rata');
+  assert.ok(readFileSync(join(dist, 'new-york-paycheck-calculator.html'), 'utf8').includes('Does this include New York City tax?'));
+  assert.ok(readFileSync(join(dist, 'illinois-paycheck-calculator.html'), 'utf8').includes('Is this a Chicago salary calculator?'));
+  assert.ok(readFileSync(join(dist, 'texas-paycheck-calculator.html'), 'utf8').includes('Is this an Austin paycheck calculator?'));
+  assert.ok(readFileSync(join(dist, 'california-paycheck-calculator.html'), 'utf8').includes('Does this include San Francisco city tax?'));
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

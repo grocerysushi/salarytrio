@@ -33,10 +33,10 @@ __SALARYTRIO_AM_JSONLD__
     .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
     main { padding-block: clamp(2.5rem, 7vw, 4.5rem); }
     .kicker { margin: 0 0 .8rem; color: var(--muted); font-size: .9rem; font-weight: 600; }
-    h1 { margin: 0; font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 750; letter-spacing: -.07em; line-height: .96; max-width: 15ch; }
+    h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 750; letter-spacing: -.06em; line-height: .98; max-width: 18ch; }
     h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--lime) 62%); }
     .lede { max-width: 46rem; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
-    .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin: 2rem 0 0; }
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 2rem 0 0; }
     .tile { padding: 1rem 1.1rem; border: 1px solid var(--rule); border-radius: 1rem; background: #fbfbf6; }
     .tile span { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
     .tile strong { display: block; margin-top: .45rem; font: 700 clamp(1.15rem, 2vw, 1.5rem)/1.1 var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -101,6 +101,11 @@ __SALARYTRIO_AM_STATE_ROWS__
       <p>__SALARYTRIO_AM_COL__</p>
     </section>
 
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Common questions</h2>
+__SALARYTRIO_AM_FAQ__
+    </section>
+
     <div class="two">
       <section class="method" aria-labelledby="method-title">
         <h2 id="method-title">How these figures are worked out</h2>
@@ -112,6 +117,10 @@ __SALARYTRIO_AM_METHOD__
         <h2 id="nearby-title">__SALARYTRIO_AM_NEARBY_TITLE__</h2>
         <ul>
 __SALARYTRIO_AM_NEARBY__
+        </ul>
+        <h2>__SALARYTRIO_AM_EQUIV_TITLE__</h2>
+        <ul>
+__SALARYTRIO_AM_EQUIV__
         </ul>
       </section>
     </div>
