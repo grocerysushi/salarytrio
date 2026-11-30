@@ -571,10 +571,23 @@ ${row('Earned income credit', 'rf-eitc')}
     menuNote: 'Set your 2027 withholding',
     noTaxYear: true,
     chip: 'Tax year 2027',
-    title: 'W-4 Calculator 2027: Withholding Estimator',
-    description: 'Check your 2027 federal withholding from your pay stub and get the W-4 entries (Steps 3, 4(b) and 4(c)) that avoid a big bill or an oversized refund.',
-    h1: 'W-4 withholding calculator',
-    intro: 'Enter your pay and the federal tax on your latest pay stub to see whether you are on track for a refund or a bill for 2027, and exactly what to put on a new Form W-4 to land close to zero.',
+    title: '2027 W-4 Calculator: Withholding Estimator',
+    description: '2027 W-4 calculator and withholding estimator. Check federal tax on your pay stub and get Step 3, 4(b) and 4(c) entries that avoid a big bill or a large refund.',
+    h1: '2027 W-4 calculator',
+    intro: 'Enter the taxable pay and federal income tax from your latest pay stub. This 2027 W-4 calculator estimates whether withholding is headed for a refund or a bill, and the Step 3, 4(b) and 4(c) entries that bring the year close to zero.',
+    // Answers below restate Publication 15-T, Rev. Proc. 2026-35 and the W-4 rules this
+    // page already calculates (src/federal-return.mjs, src/us-tool-views.mjs). The IRS
+    // Tax Withholding Estimator is a different tool; the second answer says so.
+    faq: [
+      ['What does this 2027 W-4 calculator estimate?',
+        'It reads the taxable pay and federal income tax on one pay stub and estimates the refund or the bill for 2027. Withholding follows the IRS percentage method in Publication 15-T: pay is treated as a full year of income, the 2027 standard deduction for the filing status comes off ($16,600 single or married filing separately, $33,200 married filing jointly, $24,925 head of household), tax is worked out on the 2027 brackets, Step 3 credits are subtracted and any Step 4(c) amount is added. The page then shows the Step 3, Step 4(b) and Step 4(c) entries that bring withholding close to that tax.'],
+      ['Is this the IRS Tax Withholding Estimator for 2027?',
+        'No. The IRS Tax Withholding Estimator is the official calculator at irs.gov. This page is a separate 2027 withholding estimator. It follows Publication 15-T and the 2027 figures in Rev. Proc. 2026-35, and it prints the Form W-4 lines that match its own estimate. It leaves out Step 2, for two jobs or a spouse who also works. The IRS estimator covers that case.'],
+      ['What goes on Steps 3, 4(b) and 4(c) of a 2027 Form W-4?',
+        'Step 3 is $2,300 for each child under 17 and $500 for each other dependent in 2027, if income is $200,000 or less ($400,000 married filing jointly). Claiming it lowers withholding by that amount over the year. Step 4(b) is deductions beyond the standard deduction. From 2026 the W-4 deductions worksheet includes the deductions for tips, overtime, people 65 or older and car loan interest, and this calculator includes those. Step 4(c) is a fixed extra amount from every paycheck.'],
+      ['When should I submit a new 2027 W-4?',
+        'You can give your employer a new Form W-4 at any time, and it applies starting with the next payroll. Check at the start of 2027, after a raise or a new job, and when you marry, divorce or have a child. If part of the year has already been paid, divide any shortfall by the paychecks still to come.'],
+    ],
     formTitle: 'Your paycheck',
     fields: () => [
       `          <label class="field">Filing status
@@ -672,7 +685,7 @@ ${row('Step 4(c) extra withholding per paycheck', 'w4-s4c')}
       const tips = view({ ...base, perPay: D(1800), withheldPerPay: D(0), tips: D(12000) });
       return `
       <h2>How the W-4 sets your withholding</h2>
-      <p>Your employer works out federal withholding from your Form W-4 using the IRS method in Publication 15-T: it treats your pay as if it were your whole year’s income, takes off the standard deduction for your filing status, works out the tax, subtracts the credits you claim in Step 3 and adds any extra you ask for in Step 4(c). A W-4 with only your filing status filled in therefore withholds about the right amount for a single job with no dependents.</p>
+      <p>For 2027, your employer works out federal withholding from your Form W-4 using the IRS method in Publication 15-T: it treats your pay as if it were your whole year’s income, takes off the standard deduction for your filing status, works out the tax, subtracts the credits you claim in Step 3 and adds any extra you ask for in Step 4(c). A W-4 with only your filing status filled in therefore withholds about the right amount for a single job with no dependents.</p>
       <h3>The steps that matter</h3>
       <ul>
         <li><strong>Step 3, dependents:</strong> $2,300 for each child under 17 and $500 for each other dependent in 2027, if your income is $200,000 or less ($400,000 married filing jointly). This lowers withholding by that amount over the year.</li>

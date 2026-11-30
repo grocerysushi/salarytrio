@@ -11,6 +11,49 @@ const rateSpan = (bands) => {
 const usd = (n) => `$${Number(n).toLocaleString('en-US')}`;
 const TERRITORIES = new Set(['YT', 'NT', 'NU']);
 
+// One flat percentage on every dollar above the deduction, or null when the rule is graduated.
+function flatRate(rule) {
+  const bands = rule?.brackets ?? [];
+  return bands.length === 1 && bands[0].upTo === null && bands[0].pct ? bands[0].pct : null;
+}
+// The question searchers are already asking. Figures come from the same rules and
+// take-home result as the rest of the page. North Carolina and Minnesota, the other
+// pages already near the top of the results, name the paycheck-calculator phrasing too.
+function salaryCalculatorFaq(st, current, a, deductions, local) {
+  const Y = current.year;
+  const kept = `A single filer on $75,000 keeps $${a.year} in ${Y}${local}, after ${deductions}.`;
+  if (st.abbr === 'NC') {
+    const now = flatRate(current.state);
+    const then = flatRate(st.rule);
+    const deduction = current.state?.deduction;
+    const earlier = st.rule?.deduction;
+    if (now && then && deduction && earlier) {
+      const deductionText = deduction === earlier
+        ? `${usd(deduction)} standard deduction`
+        : `${usd(deduction)} standard deduction in ${Y} and ${usd(earlier)} in 2026`;
+      return [
+        'Is this a North Carolina salary calculator?',
+        `Yes. This North Carolina salary calculator is also an NC paycheck calculator. Enter a salary or an hourly wage and it shows take-home pay for ${Y} and 2026. North Carolina income tax is a flat ${now}% in ${Y} and ${then}% in 2026, on income above the ${deductionText}. ${kept}`,
+      ];
+    }
+  }
+  if (st.abbr === 'MN' && current.note) {
+    const leave = (current.state.payroll ?? []).find((item) => /paid leave/i.test(item.label));
+    const caveat = current.note.replace(/\s*Paid Leave is the 2027 rate\.$/, '');
+    const leaveText = leave?.pct
+      ? ` ${leave.label} for 2027 is ${leave.pct}% of pay${leave.cap ? ` up to ${usd(leave.cap)}` : ''}.`
+      : '';
+    return [
+      'Is this a Minnesota salary calculator?',
+      `Yes. This Minnesota salary calculator is also the MN paycheck calculator. Enter a salary or an hourly wage and it shows take-home pay for ${Y} and 2026. ${caveat}${leaveText} ${kept}`,
+    ];
+  }
+  return [
+    `Is this the ${st.name} salary calculator?`,
+    `Yes. Enter a yearly salary or an hourly wage and it shows take-home pay for ${Y} and for 2026. ${kept}`,
+  ];
+}
+
 export function pageFaq(country, takeHome) {
   if (country.isState) {
     const st = country.stateData;
@@ -45,6 +88,7 @@ export function pageFaq(country, takeHome) {
     }
     faq.push([`How much is taken out of a paycheck in ${st.name}?`,
       `On $75,000 paid every two weeks, each $2,884.62 paycheck comes to $${a.paycheck} after tax in ${Y}: ${a.effective}% of pay goes to ${deductions}. Use the calculator above for your own pay, hours and deductions.`]);
+    faq.push(salaryCalculatorFaq(st, current, a, deductions, local));
     return faq;
   }
   if (country.isProvince) {

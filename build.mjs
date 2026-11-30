@@ -231,13 +231,43 @@ function statePage(st) {
   const years = stateYears(st);
   const [current] = years;
   const Y = current.year;
-  const long = `${st.name} (${st.abbr}) Paycheck Calculator ${Y}`;
-  // Searchers add 'hourly' and 'salary' to state paycheck queries; keep titles within 66 characters with ' | SalaryTrio'.
-  const title = [`${st.name} (${st.abbr}) Paycheck Calculator ${Y}: Hourly & Salary`, `${st.name} Paycheck Calculator ${Y}: Hourly & Salary`, long].find((t) => t.length <= 53);
   const payroll = current.state.payroll ?? [];
   const stateBits = st.noIncomeTax
     ? (payroll.length ? `${st.name}'s payroll deductions` : 'no state income tax')
     : `${st.name} income tax${payroll.length ? ' and payroll deductions' : ''}`;
+  // "salary calculator [state]" is the query these pages already rank for. Lead with it
+  // and name both tax years. The template adds " | SalaryTrio"; test.mjs caps the full
+  // title at 66 characters, so the phrase here stays within 53. The short form is only
+  // for a name that cannot fit "After Tax" (District of Columbia).
+  const title = [
+    `${st.name} Salary Calculator: 2026–2027 After Tax`,
+    `${st.name} Salary Calculator: 2026–2027`,
+  ].find((t) => t.length <= 53);
+  if (!title) throw new Error(`No search title fits ${st.name}`);
+  const yearsLabel = '2026 and 2027';
+  // No-income-tax states that still withhold a payroll tax (Alaska, Washington) cannot
+  // fit Social Security, Medicare and that payroll line in 170 characters. "Federal tax"
+  // covers the federal lines; the sentence still says there is no state income tax.
+  const afterTax = st.noIncomeTax
+    ? (payroll.length
+      ? `federal tax and ${st.name} payroll deductions. No state income tax`
+      : 'federal tax, Social Security and Medicare. No state income tax')
+    : `federal tax, FICA and ${stateBits}`;
+  const shortAfter = st.noIncomeTax
+    ? (payroll.length ? `federal tax and ${st.name} payroll. No state income tax` : 'federal tax. No state income tax')
+    : `federal tax and ${stateBits}`;
+  const description = [
+    `${st.name} salary calculator for ${yearsLabel}: convert a salary or hourly wage to take-home pay after ${afterTax}.`,
+    `${st.name} salary calculator for ${yearsLabel}: salary or hourly pay to take-home after ${afterTax}.`,
+    `${st.name} salary calculator, ${yearsLabel}: salary or hourly wage to take-home after ${shortAfter}.`,
+  ].find((d) => d.length <= 170);
+  if (!description) throw new Error(`No meta description fits ${st.name}`);
+  // North Carolina and Minnesota are the other state pages already on page 1–2.
+  // One opening sentence each, in the same voice as the shared intro.
+  const opening = {
+    NC: 'This North Carolina salary calculator turns a salary or an hourly wage into an NC paycheck after tax for 2027 and 2026: federal income tax, Social Security, Medicare and North Carolina income tax. Switch the tax year to 2026 for this year’s paychecks.',
+    MN: 'This Minnesota salary calculator turns a salary or an hourly wage into take-home pay for 2027 and 2026, after federal income tax, Social Security, Medicare, Minnesota income tax and Paid Leave. Switch the tax year to 2026 for this year’s paychecks.',
+  };
   return {
     slug: st.slug,
     name: st.name,
@@ -252,16 +282,8 @@ function statePage(st) {
     taxYear: Y,
     title,
     h1: `${st.name} paycheck calculator`,
-    description: [
-      st.noIncomeTax
-        ? `${st.name} paycheck calculator for ${Y}: enter an hourly wage or salary to see take-home pay per paycheck after federal tax, Social Security and Medicare${payroll.length ? ` and ${st.name}'s payroll deductions` : `. No state income tax`}.`
-        : `${st.name} paycheck calculator for ${Y}: enter an hourly wage or salary to see take-home pay per paycheck after federal tax, FICA and ${stateBits}.`,
-      `${st.name} paycheck calculator for ${Y}: hourly or salary take-home pay per paycheck after federal tax, FICA and ${stateBits}.`,
-      `${st.name} paycheck calculator ${Y}: hourly or salary take-home pay after federal tax, FICA and ${stateBits}.`,
-    ].find((d) => d.length <= 170) ?? (st.noIncomeTax
-      ? `${st.name} take-home pay for ${Y} on any salary. ${st.name} has no state income tax, so it is federal tax, Social Security and Medicare${payroll.length ? ', plus state payroll deductions' : ' only'}.`
-      : `Work out your ${st.name} take-home pay for ${Y}: federal income tax, Social Security, Medicare and ${stateBits} on any salary.`),
-    intro: `Enter your salary to see ${Y} federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks.`,
+    description,
+    intro: opening[st.abbr] ?? `Enter your salary to see ${Y} federal income tax, Social Security and Medicare, ${stateBits}, and your paycheck after tax. Switch the tax year to 2026 for this year’s paychecks.`,
     taxLabel: 'Federal income tax',
     taxLabelWithExtra: `Income tax (federal + ${st.local ? st.local.before.replace(/^before /, '').replace(/ tax$/, '') : 'local'})`,
     socialLabel: 'Social Security and Medicare',
@@ -636,12 +658,12 @@ for (const country of takeHomePages) {
           { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
           ...(country.isProvince
             ? [{ '@type': 'ListItem', position: 2, name: 'Canada take-home pay calculator', item: `${siteUrl}/canada-take-home-pay-calculator` }, { '@type': 'ListItem', position: 3, name: `${country.name} take-home pay calculator`, item: pageUrl }]
-            : [{ '@type': 'ListItem', position: 2, name: `${country.short} take-home pay calculator`, item: pageUrl }]),
+            : [{ '@type': 'ListItem', position: 2, name: country.isState ? `${country.short} salary calculator` : `${country.short} take-home pay calculator`, item: pageUrl }]),
         ],
       },
       {
         '@type': 'WebApplication',
-        name: `${country.short} Take-Home Pay Calculator`,
+        name: country.isState ? `${country.short} Salary Calculator` : `${country.short} Take-Home Pay Calculator`,
         url: pageUrl,
         description: country.description,
         applicationCategory: 'FinanceApplication',
@@ -680,7 +702,7 @@ for (const country of takeHomePages) {
   const periodic = [country.biweeklyLabel ? `${country.biweeklyLabel} ${money(result.biweekly)}` : null, `Per hour ${money(result.hourly)}`].filter(Boolean).join(' · ');
   const others = country.isState
     ? states.filter((s) => s.slug !== country.slug)
-      .map((s) => `            <li><a href="/${s.slug}">${escapeHtml(s.name)} paycheck calculator</a></li>`)
+      .map((s) => `            <li><a href="/${s.slug}">${escapeHtml(s.name)} salary calculator</a></li>`)
       .concat(`            <li><a href="${STATES_HUB}">All state paycheck calculators</a></li>`, '            <li><a href="/us-take-home-pay-calculator">US federal only</a></li>')
       .join('\n')
     : country.isProvince
@@ -1371,7 +1393,7 @@ ${payRows}
           </tbody>
         </table>
       </div>
-      <p>See your full take-home, with your state’s tax, in the <a href="/state-paycheck-calculators">state paycheck calculators</a>, or what a raise or bonus adds with the <a href="/bonus-tax-calculator">bonus tax calculator</a>.</p>
+      <p>See your full take-home, with your state’s tax, in the <a href="/state-paycheck-calculators">state paycheck calculators</a>, set your withholding with the <a href="/w4-calculator">2027 W-4 calculator</a>, or see what a raise or bonus adds with the <a href="/bonus-tax-calculator">bonus tax calculator</a>.</p>
     </section>
 
     <section aria-labelledby="cg-title">
@@ -1394,7 +1416,7 @@ ${cgRows}
       <h3>Does a higher bracket mean all my income is taxed more?</h3>
       <p>No. Only the part of your taxable income above a threshold is taxed at the higher rate. A single filer with ${d(75000)} of income has ${d(75000 - y27.standard.single)} of taxable income in 2027: 10% on the first ${d(y27.brackets.single[0])}, 12% on the next part and 22% on the rest, ${money(sample)} in all, or ${(sample / 75000).toFixed(2)}% of income.</p>
       <h3>When will my paycheck change?</h3>
-      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year. The <a href="/w4-calculator">W-4 calculator</a> checks whether yours is on track.</p>
+      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year. The <a href="/w4-calculator">2027 W-4 calculator</a> checks whether yours is on track.</p>
       <h3>What else changes in 2027?</h3>
       <p>The child tax credit rises to ${d(y27.childCredit)} per child (up to ${d(y27.childRefundable)} refundable), from ${d(y26.childCredit)}. The Social Security wage base rises to ${d(y27.ssBase)} from ${d(y26.ssBase)}. The 0.9% Additional Medicare Tax still starts at $200,000 for single filers, which is not adjusted for inflation.</p>
     </section>
@@ -1490,6 +1512,10 @@ ${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${esc
           dateModified: TAX_CHECKED,
           offers: { '@type': 'Offer', price: '0', priceCurrency: (tool.currency ?? { code: 'USD' }).code },
         },
+        ...(tool.faq?.length ? [{
+          '@type': 'FAQPage',
+          mainEntity: tool.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+        }] : []),
       ],
     }, null, 2).replace(/^/gm, '    ');
     const currency = tool.currency ?? { code: 'USD', symbol: '$' };
@@ -1502,7 +1528,8 @@ ${examples.rows.map(([first, ...rest]) => `            <tr><th scope="row">${esc
           </label>`;
     const fields = { STYLE: thStyle, TITLE: escapeHtml(tool.title), DESCRIPTION: escapeHtml(tool.description), SLUG: tool.slug, JSONLD: jsonLd,
       H1: escapeHtml(tool.h1), INTRO: escapeHtml(tool.intro), CHIP: escapeHtml(tool.chip ?? 'Tax year 2027'), YEAR_FIELD: yearField, CHECKED_ISO: TAX_CHECKED, CHECKED: checkedLabel,
-      FORM_TITLE: escapeHtml(tool.formTitle), FIELDS: tool.fields(states), RESULTS: tool.results, GUIDE: tool.guide(ctx).trim(),
+      FORM_TITLE: escapeHtml(tool.formTitle), FIELDS: tool.fields(states), RESULTS: tool.results,
+      GUIDE: `${tool.guide(ctx).trim()}${tool.faq?.length ? `\n      <h2>2027 W-4 and withholding</h2>\n${tool.faq.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n')}` : ''}`,
       LEAVES_OUT: tool.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
       SOURCES: tool.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),
       RELATED: tool.related.map(([href, label]) => `            <li><a href="${href}">${escapeHtml(label)}</a></li>`).join('\n'),

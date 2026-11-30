@@ -972,7 +972,8 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
     const html = readFileSync(join(dist, file), 'utf8');
     const graph = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])['@graph'] ?? []);
     const faq = graph.find((x) => x['@type'] === 'FAQPage');
-    assert.ok(faq && faq.mainEntity.length === 4, `${file} FAQPage with 4 questions`);
+    const expect = file.endsWith('-paycheck-calculator.html') ? 5 : 4;
+    assert.ok(faq && faq.mainEntity.length === expect, `${file} FAQPage with ${expect} questions`);
     const section = unescape(html.slice(html.indexOf('take-home pay: common questions')));
     for (const q of faq.mainEntity) {
       assert.ok(section.includes(`<h3>${q.name}</h3>`), `${file} shows question: ${q.name}`);
@@ -988,6 +989,52 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
 for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name))) {
   const h1 = readFileSync(join(dist, f), 'utf8').match(/<h1>(.*?)<\/h1>/)[1];
   assert.match(h1, /^\$[\d,]+ a(n hour| year) is <em>\$[\d,.]+ a(n hour| year)<\/em>$/, `${f} headline: ${h1}`);
+}
+
+// 13q. State titles lead with "Salary Calculator" and name 2026 and 2027. The W-4 page
+// carries a FAQPage block whose visible answers match the JSON-LD, and the homepage and
+// tax-brackets page link to it.
+{
+  const { states: seoStates } = await import(new URL('./src/us-states.mjs', import.meta.url).href);
+  for (const st of seoStates) {
+    const html = readFileSync(join(dist, `${st.slug}.html`), 'utf8');
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    assert.ok(title.startsWith(`${st.name} Salary Calculator`), `${st.slug} title: ${title}`);
+    assert.ok(title.includes('2026') && title.includes('2027'), `${st.slug} title years: ${title}`);
+    const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
+    assert.match(description, /salary calculator/i, `${st.slug} meta`);
+    assert.ok(description.includes('2026') && description.includes('2027'), `${st.slug} meta years`);
+    assert.match(description, /salary or hourly/, `${st.slug} meta should say salary or hourly`);
+    assert.match(description, /take-home/, `${st.slug} meta should say take-home`);
+  }
+  const nc = readFileSync(join(dist, 'north-carolina-paycheck-calculator.html'), 'utf8');
+  assert.ok(nc.includes('This North Carolina salary calculator turns a salary or an hourly wage into an NC paycheck'), 'NC opening');
+  assert.ok(nc.includes('Is this a North Carolina salary calculator?') && nc.includes('NC paycheck calculator'), 'NC salary FAQ');
+  assert.ok(nc.includes('flat 3.49%') && nc.includes('3.99%') && nc.includes('$12,750'), 'NC FAQ uses the published rates');
+  const mn = readFileSync(join(dist, 'minnesota-paycheck-calculator.html'), 'utf8');
+  assert.ok(mn.includes('This Minnesota salary calculator turns a salary or an hourly wage'), 'MN opening');
+  assert.ok(mn.includes('Is this a Minnesota salary calculator?') && mn.includes('MN paycheck calculator'), 'MN salary FAQ');
+  assert.ok(mn.includes('has not published its 2027 brackets'), 'MN FAQ keeps the unpublished-brackets caveat');
+  const w4 = readFileSync(join(dist, 'w4-calculator.html'), 'utf8');
+  const w4Graph = JSON.parse(w4.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(w4Graph['@context'], 'https://schema.org');
+  const w4Faq = w4Graph['@graph'].find((x) => x['@type'] === 'FAQPage');
+  assert.ok(w4Faq && w4Faq.mainEntity.length === 4, 'W-4 FAQPage');
+  const w4Visible = w4.slice(w4.indexOf('2027 W-4 and withholding'));
+  for (const q of w4Faq.mainEntity) {
+    assert.equal(q['@type'], 'Question');
+    assert.equal(typeof q.name, 'string');
+    assert.ok(q.name.length > 0);
+    assert.equal(q.acceptedAnswer['@type'], 'Answer');
+    assert.equal(typeof q.acceptedAnswer.text, 'string');
+    assert.ok(q.acceptedAnswer.text.length > 0);
+    assert.ok(w4Visible.includes(`<h3>${q.name}</h3>`), `W-4 shows ${q.name}`);
+    assert.ok(w4Visible.includes(`<p>${q.acceptedAnswer.text}</p>`), `W-4 answer matches JSON-LD for ${q.name}`);
+  }
+  assert.equal((w4.match(/<title>([^<]*)<\/title>/)[1]), '2027 W-4 Calculator: Withholding Estimator | SalaryTrio');
+  for (const file of ['index.html', '2027-tax-brackets.html']) {
+    assert.ok(readFileSync(join(dist, file), 'utf8').includes('href="/w4-calculator"'), `${file} links to the W-4 calculator`);
+  }
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
