@@ -61,6 +61,8 @@ const baseCountries = [
       <p>Social Security takes 6.2% of wages up to the wage base: $192,300 in 2027 (at most $11,922.60 a year) and $184,500 in 2026 ($11,439). Medicare takes 1.45% of all wages, plus an extra 0.9% on wages above $200,000. Neither has a standard deduction, which is why FICA can be larger than income tax on lower salaries.</p>
       <h3>Worked example, 2027</h3>
       <p>On $75,000, taxable income is $58,400 after the standard deduction. Federal tax is $1,280 + $4,707 + $1,402.50 = $7,389.50. Social Security is $4,650 and Medicare $1,087.50. That leaves $61,873 a year before state tax, or $2,379.73 every two weeks: $280.50 more than in 2026, when the same salary kept $61,592.50.</p>
+      <h3>Hourly wages and other salaries</h3>
+      <p>At 40 hours a week for 52 weeks, a year is 2,080 hours, so a salary is the hourly rate times 2,080. Every hourly wage and yearly salary on SalaryTrio, with take-home in each state, is on the <a href="/hourly-to-salary">hourly to salary</a> page.</p>
       <h3>Filing status</h3>
       <p>Married couples filing jointly get twice the single standard deduction ($33,200 for 2027) and brackets roughly twice as wide, so on the same $75,000 a joint return pays $4,504 of federal income tax instead of $7,389.50. Head of household, for a single parent, sits in between. The <a href="/2027-tax-brackets">2027 tax brackets</a> page lists every status. The Additional Medicare Tax starts at $250,000 for a joint return and $125,000 when married filing separately.</p>
       <h3>401(k), health insurance and HSA</h3>

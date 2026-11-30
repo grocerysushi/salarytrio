@@ -1178,7 +1178,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     writeFileSync(join(dist, `${slug}.html`), html);
     contentHash.update(slug).update(html);
   }
-  function jsonLd(slug, name, description, faq) {
+  function jsonLd(slug, name, description, faq, headline = name) {
     return JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
@@ -1190,7 +1190,7 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
             { '@type': 'ListItem', position: 3, name, item: `${siteUrl}/${slug}` },
           ],
         },
-        { '@type': 'Article', headline: name, description, dateModified: STATES_CHECKED, author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` }, mainEntityOfPage: `${siteUrl}/${slug}` },
+        { '@type': 'Article', headline, description, dateModified: STATES_CHECKED, author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` }, mainEntityOfPage: `${siteUrl}/${slug}` },
         {
           '@type': 'FAQPage',
           mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
@@ -1294,16 +1294,19 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
     const after = whole(best.r.year);
     const hourlyMatch = nearest(HOURLY_PAGES, y / 2080);
     const plain = y.toLocaleString('en-US');
+    // Searchers ask "50000 a year is how much an hour". Lead with that rate
+    // (salary ÷ 2,080, the same figure the engine prints). After-tax stays second,
+    // in the meta and the following sentence, so a long take-home figure cannot
+    // push the hourly rate out of the title.
+    const answer = `${label} a year is $${base.hourly} an hour`;
     const title = fitTitle([
-      `Up to $${after} After Tax: ${label} Is $${base.hourly} an Hour`,
-      `Up to $${after} After Tax: ${label} a Year`,
-      `Up to $${after} After Tax on ${label}`,
+      `${label} a Year Is $${base.hourly} an Hour`,
     ], slug);
     const description = fitMeta([
       `${label} a year is $${base.hourly} an hour before tax and up to $${after} after ${US_YEAR} federal tax, in ${bestText}. A month is $${base.monthly} before tax. Most states leave less.`,
       `${label} a year is $${base.hourly} an hour before tax and up to $${after} after ${US_YEAR} federal tax. Most states leave less.`,
     ], slug);
-    const headline = `Up to $${after} after tax on ${label} a year`;
+    const headline = `${answer}.`;
     const faq = amountFaq({
       kind: 'year', hourly: base.hourly, yearly: plain, monthly: base.monthly, biweekly: base.biweekly, weekly: base.weekly,
       afterTax: best.r.year, afterMonth: best.r.month, bestText, worstName: worst.st.name, worstYear: worst.r.year,
@@ -1314,10 +1317,10 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
       SLUG: slug,
       TITLE: escapeHtml(title),
       DESCRIPTION: escapeHtml(description),
-      JSONLD: jsonLd(slug, headline, description, faq),
+      JSONLD: jsonLd(slug, `${label} a year`, description, faq, headline),
       KICKER: 'Salary to hourly · 40 hours a week, 52 weeks a year',
-      H1: `<em>Up to $${best.r.year} after tax</em>. ${label} a year is $${base.hourly} an hour.`,
-      LEDE: `A ${label} salary works out to $${base.hourly} an hour over 2,080 working hours, or $${base.monthly} a month before tax. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}: $${best.r.month} to $${worst.r.month} a month.`,
+      H1: `${label} a year is <em>$${base.hourly} an hour</em>.`,
+      LEDE: `${label} a year is $${base.hourly} an hour before tax, over 2,080 working hours, or $${base.monthly} a month. After ${US_YEAR} federal tax and FICA, a single filer takes home $${best.r.year} a year in ${bestText}${best.st.noIncomeTax ? ', with no state income tax,' : ''} and $${worst.r.year} in ${worst.st.name}, the lowest of ${statesHere}: $${best.r.month} to $${worst.r.month} a month.`,
       TILES: [tile('Up to, after tax', best.r.year, true), tile('Per hour, before tax', base.hourly), tile('Per month', base.monthly), tile('Bi-weekly', base.biweekly), tile('Per week', base.weekly), tile('Per 8-hour day', base.daily)].join('\n'),
       CTA_HREF: `/?yearly=${y}`,
       HOURS_TITLE: `${label} a year as an hourly rate at other hours`,

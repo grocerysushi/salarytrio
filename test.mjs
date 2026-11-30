@@ -1026,21 +1026,48 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   }
 }
 
-// 13p. Wage page headlines lead with the after-tax figure and keep the gross conversion.
-for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name))) {
-  const html = readFileSync(join(dist, f), 'utf8');
-  const h1 = html.match(/<h1>(.*?)<\/h1>/)[1];
-  const hourlyPage = f.endsWith('-an-hour.html');
-  assert.match(h1, hourlyPage
-    ? /^<em>Up to \$[\d,.]+ after tax<\/em>\. \$[\d,]+ an hour is \$[\d,.]+ before tax\.$/
-    : /^<em>Up to \$[\d,.]+ after tax<\/em>\. \$[\d,]+ a year is \$[\d,.]+ an hour\.$/, `${f} headline: ${h1}`);
-  const title = html.match(/<title>([^<]*)<\/title>/)[1];
-  assert.match(title, /^Up to \$[\d,.]+ After Tax/, `${f} title should qualify the highest-state take-home: ${title}`);
-  assert.ok(html.includes('>Up to, after tax</span>'), `${f} after-tax tile should say up to`);
-  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
-  const faq = graph.find((x) => x['@type'] === 'FAQPage');
-  assert.ok(faq && faq.mainEntity.length === 4, `${f} FAQPage`);
-  assert.ok(graph.some((x) => x['@type'] === 'BreadcrumbList' && x.itemListElement.some((item) => item.item === 'https://salarytrio.com/hourly-to-salary')), `${f} breadcrumb`);
+// 13p. Hourly pages lead with the highest-state take-home. Yearly pages answer
+// "how much an hour" first; the title's hourly figure is the salary divided by 2,080.
+{
+  const unescape = (s) => s.replaceAll('&amp;', '&').replaceAll('&#39;', "'").replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+  for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name))) {
+    const html = readFileSync(join(dist, f), 'utf8');
+    const h1 = html.match(/<h1>(.*?)<\/h1>/)[1];
+    const hourlyPage = f.endsWith('-an-hour.html');
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(ld['@context'], 'https://schema.org', `${f} JSON-LD context`);
+    const graph = ld['@graph'];
+    assert.deepEqual(graph.map((x) => x['@type']), ['BreadcrumbList', 'Article', 'FAQPage'], `${f} JSON-LD types`);
+    if (hourlyPage) {
+      assert.match(h1, /^<em>Up to \$[\d,.]+ after tax<\/em>\. \$[\d,]+ an hour is \$[\d,.]+ before tax\.$/, `${f} headline: ${h1}`);
+      assert.match(title, /^Up to \$[\d,.]+ After Tax/, `${f} title should qualify the highest-state take-home: ${title}`);
+    } else {
+      const salary = Number(f.match(/^(\d+)/)[1]);
+      const expected = (Math.round((salary * 100) / 2080) / 100).toFixed(2);
+      const label = `$${salary.toLocaleString('en-US')}`;
+      const answer = `${label} a year is $${expected} an hour`;
+      assert.equal(h1, `${label} a year is <em>$${expected} an hour</em>.`, `${f} headline`);
+      assert.equal(title, `${label} a Year Is $${expected} an Hour | SalaryTrio`, `${f} title hourly should be salary/2080`);
+      const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
+      assert.ok(description.startsWith(`${answer} before tax and up to $`) && description.includes(' after 2027 federal tax'), `${f} meta: ${description}`);
+      const lede = html.match(/<p class="lede">([^<]*)/)[1];
+      assert.ok(lede.startsWith(`${answer} before tax, over 2,080 working hours`), `${f} lede`);
+      assert.equal(graph.find((x) => x['@type'] === 'Article').headline, `${answer}.`, `${f} Article headline`);
+      assert.ok(html.includes(`<strong>$${expected}</strong>`), `${f} hourly tile matches salary/2080`);
+    }
+    assert.ok(html.includes('>Up to, after tax</span>'), `${f} after-tax tile should say up to`);
+    const faq = graph.find((x) => x['@type'] === 'FAQPage');
+    assert.ok(faq && faq.mainEntity.length === 4, `${f} FAQPage`);
+    assert.ok(graph.some((x) => x['@type'] === 'BreadcrumbList' && x.itemListElement.some((item) => item.item === 'https://salarytrio.com/hourly-to-salary')), `${f} breadcrumb`);
+    const section = unescape(html.slice(html.indexOf('id="faq-title"')));
+    for (const q of faq.mainEntity) {
+      assert.equal(q['@type'], 'Question', `${f} question type`);
+      assert.equal(q.acceptedAnswer['@type'], 'Answer', `${f} answer type`);
+      assert.ok(section.includes(`<h3>${q.name}</h3>`), `${f} shows question: ${q.name}`);
+      assert.ok(section.includes(`<p>${q.acceptedAnswer.text}</p>`), `${f} FAQ answer matches the page: ${q.name}`);
+    }
+  }
 }
 
 // 13q. State titles lead with "Salary Calculator" and name 2026 and 2027. The W-4 page
@@ -1084,7 +1111,16 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
     assert.ok(w4Visible.includes(`<h3>${q.name}</h3>`), `W-4 shows ${q.name}`);
     assert.ok(w4Visible.includes(`<p>${q.acceptedAnswer.text}</p>`), `W-4 answer matches JSON-LD for ${q.name}`);
   }
-  assert.equal((w4.match(/<title>([^<]*)<\/title>/)[1]), '2027 W-4 Calculator: Withholding Estimator | SalaryTrio');
+  assert.equal((w4.match(/<title>([^<]*)<\/title>/)[1]), '2027 W-4 Tax Withholding Calculator | SalaryTrio');
+  assert.equal(w4.match(/<h1>([^<]*)<\/h1>/)[1], '2027 W-4 tax withholding calculator');
+  const w4Meta = w4.match(/<meta name="description" content="([^"]*)"/)[1];
+  assert.match(w4Meta, /2027 W-4 tax withholding calculator/i);
+  assert.match(w4, /<p>This 2027 W-4 withholding calculator reads the taxable pay and federal income tax on one pay stub/);
+  const { FEDERAL_YEARS } = await import(new URL('./src/federal-brackets.mjs', import.meta.url).href);
+  const usd = (n) => `$${n.toLocaleString('en-US')}`;
+  const std = FEDERAL_YEARS[2027].standard;
+  assert.ok(w4.includes(`${usd(std.single)} single or married filing separately, ${usd(std.joint)} married filing jointly, ${usd(std.head)} head of household`), 'W-4 FAQ uses the 2027 standard deductions');
+  assert.ok(w4.includes(`${usd(FEDERAL_YEARS[2027].childCredit)} for each child under 17`), 'W-4 FAQ uses the 2027 child tax credit');
   for (const file of ['index.html', '2027-tax-brackets.html']) {
     assert.ok(readFileSync(join(dist, file), 'utf8').includes('href="/w4-calculator"'), `${file} links to the W-4 calculator`);
   }
@@ -1123,6 +1159,58 @@ for (const f of readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$
   assert.ok(readFileSync(join(dist, 'illinois-paycheck-calculator.html'), 'utf8').includes('Is this a Chicago salary calculator?'));
   assert.ok(readFileSync(join(dist, 'texas-paycheck-calculator.html'), 'utf8').includes('Is this an Austin paycheck calculator?'));
   assert.ok(readFileSync(join(dist, 'california-paycheck-calculator.html'), 'utf8').includes('Does this include San Francisco city tax?'));
+}
+
+// 13s. The hourly-to-salary hub is linked from pages Google already indexes, and every
+// wage page is a few plain <a href> clicks from the homepage, in the sitemap, and indexable.
+{
+  const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  const hubHref = 'href="/hourly-to-salary"';
+  const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  assert.ok(mainOf(home).includes(hubHref), 'homepage main links to the hub');
+  assert.ok(home.slice(home.indexOf('<nav class="site-nav"'), home.indexOf('</nav>')).includes(hubHref), 'global nav links to the hub');
+  assert.ok(home.slice(home.indexOf('<footer class="site-footer">')).includes(hubHref), 'footer links to the hub');
+  assert.ok(mainOf(readFileSync(join(dist, 'us-take-home-pay-calculator.html'), 'utf8')).includes(hubHref), 'US calculator main links to the hub');
+  assert.ok(mainOf(readFileSync(join(dist, 'state-paycheck-calculators.html'), 'utf8')).includes(hubHref), 'states hub main links to the hub');
+  const { states: linkStates } = await import(new URL('./src/us-states.mjs', import.meta.url).href);
+  for (const st of linkStates) {
+    const html = readFileSync(join(dist, `${st.slug}.html`), 'utf8');
+    assert.ok(mainOf(html).includes(hubHref), `${st.slug} main links to the hub`);
+  }
+  const linksFrom = (html) => [...html.matchAll(/<a\b[^>]*\bhref="(\/(?:[a-z0-9][a-z0-9-]*)?)(?:"|#|\?)/g)].map((m) => m[1] || '/');
+  const fileFor = (path) => join(dist, path === '/' ? 'index.html' : `${path.slice(1)}.html`);
+  const depth = new Map([['/', 0]]);
+  const queue = ['/'];
+  while (queue.length) {
+    const path = queue.shift();
+    const file = fileFor(path);
+    if (!existsSync(file)) continue;
+    const next = depth.get(path) + 1;
+    if (next > 3) continue;
+    for (const href of linksFrom(readFileSync(file, 'utf8'))) {
+      if (!depth.has(href) && existsSync(fileFor(href))) {
+        depth.set(href, next);
+        queue.push(href);
+      }
+    }
+  }
+  const amountPaths = readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name)).map((name) => `/${name.replace('.html', '')}`);
+  for (const path of ['/hourly-to-salary', ...amountPaths]) {
+    assert.ok(depth.has(path) && depth.get(path) <= 3, `${path} should be within 3 clicks of the homepage (got ${depth.get(path)})`);
+    assert.ok(sitemap.includes(`<loc>https://salarytrio.com${path}</loc>`), `${path} missing from sitemap`);
+    const html = readFileSync(fileFor(path), 'utf8');
+    assert.ok(!/noindex/i.test(html), `${path} must not be noindex`);
+  }
+  const { redirects } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
+  for (const path of ['/hourly-to-salary', '/10-an-hour', '/11-an-hour', '/12-an-hour', '/13-an-hour', ...amountPaths]) {
+    assert.ok(!redirects.some((r) => r.source === path), `${path} must not redirect`);
+  }
+  for (const file of readdirSync(dist).filter((name) => name.endsWith('.html'))) {
+    for (const href of linksFrom(readFileSync(join(dist, file), 'utf8'))) {
+      const target = href === '/' ? 'index.html' : href.slice(1);
+      assert.ok(existsSync(join(dist, target)) || existsSync(join(dist, `${target}.html`)), `${file} links to missing ${href}`);
+    }
+  }
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

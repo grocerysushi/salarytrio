@@ -586,19 +586,19 @@ ${row('Earned income credit', 'rf-eitc')}
     menuNote: 'Set your 2027 withholding',
     noTaxYear: true,
     chip: 'Tax year 2027',
-    title: '2027 W-4 Calculator: Withholding Estimator',
-    description: '2027 W-4 calculator and withholding estimator. Check federal tax on your pay stub and get Step 3, 4(b) and 4(c) entries that avoid a big bill or a large refund.',
-    h1: '2027 W-4 calculator',
-    intro: 'Enter the taxable pay and federal income tax from your latest pay stub. This 2027 W-4 calculator estimates whether withholding is headed for a refund or a bill, and the Step 3, 4(b) and 4(c) entries that bring the year close to zero.',
+    title: '2027 W-4 Tax Withholding Calculator',
+    description: '2027 W-4 tax withholding calculator. Check federal tax on a pay stub and get the Step 3, 4(b) and 4(c) entries that bring 2027 withholding close to the tax you owe.',
+    h1: '2027 W-4 tax withholding calculator',
+    intro: 'This 2027 W-4 withholding calculator reads the taxable pay and federal income tax on one pay stub and estimates the refund or the bill for 2027. It shows the Step 3, Step 4(b) and Step 4(c) entries that bring withholding close to that tax.',
     // Answers below restate Publication 15-T, Rev. Proc. 2026-35 and the W-4 rules this
     // page already calculates (src/federal-return.mjs, src/us-tool-views.mjs). The IRS
     // Tax Withholding Estimator is a different tool; the second answer says so.
     faqTitle: '2027 W-4 and withholding',
     faq: [
-      ['What does this 2027 W-4 calculator estimate?',
-        'It reads the taxable pay and federal income tax on one pay stub and estimates the refund or the bill for 2027. Withholding follows the IRS percentage method in Publication 15-T: pay is treated as a full year of income, the 2027 standard deduction for the filing status comes off ($16,600 single or married filing separately, $33,200 married filing jointly, $24,925 head of household), tax is worked out on the 2027 brackets, Step 3 credits are subtracted and any Step 4(c) amount is added. The page then shows the Step 3, Step 4(b) and Step 4(c) entries that bring withholding close to that tax.'],
+      ['What does this 2027 W-4 withholding calculator do?',
+        'This 2027 W-4 withholding calculator reads the taxable pay and federal income tax on one pay stub and estimates the refund or the bill for 2027. Withholding follows the IRS percentage method in Publication 15-T: pay is treated as a full year of income, the 2027 standard deduction for the filing status comes off ($16,600 single or married filing separately, $33,200 married filing jointly, $24,925 head of household), tax is worked out on the 2027 brackets, Step 3 credits are subtracted and any Step 4(c) amount is added. The page then shows the Step 3, Step 4(b) and Step 4(c) entries that bring withholding close to that tax.'],
       ['Is this the IRS Tax Withholding Estimator for 2027?',
-        'No. The IRS Tax Withholding Estimator is the official calculator at irs.gov. This page is a separate 2027 withholding estimator. It follows Publication 15-T and the 2027 figures in Rev. Proc. 2026-35, and it prints the Form W-4 lines that match its own estimate. It leaves out Step 2, for two jobs or a spouse who also works. The IRS estimator covers that case.'],
+        'No. The IRS Tax Withholding Estimator is the official calculator at irs.gov. This page is a separate 2027 W-4 withholding calculator. It follows Publication 15-T and the 2027 figures in Rev. Proc. 2026-35, and it prints the Form W-4 lines that match its own estimate. It leaves out Step 2, for two jobs or a spouse who also works. The IRS estimator covers that case.'],
       ['What goes on Steps 3, 4(b) and 4(c) of a 2027 Form W-4?',
         'Step 3 is $2,300 for each child under 17 and $500 for each other dependent in 2027, if income is $200,000 or less ($400,000 married filing jointly). Claiming it lowers withholding by that amount over the year. Step 4(b) is deductions beyond the standard deduction. From 2026 the W-4 deductions worksheet includes the deductions for tips, overtime, people 65 or older and car loan interest, and this calculator includes those. Step 4(c) is a fixed extra amount from every paycheck.'],
       ['When should I submit a new 2027 W-4?',

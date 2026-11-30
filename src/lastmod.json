@@ -24,7 +24,7 @@
     "date": "2026-11-30"
   },
   "us-take-home-pay-calculator": {
-    "hash": "696fcc1643e4e3f1",
+    "hash": "4b1b39dc812a3fa0",
     "date": "2026-11-30"
   },
   "uk-take-home-pay-calculator": {
@@ -52,7 +52,7 @@
     "date": "2026-11-30"
   },
   "state-paycheck-calculators": {
-    "hash": "85a843dde5b282f3",
+    "hash": "66e47e5231cf0b32",
     "date": "2026-11-30"
   },
   "california-paycheck-calculator": {
@@ -248,95 +248,95 @@
     "date": "2026-11-30"
   },
   "30000-a-year": {
-    "hash": "8e48e132e353761d",
+    "hash": "e6b6f03cbd01929c",
     "date": "2026-11-30"
   },
   "35000-a-year": {
-    "hash": "8be8dc78e8592758",
+    "hash": "9dd39b2d2db91c48",
     "date": "2026-11-30"
   },
   "40000-a-year": {
-    "hash": "10196820aa11ab9f",
+    "hash": "654f6bff6604a5b9",
     "date": "2026-11-30"
   },
   "45000-a-year": {
-    "hash": "75ae7525ca56024a",
+    "hash": "3f1db2cf5264f43b",
     "date": "2026-11-30"
   },
   "50000-a-year": {
-    "hash": "1fdf737f384fb22d",
+    "hash": "906f7853200542a0",
     "date": "2026-11-30"
   },
   "55000-a-year": {
-    "hash": "fcf64c1a6bf2e541",
+    "hash": "3dfcb90e3d7e6a05",
     "date": "2026-11-30"
   },
   "60000-a-year": {
-    "hash": "8baed7892e32421b",
+    "hash": "9570dc65f9d7f376",
     "date": "2026-11-30"
   },
   "65000-a-year": {
-    "hash": "385633d08d57178d",
+    "hash": "43fb4f87e3ac1b24",
     "date": "2026-11-30"
   },
   "70000-a-year": {
-    "hash": "b76a8caaccafed76",
+    "hash": "508a35165b087b8b",
     "date": "2026-11-30"
   },
   "75000-a-year": {
-    "hash": "ee887fa1c0b8b025",
+    "hash": "4a8cd528ea79418f",
     "date": "2026-11-30"
   },
   "80000-a-year": {
-    "hash": "0598a09288a6bda6",
+    "hash": "b7f5df0e107d03e1",
     "date": "2026-11-30"
   },
   "85000-a-year": {
-    "hash": "785a363b9690bbca",
+    "hash": "779ad46205ad023b",
     "date": "2026-11-30"
   },
   "90000-a-year": {
-    "hash": "0539b92e8009b967",
+    "hash": "e4d0989b602976b9",
     "date": "2026-11-30"
   },
   "95000-a-year": {
-    "hash": "513985ef106829f2",
+    "hash": "db7650cd494689e7",
     "date": "2026-11-30"
   },
   "100000-a-year": {
-    "hash": "5ae94458f734914c",
+    "hash": "23f0887dec8e9bd4",
     "date": "2026-11-30"
   },
   "110000-a-year": {
-    "hash": "2e1ce4edacf88e88",
+    "hash": "799c0b83ef100597",
     "date": "2026-11-30"
   },
   "120000-a-year": {
-    "hash": "28372c31dcb2f191",
+    "hash": "6956edbcee9e5ab7",
     "date": "2026-11-30"
   },
   "125000-a-year": {
-    "hash": "8987f75ff8fadefd",
+    "hash": "44e375e2067cce36",
     "date": "2026-11-30"
   },
   "130000-a-year": {
-    "hash": "745869af82df31c9",
+    "hash": "0c7e3dceeb47f4d5",
     "date": "2026-11-30"
   },
   "140000-a-year": {
-    "hash": "feed496a04c4b522",
+    "hash": "7526df5e65cf94c2",
     "date": "2026-11-30"
   },
   "150000-a-year": {
-    "hash": "54e31e7f07afe52f",
+    "hash": "a83736b6463a99fb",
     "date": "2026-11-30"
   },
   "175000-a-year": {
-    "hash": "44891d798631d0b7",
+    "hash": "f65090ba2241f534",
     "date": "2026-11-30"
   },
   "200000-a-year": {
-    "hash": "af51d8213fdee54f",
+    "hash": "f1f7b7c9b87458c2",
     "date": "2026-11-30"
   },
   "wisconsin-paycheck-calculator": {
@@ -528,7 +528,7 @@
     "date": "2026-11-30"
   },
   "w4-calculator": {
-    "hash": "cc055e68b621048b",
+    "hash": "96fd4148ccf7aac4",
     "date": "2026-11-30"
   },
   "cost-of-living-adjusted-take-home-pay": {
@@ -668,43 +668,43 @@
     "date": "2026-11-30"
   },
   "20000-a-year": {
-    "hash": "b4b56ce739df7faf",
+    "hash": "7e630fb7cdc94cce",
     "date": "2026-11-30"
   },
   "25000-a-year": {
-    "hash": "0e37cbb933a27bda",
+    "hash": "2bd3c84db9d066db",
     "date": "2026-11-30"
   },
   "105000-a-year": {
-    "hash": "2c22c742a8a3e1e6",
+    "hash": "822c97a57b9e7052",
     "date": "2026-11-30"
   },
   "115000-a-year": {
-    "hash": "4ffbb8769552da9f",
+    "hash": "f8c8df76d4e321be",
     "date": "2026-11-30"
   },
   "135000-a-year": {
-    "hash": "147b32a7840b3ee7",
+    "hash": "37038fa334a2a72d",
     "date": "2026-11-30"
   },
   "145000-a-year": {
-    "hash": "20423bba04942ab7",
+    "hash": "cff4d804cbcf7788",
     "date": "2026-11-30"
   },
   "160000-a-year": {
-    "hash": "8336598816b1529d",
+    "hash": "ee18280269e1f224",
     "date": "2026-11-30"
   },
   "180000-a-year": {
-    "hash": "ef93784d4a09d450",
+    "hash": "d8a9748c6147f7d4",
     "date": "2026-11-30"
   },
   "250000-a-year": {
-    "hash": "145f4341759b1ecc",
+    "hash": "ee35d403ea90b934",
     "date": "2026-11-30"
   },
   "300000-a-year": {
-    "hash": "5ddc9853bd9aaf4c",
+    "hash": "3f20a821c5955390",
     "date": "2026-11-30"
   },
   "hourly-to-salary": {
