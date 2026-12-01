@@ -239,6 +239,7 @@ pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ..
 pages.push(['hourly-to-salary', 'hourly-to-salary.html']);
 pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
 pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'work-visas-by-country'].map((s) => [s, `${s}.html`]));
+pages.push(['2027-paycheck-changes', '2027-paycheck-changes.html']);
 const CA_PROVINCE_SLUGS = ['newfoundland-and-labrador', 'prince-edward-island', 'nova-scotia', 'new-brunswick', 'quebec', 'ontario', 'manitoba', 'saskatchewan', 'alberta', 'british-columbia', 'yukon', 'northwest-territories', 'nunavut'].map((p) => `${p}-take-home-pay-calculator`);
 pages.push(...CA_PROVINCE_SLUGS.map((s) => [s, `${s}.html`]));
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages.length);
@@ -1211,6 +1212,18 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
       assert.ok(existsSync(join(dist, target)) || existsSync(join(dist, `${target}.html`)), `${file} links to missing ${href}`);
     }
   }
+}
+
+// 13q. 2027 paycheck changes: its 2027 columns equal what the state and province calculators show.
+{
+  const page = readFileSync(join(dist, '2027-paycheck-changes.html'), 'utf8');
+  for (const [file, label] of [['texas-paycheck-calculator.html', 'Texas'], ['ontario-take-home-pay-calculator.html', 'Ontario']]) {
+    const net = readFileSync(join(dist, file), 'utf8').match(/id="th-net">([^<]*)</)[1];
+    const row = page.match(new RegExp(`>${label}</a></th><td>([^<]*)</td><td>([^<]*)</td>`));
+    assert.ok(row, `2027 changes page has a ${label} row`);
+    assert.equal(row[2], net, `${label} 2027 take-home on the changes page matches its calculator`);
+  }
+  assert.ok(!/No change has been enacted/.test(page.slice(page.indexOf('states-title'), page.indexOf('canada-title')).replace(/<p>[^<]*<\/p>/, '')), 'unchanged states are not listed as changes');
 }
 
 console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');

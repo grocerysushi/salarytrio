@@ -364,6 +364,7 @@ const stateLinks = states.map((s) => [`/${s.slug}`, s.name, `Paycheck calculator
 const { usTools } = await import(pathToFileURL(join(root, 'src', 'us-tools.mjs')).href);
 const toolLinks = [
   ['/hourly-to-salary', 'Hourly to salary', '84 wages and salaries, with take-home'],
+  ['/2027-paycheck-changes', '2027 paycheck changes', 'What changes in January'],
   ['/2027-tax-brackets', '2027 tax brackets', 'IRS brackets and standard deduction'],
   ['/cost-of-living-adjusted-take-home-pay', 'Take-home by cost of living', 'States ranked by what pay buys'],
   ['/work-visas-by-country', 'Work visas by country', 'Salary rules for moving abroad'],
@@ -1537,7 +1538,7 @@ ${cgRows}
       <h3>Does a higher bracket mean all my income is taxed more?</h3>
       <p>No. Only the part of your taxable income above a threshold is taxed at the higher rate. A single filer with ${d(75000)} of income has ${d(75000 - y27.standard.single)} of taxable income in 2027: 10% on the first ${d(y27.brackets.single[0])}, 12% on the next part and 22% on the rest, ${money(sample)} in all, or ${(sample / 75000).toFixed(2)}% of income.</p>
       <h3>When will my paycheck change?</h3>
-      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year. The <a href="/w4-calculator">2027 W-4 calculator</a> checks whether yours is on track.</p>
+      <p>Employers switch to the IRS’s 2027 withholding tables with the first payroll of January 2027, so most people see slightly less federal tax withheld from their first paycheck of the year. See <a href="/2027-paycheck-changes">what changes in your 2027 paycheck</a>, state by state, and check yours with the <a href="/w4-calculator">2027 W-4 calculator</a>.</p>
       <h3>What else changes in 2027?</h3>
       <p>The child tax credit rises to ${d(y27.childCredit)} per child (up to ${d(y27.childRefundable)} refundable), from ${d(y26.childCredit)}. The Social Security wage base rises to ${d(y27.ssBase)} from ${d(y26.ssBase)}. The 0.9% Additional Medicare Tax still starts at $200,000 for single filers, which is not adjusted for inflation.</p>
     </section>
@@ -1583,6 +1584,168 @@ ${cgRows}
   if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error('Unreplaced placeholder in the tax brackets page');
   writeFileSync(join(dist, `${TAX_BRACKETS_SLUG}.html`), html);
   contentHash.update(TAX_BRACKETS_SLUG).update(html);
+}
+
+// 2027 paycheck changes: what is different from January, with the same salary worked out
+// under both years by the same code as the calculators (takeHome, caFigures). Reuses the
+// tax-brackets template for its styles; its calculator script skips pages without one.
+const CHANGES_SLUG = '2027-paycheck-changes';
+{
+  const { FEDERAL_YEARS } = await import(pathToFileURL(join(root, 'src', 'federal-brackets.mjs')).href);
+  const { PRETAX_LIMITS } = await import(pathToFileURL(join(root, 'src', 'us-federal.mjs')).href);
+  const { CA } = await import(pathToFileURL(join(root, 'src', 'country-tax.mjs')).href);
+  const { caFigures, caSlug, CA_ORDER } = await import(pathToFileURL(join(root, 'src', 'ca-provinces.mjs')).href);
+  const { CA_PROVINCES } = await import(pathToFileURL(join(root, 'src', 'country-tax.mjs')).href);
+  const y27 = FEDERAL_YEARS[2027];
+  const y26 = FEDERAL_YEARS[2026];
+  const d = (n) => usd(n);
+  const n = (text) => Number(String(text).replaceAll(',', ''));
+  const signed = (v) => `${v < 0 ? '−' : '+'}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  // Same $75,000 single filer, paid every two weeks, under each year's rules.
+  const COMPARE = ['CA', 'TX', 'FL', 'NY', 'PA', 'IL', 'OH', 'GA', 'NC', 'MI', 'NJ', 'WA'];
+  const rows = COMPARE.map((abbr) => {
+    const st = states.find((s) => s.abbr === abbr);
+    const page = statePage(st);
+    const a = takeHome(page, '75000', 4000, 0);
+    const b = takeHome({ ...page, years: [page.years[1]], state: page.years[1].state }, '75000', 4000, 0);
+    return { st, a, b, year: n(a.year) - n(b.year), paycheck: n(a.paycheck) - n(b.paycheck) };
+  });
+  const tx = rows.find((r) => r.st.abbr === 'TX');
+  const stateRows = rows.map((r) => `          <tr><th scope="row"><a href="/${r.st.slug}">${escapeHtml(r.st.name)}</a></th><td>$${r.b.year}</td><td>$${r.a.year}</td><td>${signed(r.year)}</td><td>${signed(r.paycheck)}</td></tr>`).join('\n');
+  const changed = states.filter((s) => s.rule2027 && s.notes2027 && !/^No change/.test(s.notes2027));
+  const unchanged = states.filter((s) => s.rule2027 && /^No change/.test(s.notes2027 ?? ''));
+  const pending = states.filter((s) => !s.rule2027 && !s.noIncomeTax);
+  const stateList = changed.map((s) => `        <li><a href="/${s.slug}">${escapeHtml(s.name)}</a>: ${s.notes2027}</li>`).join('\n');
+
+  const caRows = CA_ORDER.map((code) => {
+    const a = caFigures(code, '65000', '2027');
+    const b = caFigures(code, '65000', '2026');
+    return { code, a, b, year: n(a.year) - n(b.year) };
+  });
+  const on = caRows.find((r) => r.code === 'ON');
+  const caTable = caRows.map((r) => `          <tr><th scope="row"><a href="/${caSlug(r.code)}">${CA_PROVINCES[r.code]}</a>${r.code === 'QC' ? ' (2026 rules both years)' : ''}</th><td>$${r.b.year}</td><td>$${r.a.year}</td><td>${signed(r.year)}</td></tr>`).join('\n');
+  const c27 = CA[2027];
+  const c26 = CA[2026];
+
+  const faq = [
+    ['Will my paycheck go up in January 2027?',
+      `For most people, slightly. The 2027 federal brackets and standard deduction are higher, so less federal tax is withheld. A single filer earning $75,000 in Texas takes home $${tx.a.year} a year in 2027, ${signed(tx.year)} on 2026, or ${signed(tx.paycheck)} a paycheck every two weeks. State changes can add to that or take some back.`],
+    ['Why is my first 2027 paycheck different from December?',
+      'Employers switch to the 2027 federal withholding tables, and to any new state tables, with the first pay date of January. Social Security also restarts from zero for anyone who reached the wage base in 2026, so high earners see more withheld in January than in December.'],
+    ['What changes for paychecks in Canada in 2027?',
+      `The base CPP rate falls from ${c26.cpp.base}% to ${c27.cpp.base}%, EI is ${c27.ei.pct}% on pay up to $${c27.ei.max.toLocaleString('en-US')}, and federal and most provincial brackets are indexed. On $65,000 in Ontario, take-home rises from $${on.b.year} to $${on.a.year} a year.`],
+  ];
+
+  const body = `    <p class="kicker">Federal, state and Canadian payroll changes from January 2027</p>
+    <h1>What changes in your paycheck in 2027</h1>
+    <p class="lede">Employers switch to 2027 payroll rules with the first pay date of January. Below is what changes, and the same salary worked out under both years with the rules each state and province has published.</p>
+    <div class="tiles">
+      <div class="tile main"><span>Standard deduction, single</span><strong>${d(y27.standard.single)}</strong></div>
+      <div class="tile"><span>Social Security wage base</span><strong>${d(y27.ssBase)}</strong></div>
+      <div class="tile"><span>401(k) limit</span><strong>${d(PRETAX_LIMITS[2027].k401)}</strong></div>
+      <div class="tile"><span>Child tax credit</span><strong>${d(y27.childCredit)}</strong></div>
+      <div class="tile"><span>Canada base CPP rate</span><strong>${c27.cpp.base}%</strong></div>
+    </div>
+
+    <section aria-labelledby="same-title">
+      <h2 id="same-title">The same $75,000 salary in 2026 and 2027</h2>
+      <p>A single filer with no pre-tax deductions, paid every two weeks, under each year’s federal rules and each state’s rules for that year. States that have not published 2027 figures use their 2026 rules in both columns, so the change there is federal only.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">State</th><th scope="col">2026 take-home</th><th scope="col">2027 take-home</th><th scope="col">Change a year</th><th scope="col">Per paycheck</th></tr></thead>
+          <tbody>
+${stateRows}
+          </tbody>
+        </table>
+      </div>
+      <p>Every other state is in the <a href="${STATES_HUB}">state paycheck calculators</a>; switch the tax year to compare your own pay.</p>
+    </section>
+
+    <section aria-labelledby="federal-title">
+      <h2 id="federal-title">Federal changes</h2>
+      <ul>
+        <li>The seven rates stay at 10% to 37%, and every bracket threshold rises about 3% for inflation. See the <a href="/${TAX_BRACKETS_SLUG}">2027 tax brackets</a>.</li>
+        <li>The standard deduction rises to ${d(y27.standard.single)} for single filers (from ${d(y26.standard.single)}) and ${d(y27.standard.joint)} for married couples filing jointly (from ${d(y26.standard.joint)}).</li>
+        <li>The Social Security wage base rises to ${d(y27.ssBase)} from ${d(y26.ssBase)}, so earners above the old base pay 6.2% on more of their pay.</li>
+        <li>The 401(k) and 403(b) limit rises to ${d(PRETAX_LIMITS[2027].k401)} from ${d(PRETAX_LIMITS[2026].k401)}, and the HSA limit to ${d(PRETAX_LIMITS[2027].hsaSelf)} self-only and ${d(PRETAX_LIMITS[2027].hsa)} family.</li>
+        <li>The child tax credit rises to ${d(y27.childCredit)} per child from ${d(y26.childCredit)}. Check your withholding with the <a href="/w4-calculator">W-4 calculator</a>.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="states-title">
+      <h2 id="states-title">States with published 2027 changes</h2>
+      <p>These ${changed.length} have published rules that change 2027 paychecks. ${unchanged.map((s) => s.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} have confirmed no change. ${pending.length} other states with an income tax have not yet published 2027 figures; their calculators use 2026 rules until they do.</p>
+      <ul>
+${stateList}
+      </ul>
+    </section>
+
+    <section aria-labelledby="canada-title">
+      <h2 id="canada-title">Canada: the same $65,000 salary in 2026 and 2027</h2>
+      <p>The base CPP rate falls from ${c26.cpp.base}% to ${c27.cpp.base}%, on pay between $${c27.cpp.exemption.toLocaleString('en-US')} and $${c27.cpp.ympe.toLocaleString('en-US')} (up from $${c26.cpp.ympe.toLocaleString('en-US')}). EI is ${c27.ei.pct}% on pay up to $${c27.ei.max.toLocaleString('en-US')} (from ${c26.ei.pct}% up to $${c26.ei.max.toLocaleString('en-US')}). The federal basic personal amount rises to $${c27.fed.bpa.max.toLocaleString('en-US')}, and most provinces index their brackets; BC, Manitoba and PEI do not.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Province or territory</th><th scope="col">2026 take-home</th><th scope="col">2027 take-home</th><th scope="col">Change a year</th></tr></thead>
+          <tbody>
+${caTable}
+          </tbody>
+        </table>
+      </div>
+      <p>Each province has its own calculator, or use the <a href="/canada-take-home-pay-calculator">Canada take-home pay calculator</a> to pick yours.</p>
+    </section>
+
+    <section aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+${faq.map(([q, a]) => `      <h3>${escapeHtml(q)}</h3>\n      <p>${escapeHtml(a)}</p>`).join('\n')}
+    </section>
+
+    <section class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ul>
+        <li><a href="${y27.source[1]}" rel="noopener">${y27.source[0]}</a> and <a href="${y26.source[1]}" rel="noopener">${y26.source[0]}</a></li>
+        <li><a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA: Contribution and benefit base</a></li>
+        <li><a href="https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan.html" rel="noopener">CRA: T4127 Payroll Deductions Formulas, January 2027</a></li>
+        <li>Each state’s and province’s sources are listed on its calculator page.</li>
+      </ul>
+    </section>`;
+  const title = '2027 Paycheck Changes: What’s Different in January';
+  const description = `What changes in your paycheck in 2027: federal brackets, the ${d(y27.standard.single)} standard deduction, ${changed.length} states and Canada, with one salary worked out for both years.`;
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SalaryTrio', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: '2027 paycheck changes', item: `${siteUrl}/${CHANGES_SLUG}` },
+        ],
+      },
+      {
+        '@type': 'Article',
+        headline: title,
+        description,
+        url: `${siteUrl}/${CHANGES_SLUG}`,
+        datePublished: '2026-12-01',
+        dateModified: '2026-12-01',
+        author: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+        publisher: { '@type': 'Organization', name: 'SalaryTrio', url: `${siteUrl}/` },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+      },
+    ],
+  }, null, 2).replace(/^/gm, '    ');
+  let html = readFileSync(join(root, 'src', 'tax-brackets.html'), 'utf8');
+  for (const [key, value] of Object.entries({ TITLE: escapeHtml(title), DESCRIPTION: escapeHtml(description), SLUG: CHANGES_SLUG, JSONLD: jsonLd, BODY: body, DATA: 'null' })) {
+    html = html.replaceAll(`__SALARYTRIO_TB_${key}__`, () => value);
+  }
+  html = withAnalytics(`${CHANGES_SLUG}.html`, html);
+  if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error('Unreplaced placeholder in 2027-paycheck-changes.html');
+  writeFileSync(join(dist, `${CHANGES_SLUG}.html`), html);
+  contentHash.update(CHANGES_SLUG).update(html);
+  console.log(`2027 changes: Texas ${signed(tx.year)} a year on $75,000; Ontario ${signed(on.year)} on $65,000`);
 }
 
 // US tax tools (bonus, self-employment, 1099 vs W-2) from src/us-tool.html. The page script
@@ -1686,6 +1849,7 @@ const indexableSlugs = [
   'freelance-rate-calculator',
   'work-hours-by-country',
   TAX_BRACKETS_SLUG,
+  CHANGES_SLUG,
   ...usTools.map((tool) => tool.slug),
   ...countries.map((country) => country.slug),
   ...provincePages.map((page) => page.slug),

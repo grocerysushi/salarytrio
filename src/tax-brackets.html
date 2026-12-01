@@ -97,6 +97,7 @@ __SALARYTRIO_TB_BODY__
     const TB = __SALARYTRIO_TB_DATA__;
     (function () {
       const incomeEl = document.getElementById('tb-income');
+      if (!incomeEl) return; // pages that reuse this template without the calculator
       const statusEl = document.getElementById('tb-status');
       const kindEl = document.getElementById('tb-kind');
       const fmt = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
