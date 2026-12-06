@@ -1145,6 +1145,19 @@ function engineConvert(amount, source, hours100) {
   return { hourly: engineSlot(0), monthly: engineSlot(1), yearly: engineSlot(2), biweekly: engineSlot(3), weekly: engineSlot(4), daily: engineSlot(5) };
 }
 const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES.map((y) => `${y}-a-year`)];
+// Only the rates people actually search for are indexable. Every other rate stays a real,
+// linked, accurate page, but carries noindex so sixty near-identical pages do not dilute
+// the site. Add a rate here once Search Console shows it earning impressions.
+const INDEXED_HOURLY = [15, 18, 20, 25, 30, 35, 40, 45, 50, 60, 75, 100];
+const INDEXED_YEARLY = [30000, 40000, 50000, 60000, 70000, 75000, 80000, 100000, 120000, 150000, 200000];
+const indexedAmountSlugs = new Set([
+  ...INDEXED_HOURLY.map((h) => `${h}-an-hour`),
+  ...INDEXED_YEARLY.map((y) => `${y}-a-year`),
+]);
+for (const slug of indexedAmountSlugs) {
+  if (!amountSlugs.includes(slug)) throw new Error(`Indexed amount page ${slug} is not built`);
+}
+const noindexAmountSlugs = new Set(amountSlugs.filter((slug) => !indexedAmountSlugs.has(slug)));
 {
   const { parseCents, formatCents } = await import(pathToFileURL(join(root, 'src', 'state-tax.mjs')).href);
   const template = readFileSync(join(root, 'src', 'amount.html'), 'utf8');
@@ -1174,6 +1187,12 @@ const amountSlugs = [...HOURLY_PAGES.map((h) => `${h}-an-hour`), ...YEARLY_PAGES
   function writePage(slug, fields) {
     let html = template;
     for (const [key, value] of Object.entries(fields)) html = html.replaceAll(`__SALARYTRIO_AM_${key}__`, () => value);
+    if (noindexAmountSlugs.has(slug)) {
+      const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+      if (!html.includes(viewport)) throw new Error(`No viewport meta to anchor noindex in ${slug}.html`);
+      // follow, so the links to the state pages and the hub still count.
+      html = html.replace(viewport, `${viewport}\n  <meta name="robots" content="noindex, follow">`);
+    }
     html = withAnalytics(`${slug}.html`, html);
     if (/__SALARYTRIO_[A-Z0-9_]+__/.test(html)) throw new Error(`Unreplaced placeholder in ${slug}.html`);
     writeFileSync(join(dist, `${slug}.html`), html);
@@ -1858,7 +1877,7 @@ const indexableSlugs = [
   WORK_VISAS_SLUG,
   'hourly-to-salary',
   ...states.map((st) => st.slug),
-  ...amountSlugs,
+  ...amountSlugs.filter((slug) => !noindexAmountSlugs.has(slug)),
   'about',
   'contact',
   'salary-calculator-widget',

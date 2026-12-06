@@ -237,7 +237,9 @@ const { states: usStates } = await import(new URL('./src/us-states.mjs', import.
 const { withStateTax, formatCents } = await import(new URL('./src/state-tax.mjs', import.meta.url).href);
 pages.push(['state-paycheck-calculators', 'state-paycheck-calculators.html'], ...usStates.map((s) => [s.slug, `${s.slug}.html`]));
 pages.push(['hourly-to-salary', 'hourly-to-salary.html']);
-pages.push(...readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f)).map((f) => [f.replace('.html', ''), f]));
+const allAmountFiles = readdirSync(dist).filter((f) => /^\d+-(an-hour|a-year)\.html$/.test(f));
+const isNoindexed = (f) => readFileSync(join(dist, f), 'utf8').includes('<meta name="robots" content="noindex, follow">');
+pages.push(...allAmountFiles.filter((f) => !isNoindexed(f)).map((f) => [f.replace('.html', ''), f]));
 pages.push(...['bonus-tax-calculator', 'self-employment-tax-calculator', '1099-vs-w2-calculator', 'pro-rata-salary-calculator', 'salary-calculator-widget', '2027-tax-brackets', 'tax-refund-calculator', 'w4-calculator', 'cost-of-living-adjusted-take-home-pay', 'work-visas-by-country'].map((s) => [s, `${s}.html`]));
 pages.push(['2027-paycheck-changes', '2027-paycheck-changes.html']);
 const CA_PROVINCE_SLUGS = ['newfoundland-and-labrador', 'prince-edward-island', 'nova-scotia', 'new-brunswick', 'quebec', 'ontario', 'manitoba', 'saskatchewan', 'alberta', 'british-columbia', 'yukon', 'northwest-territories', 'nunavut'].map((p) => `${p}-take-home-pay-calculator`);
@@ -1196,12 +1198,20 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
     }
   }
   const amountPaths = readdirSync(dist).filter((name) => /^\d+-(an-hour|a-year)\.html$/.test(name)).map((name) => `/${name.replace('.html', '')}`);
+  // Every rate stays reachable; only the searched-for ones are indexable.
+  const indexable = (path) => !/<meta name="robots" content="noindex, follow">/.test(readFileSync(fileFor(path), 'utf8'));
   for (const path of ['/hourly-to-salary', ...amountPaths]) {
     assert.ok(depth.has(path) && depth.get(path) <= 3, `${path} should be within 3 clicks of the homepage (got ${depth.get(path)})`);
-    assert.ok(sitemap.includes(`<loc>https://salarytrio.com${path}</loc>`), `${path} missing from sitemap`);
     const html = readFileSync(fileFor(path), 'utf8');
-    assert.ok(!/noindex/i.test(html), `${path} must not be noindex`);
+    if (indexable(path)) {
+      assert.ok(sitemap.includes(`<loc>https://salarytrio.com${path}</loc>`), `${path} missing from sitemap`);
+      assert.ok(!/noindex/i.test(html), `${path} must not be noindex`);
+    } else {
+      assert.ok(!sitemap.includes(`<loc>https://salarytrio.com${path}</loc>`), `${path} is noindexed, so it must not be in the sitemap`);
+      assert.equal((html.match(/name="robots"/g) || []).length, 1, `${path} should carry exactly one robots meta`);
+    }
   }
+  assert.equal(amountPaths.filter(indexable).length, 23, 'Only the searched-for rates are indexable');
   const { redirects } = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
   for (const path of ['/hourly-to-salary', '/10-an-hour', '/11-an-hour', '/12-an-hour', '/13-an-hour', ...amountPaths]) {
     assert.ok(!redirects.some((r) => r.source === path), `${path} must not redirect`);
