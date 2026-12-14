@@ -1275,6 +1275,7 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.deepEqual(monthly.shares.map(s => s.ratio), annual.shares.map(s => s.ratio));
   assert.ok(Math.abs(annual.shares.reduce((total, s) => total + s.ratio, 0) - 1) < 1e-12);
   const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  assert.ok(home.includes('id="net-preview">Net $' + result.monthly + '/mo</span>'), 'mobile take-home shortcut');
   const expected = {
     hourly: readSlot(0), daily: monthly.daily, weekly: monthly.weekly, biweekly: readSlot(3),
     semimonthly: monthly.semimonthly, monthly: result.monthly, yearly: result.net,

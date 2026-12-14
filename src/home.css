@@ -256,7 +256,8 @@
   .pay-inputs select {font-size:.865rem}
 }
 @media (max-width:53rem) {
-  .home .pay-heading .take-home-jump {display:flex;font-weight:560;min-height:2rem}
+  .home .pay-heading .take-home-jump {display:flex;font-weight:580;min-height:2rem;gap:.25rem}
+  .home .pay-heading .take-home-jump:hover {text-decoration:underline}
   .home .pay-heading .edit-hint {display:none}
   .home-intro {margin:1.65rem 0 1.25rem;gap:.3rem;align-items:flex-start}
   .home-intro p {font-size:.94rem}
@@ -333,6 +334,7 @@
   .notes .notes-lede,#scenarios .notes-lede {font-size:.9rem}
 }
 @media (max-width:24rem) {
+  .home .pay-heading .take-home-jump {font-size:.74rem;letter-spacing:-.02em}
   .schedule summary > svg:first-child,.pay-heading h2 .icon {display:none}
   .schedule summary,#assumptions {font-size:.73rem}
   .pay-inputs .tax-controls {grid-template-columns:minmax(0,1fr) 5.85rem}

@@ -96,7 +96,7 @@ __SALARYTRIO_HOME_CSS__
         <div class="pay-heading">
           <h2 id="calculator-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9V7H5a2 2 0 0 1 0-4h12v4M3 5v13a3 3 0 0 0 3 3h14v-5m1-6h-5a3 3 0 1 0 0 6h5zM16.5 13h.2"/></svg>Gross pay</h2>
           <span class="edit-hint">Edit any amount</span>
-          <a class="take-home-jump" href="#take-home">View take-home <span aria-hidden="true">↓</span></a>
+          <a class="take-home-jump" href="#take-home" aria-label="View take-home pay, $4,899.45 per month"><span id="net-preview">Net $4,899.45/mo</span> <span aria-hidden="true">↓</span></a>
         </div>
         <div class="rates">
           <label class="rate" data-source>
@@ -199,7 +199,7 @@ __SALARYTRIO_HOME_CSS__
             <button type="button" id="by-year" aria-pressed="false">Yearly</button>
           </div>
         </div>
-        <div class="take-overview" id="net-preview">
+        <div class="take-overview">
           <div class="take-figure">
             <strong id="headline-net">$4,899.45</strong>
             <p id="headline-detail">of $6,240.00 gross per month</p>
@@ -719,6 +719,7 @@ __SALARYTRIO_PAY_BREAKDOWN__
       const byMonth = document.getElementById('by-month');
       const byYear = document.getElementById('by-year');
       const titleNet = document.getElementById('headline-net');
+      const netPreview = document.getElementById('net-preview');
       const titleDetail = document.getElementById('headline-detail');
       const segments = [...document.querySelectorAll('.donut g circle')];
       const labels = [...document.querySelectorAll('.composition button')];
@@ -767,6 +768,13 @@ __SALARYTRIO_PAY_BREAKDOWN__
         labels[2].querySelector('span').textContent = ['1', '8'].includes(taxRegimeEl.value) ? 'Social / FICA' : 'Social';
         capNotice.hidden = !view?.capped;
         titleNet.textContent = view ? unit + view.shares[0].cash : '—';
+        const netText = titleNet.textContent;
+        netPreview.textContent = view && netText.length <= 12
+          ? 'Net ' + netText + (yearly ? '/yr' : '/mo')
+          : 'View take-home';
+        netPreview.parentElement.setAttribute('aria-label', view
+          ? 'View take-home pay, ' + netText + (yearly ? ' per year' : ' per month')
+          : 'View take-home pay');
         titleNet.classList.toggle('compact', titleNet.textContent.length > 11);
         titleNet.classList.toggle('long-value', titleNet.textContent.length > 14);
         titleDetail.textContent = view
