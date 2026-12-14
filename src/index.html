@@ -55,631 +55,7 @@
     }
   </script>
   <style>
-    :root {
-      color-scheme: light;
-      --paper: #f4f4ee;
-      --ink: #1c1e19;
-      --muted: #55584b;
-      --rule: #d7d9cd;
-      --lime: #dcfa69;
-      --panel: #22241f;
-      --panel-raised: #30322c;
-      --panel-muted: #c0c4b4;
-      --mono: "Consolas", "Liberation Mono", monospace;
-      font-family: Arial, Helvetica, sans-serif;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; color: var(--ink); background: var(--paper); }
-    button, input, select { font: inherit; }
-    .shell { width: min(100% - clamp(2rem, 9vw, 9rem), 78rem); margin-inline: auto; }
-
-    .masthead {
-      min-height: 5.25rem;
-      border-bottom: 1px solid var(--rule);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .85rem 1.25rem;
-      padding-block: .65rem;
-    }
-    .brand-nav {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: .8rem 1.5rem;
-    }
-    .wordmark {
-      display: inline-flex;
-      align-items: center;
-      gap: .63rem;
-      color: var(--ink);
-      text-decoration: none;
-      font-size: 1.44rem;
-      font-weight: 750;
-      letter-spacing: -.075em;
-    }
-    .wordmark:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: .35rem; }
-    .mark {
-      display: grid;
-      place-items: center;
-      width: 2.125rem;
-      height: 2.125rem;
-      border-radius: .46rem;
-      background: var(--ink);
-    }
-    .mark::before {
-      width: .98rem;
-      height: .98rem;
-      border: 1.5px solid var(--lime);
-      box-shadow: inset 0 -.34rem 0 var(--lime);
-      content: "";
-      transform: rotate(-12deg);
-    }
-    .tool-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: .35rem .9rem;
-      font-size: .88rem;
-      color: var(--muted);
-    }
-    .tool-nav a {
-      color: inherit;
-      text-decoration: none;
-      padding: .25rem .1rem;
-    }
-    .tool-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
-    .tool-nav a[aria-current="page"] {
-      color: var(--ink);
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: .24em;
-    }
-    .tool-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    .currency { position: relative; min-width: 0; }
-    .currency::after {
-      position: absolute;
-      top: 50%;
-      right: .85rem;
-      width: .4rem;
-      height: .4rem;
-      border-right: 1.5px solid currentColor;
-      border-bottom: 1.5px solid currentColor;
-      transform: translateY(-70%) rotate(45deg);
-      pointer-events: none;
-      content: "";
-    }
-    .currency select {
-      display: block;
-      width: clamp(8.4rem, 33vw, 15.5rem);
-      min-height: 2.6rem;
-      padding: .5rem 1.85rem .5rem .75rem;
-      border: 1px solid var(--rule);
-      border-radius: .46rem;
-      background: transparent;
-      color: var(--ink);
-      font: 600 .875rem Arial, Helvetica, sans-serif;
-      text-overflow: ellipsis;
-      appearance: none;
-      cursor: pointer;
-    }
-    .currency select:hover { border-color: var(--muted); }
-    .currency select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    .stage {
-      display: grid;
-      grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
-      grid-template-areas:
-        "intro calculator"
-        "tax calculator";
-      grid-template-rows: auto 1fr;
-      column-gap: clamp(2rem, 5vw, 4.5rem);
-      row-gap: 1.65rem;
-      align-items: start;
-      padding-block: clamp(2.2rem, 6vh, 4.2rem);
-    }
-    .intro { grid-area: intro; }
-    h1 {
-      margin: -.085em 0 0 -.058em;
-      font-size: clamp(3.6rem, 6.2vw, 5.9rem);
-      line-height: .91;
-      font-weight: 750;
-      letter-spacing: -.09em;
-    }
-    h1 span { display: block; }
-    .intro p {
-      max-width: 27rem;
-      margin: 1.2rem 0 0;
-      color: var(--muted);
-      font-size: clamp(.98rem, 1.3vw, 1.1rem);
-      line-height: 1.52;
-    }
-
-    .tax-card {
-      grid-area: tax;
-      padding: 1.25rem 1.35rem;
-      border: 1px solid var(--rule);
-      border-radius: 1rem;
-      background: #ecece3;
-    }
-    .tax-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: .5rem .8rem;
-      margin-bottom: .9rem;
-    }
-    .tax-header h2 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -.03em;
-      margin: 0;
-    }
-    .tax-controls {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
-      gap: .6rem;
-      margin-bottom: .95rem;
-    }
-    .tax-controls label {
-      display: grid;
-      gap: .28rem;
-      font-size: .78rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .tax-controls select, .tax-controls input {
-      min-height: 2.3rem;
-      padding: .35rem .55rem;
-      border: 1px solid #c3c6b8;
-      border-radius: .4rem;
-      background: var(--paper);
-      color: var(--ink);
-      font-size: .84rem;
-    }
-    .tax-controls input { font-family: var(--mono); }
-    /* A select is as wide as its longest option unless told otherwise; keep it inside the card. */
-    .tax-controls label { min-width: 0; }
-    .tax-controls select, .tax-controls input { width: 100%; min-width: 0; }
-    .tax-net-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: .55rem;
-      margin: 0;
-    }
-    .tax-net-grid > div {
-      padding: .65rem .75rem;
-      border-radius: .55rem;
-      background: var(--paper);
-      border: 1px solid var(--rule);
-    }
-    .tax-net-grid dt { font-size: .74rem; color: var(--muted); }
-    .tax-net-grid dd {
-      margin: .22rem 0 0;
-      font: 700 1.08rem / 1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-    }
-    .tax-meta {
-      margin-top: .75rem;
-      padding-top: .7rem;
-      border-top: 1px solid var(--rule);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .35rem .8rem;
-      font-size: .79rem;
-      color: var(--muted);
-      font-family: var(--mono);
-    }
-
-    .calculator {
-      grid-area: calculator;
-      min-width: 0;
-      margin: 0;
-      padding: clamp(1.25rem, 3vw, 2.25rem);
-      border-radius: 1.35rem;
-      background: var(--panel);
-      color: var(--paper);
-      box-shadow: 0 1.2rem 2.6rem -.9rem #20221a33;
-    }
-    .cal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: .75rem 1rem;
-      margin-bottom: clamp(1.1rem, 2.6vh, 1.5rem);
-    }
-    .cal-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: .5rem;
-    }
-    h2 {
-      margin: 0;
-      font-size: clamp(1.25rem, 2.1vw, 1.65rem);
-      font-weight: 650;
-      letter-spacing: -.055em;
-    }
-    .reset, .copy-link {
-      min-height: 2.35rem;
-      padding: .38rem .8rem;
-      border: 1px solid #62665a;
-      border-radius: .38rem;
-      background: none;
-      color: var(--paper);
-      font-size: .85rem;
-      cursor: pointer;
-      transition: background-color 150ms, color 150ms, border-color 150ms;
-    }
-    .reset:hover, .copy-link:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-    .reset:focus-visible, .copy-link:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
-    .copy-link[data-copied] { border-color: var(--lime); color: var(--lime); }
-
-    .rates { display: grid; gap: .55rem; }
-    .rate {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      column-gap: .85rem;
-      min-height: clamp(4.4rem, 10vh, 6.1rem);
-      padding: .65rem clamp(.85rem, 2vw, 1.45rem);
-      border: 1px solid transparent;
-      border-radius: .68rem;
-      background: var(--panel-raised);
-      color: var(--paper);
-      cursor: text;
-      transition: background-color 150ms, border-color 150ms, color 150ms;
-    }
-    .rate:hover { border-color: #929688; }
-    .rate[data-source] { background: var(--lime); color: var(--ink); }
-    .rate:focus-within { outline: 2px solid var(--lime); outline-offset: 3px; }
-    .rate[data-source]:focus-within { outline-color: var(--paper); }
-    .period { font-size: clamp(.94rem, 1.25vw, 1.06rem); font-weight: 650; }
-    .amount {
-      display: flex;
-      justify-content: flex-end;
-      align-items: baseline;
-      gap: .11em;
-      min-width: 0;
-      font: 400 clamp(1.65rem, 3vw, 2.95rem) / 1 var(--mono);
-      font-variant-numeric: tabular-nums;
-    }
-    .amount > span { flex-shrink: 0; white-space: nowrap; font-size: .64em; color: var(--panel-muted); }
-    .rate[data-source] .amount > span { color: #485225; }
-    .rate[data-compact] .amount { font-size: clamp(1rem, 2.1vw, 2.05rem); }
-    .rate[data-compact="tight"] .amount { font-size: clamp(1rem, 1.6vw, 1.55rem); }
-    .amount input {
-      width: calc(var(--digits, 9) * 1ch + .11em);
-      max-width: 100%;
-      min-width: 0;
-      margin: 0;
-      border: none;
-      padding: .12em 0;
-      outline: none;
-      background: transparent;
-      color: inherit;
-      text-align: right;
-      border-radius: 0;
-      caret-color: currentColor;
-      letter-spacing: -.015em;
-    }
-    .amount input::placeholder { color: var(--panel-muted); opacity: 1; }
-    .rate[data-source] input::placeholder { color: #485225; }
-    .amount input::selection { background: var(--ink); color: var(--lime); }
-    .amount input:focus { min-width: min(3.2ch, 100%); }
-
-    .breakdown {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: .5rem;
-      margin: .7rem 0 0;
-    }
-    .breakdown > div {
-      padding: .62rem .72rem;
-      border-radius: .55rem;
-      background: #2a2c26;
-      min-width: 0;
-    }
-    .breakdown dt {
-      font-size: .74rem;
-      color: var(--panel-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .breakdown dd {
-      margin: .26rem 0 0;
-      font: 500 .94rem / 1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--paper);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .breakdown dd [data-currency-symbol] {
-      color: var(--panel-muted);
-      margin-right: .08em;
-      font-size: .88em;
-    }
-    .adjusted {
-      margin-top: .7rem;
-      padding: .75rem .85rem;
-      border: 1px solid #4d5144;
-      border-radius: .6rem;
-      background: #272923;
-    }
-    .adjusted[hidden] { display: none; }
-    .adjusted-head {
-      margin: 0 0 .5rem;
-      font-size: .78rem;
-      color: var(--lime);
-      font-weight: 600;
-    }
-    .adjusted-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .5rem;
-      margin: 0;
-    }
-    .adjusted-grid dt { font-size: .73rem; color: var(--panel-muted); }
-    .adjusted-grid dd {
-      margin: .22rem 0 0;
-      font: 500 .92rem / 1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--paper);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .adjusted-grid dd [data-currency-symbol] {
-      color: var(--panel-muted);
-      margin-right: .08em;
-      font-size: .88em;
-    }
-
-    .cal-footer {
-      display: flex;
-      align-items: flex-start;
-      gap: .6rem;
-      margin-top: 1.15rem;
-      color: var(--panel-muted);
-      font-size: .86rem;
-      line-height: 1.45;
-    }
-    .info {
-      display: grid;
-      place-items: center;
-      flex: 0 0 1rem;
-      height: 1rem;
-      margin-top: .12rem;
-      border: 1px solid #929688;
-      border-radius: 50%;
-      font: .73rem Georgia, serif;
-    }
-    .cal-footer p { margin: 0; }
-    .schedule {
-      margin-top: .95rem;
-      border-top: 1px solid #46493e;
-      padding-top: .8rem;
-      font-size: .86rem;
-    }
-    .schedule summary { width: fit-content; color: var(--panel-muted); cursor: pointer; }
-    .schedule summary:focus-visible, .schedule input:focus-visible {
-      outline: 2px solid var(--lime);
-      outline-offset: 3px;
-    }
-    .schedule-fields {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-      gap: .7rem;
-      margin-top: .75rem;
-    }
-    .schedule-fields label { display: grid; gap: .32rem; }
-    .schedule-fields input {
-      width: 100%;
-      min-height: 2.45rem;
-      border: 1px solid #62665a;
-      border-radius: .4rem;
-      padding: .38rem .55rem;
-      background: var(--panel-raised);
-      color: var(--paper);
-      font-family: var(--mono);
-    }
-    #schedule-feedback { margin: .6rem 0 0; color: #ffdda2; line-height: 1.4; }
-    #schedule-feedback:empty { margin: 0; }
-    .cal-footer strong { color: var(--paper); font-weight: 600; }
-    #feedback { margin: .75rem 0 0; color: #ffdda2; font-size: .86rem; line-height: 1.4; }
-    #feedback:empty { display: none; }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .page-footer {
-      min-height: 4rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: .8rem 1.5rem;
-      border-top: 1px solid var(--rule);
-      color: var(--muted);
-      font-size: .84rem;
-      line-height: 1.45;
-    }
-    .page-footer p { margin: .7rem 0; }
-    .footer-links { display: inline-flex; align-items: center; gap: 1.1rem; }
-    .page-footer a { color: inherit; text-underline-offset: .18em; }
-    .page-footer a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    .tax-note { margin: .7rem 0 0; font-size: .78rem; line-height: 1.45; color: var(--muted); }
-    .tax-note a, .notes a { color: inherit; text-underline-offset: .18em; }
-    .tax-note a:focus-visible, .notes a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    .notes {
-      padding-block: clamp(1.8rem, 4.5vh, 3rem);
-      border-top: 1px solid var(--rule);
-    }
-    .notes > h2 {
-      margin: 0;
-      color: var(--ink);
-      font-size: clamp(1.45rem, 2.4vw, 1.9rem);
-      font-weight: 750;
-      line-height: 1.1;
-      letter-spacing: -.045em;
-    }
-    .notes-lede {
-      max-width: 48rem;
-      margin: .7rem 0 0;
-      color: var(--muted);
-      font-size: .95rem;
-      line-height: 1.55;
-    }
-    .notes h3 { margin: 0 0 .5rem; font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
-    .notes h3.notes-sub { margin-top: 2rem; font-size: 1.15rem; letter-spacing: -.03em; }
-    .more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: 1.2rem; }
-    .more-grid a { display: grid; gap: .25rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: .7rem; background: #fbfbf7; color: var(--ink); text-decoration: none; }
-    .more-grid a:hover { border-color: var(--ink); }
-    .more-grid span { color: var(--muted); font-size: .84rem; line-height: 1.4; }
-    @media (max-width: 60rem) { .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 34rem) { .more-grid { grid-template-columns: minmax(0, 1fr); } }
-    .notes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.2rem 2.4rem;
-      margin-top: 1.4rem;
-    }
-    .notes ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .92rem; line-height: 1.55; }
-    .notes li + li { margin-top: .32rem; }
-    .schedule-notes {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: .8rem;
-      margin-top: 1.2rem;
-    }
-    .schedule-note {
-      padding: 1rem 1.15rem 1.1rem;
-      border: 1px solid var(--rule);
-      border-radius: .8rem;
-      background: #ecece3;
-    }
-    .schedule-note h4 {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: .25rem .8rem;
-      margin: 0 0 .7rem;
-      font-size: 1rem;
-      letter-spacing: -.02em;
-    }
-    .schedule-note h4 span { font: 600 .74rem var(--mono); letter-spacing: 0; color: var(--muted); }
-    .schedule-note dl { display: grid; gap: .55rem; margin: 0; font-size: .88rem; line-height: 1.5; }
-    .schedule-note dt { font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-    .schedule-note dd { margin: .12rem 0 0; }
-    .wage-tables {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.6rem 2.4rem;
-      margin-top: 1.4rem;
-    }
-    .table-wrap { overflow-x: auto; }
-    .wage-table { width: 100%; border-collapse: collapse; font: .84rem var(--mono); font-variant-numeric: tabular-nums; }
-    .wage-table caption {
-      padding-bottom: .55rem;
-      text-align: left;
-      font: 700 1rem Arial, Helvetica, sans-serif;
-      letter-spacing: -.02em;
-    }
-    .wage-table th, .wage-table td {
-      padding: .42rem .6rem;
-      border-bottom: 1px solid var(--rule);
-      text-align: right;
-      white-space: nowrap;
-    }
-    .wage-table th:first-child { padding-left: 0; text-align: left; }
-    .wage-table td:last-child, .wage-table th:last-child { padding-right: 0; }
-    .wage-table thead th { font: 600 .74rem Arial, Helvetica, sans-serif; color: var(--muted); }
-    .wage-table tbody th { font-weight: 700; }
-
-    @media (max-width: 54rem) {
-      .notes-grid, .schedule-notes, .wage-tables { grid-template-columns: minmax(0, 1fr); }
-      .stage {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "intro" "calculator" "tax";
-        gap: 1.45rem;
-        padding-block: 2rem;
-      }
-      h1 { font-size: clamp(2.85rem, 11vw, 4.8rem); }
-      h1 span { display: inline; }
-      .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .adjusted-grid { grid-template-columns: minmax(0, 1fr); }
-    }
-    @media (max-width: 28rem) {
-      .tax-controls, .tax-net-grid, .schedule-fields { grid-template-columns: minmax(0, 1fr); }
-      .wage-table { font-size: .72rem; }
-      .wage-table th, .wage-table td { padding: .4rem .28rem; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .rate, .reset, .copy-link { transition: none; }
-    }
-    @media print {
-      body { background: #fff; color: #000; }
-      .masthead .currency, .tool-nav, .cal-actions, .schedule, .footer-links { display: none; }
-      .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "calculator" "tax"; gap: 1rem; padding-block: 1rem; }
-      .calculator, .tax-card { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
-      .rate, .breakdown > div, .adjusted { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
-    }
-    .pay-links {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0}
-    .pay-links :is(a,button,input) {padding:.7rem .9rem;border:1px solid #baccc3;border-radius:12px;color:#103e34;background:white;font:600 .9rem var(--sans);text-decoration:none}
-    .pay-links :is(a,button):hover {background:#e5f4eb;cursor:pointer}
-    .pay-links input {width:10rem;max-width:100%}
-    .pay-links button {background:#103e34;color:white;margin-left:auto}
-    .pay-links button:hover {color:#103e34}
-    .pay-links button:disabled {opacity:.55}
-    .pay-bar:not([hidden]) {display:flex;height:9px;background:#475953;border-radius:10px;overflow:hidden;margin:1rem 0 .7rem}
-    .pay-bar i:first-child {background:#188361}
-    .pay-bar i:last-child {background:#daaa4e}
-    #take-home .tax-meta span::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#daaa4e;margin-right:.3rem}
-    #take-home .tax-meta span:nth-child(2)::before {background:#475953}
-    #take-home .tax-meta span:last-child::before {display:none}
-    .intro .privacy-line,#scenarios .privacy-line,#scenario-basis {font-size:.86rem;line-height:1.5;color:var(--muted)}
-    .privacy-line a {color:inherit;text-underline-offset:3px}
-    .pay-row {display:grid;grid-template-columns:1fr repeat(3,1.2fr);gap:.7rem;border-top:1px solid var(--rule);padding:1rem .8rem;align-items:center;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-    .pay-row span {text-align:right;font-weight:650}
-    .pay-row small {display:block;color:#495e55;font-weight:500;margin-bottom:.25rem}
-    .pay-row:first-child {background:#e5f3eb;color:#103e34;border-radius:12px;border:0}
-    #take-home,#scenarios {scroll-margin-top:6rem}
-    @media(max-width:650px){
-      .pay-row {grid-template-columns:1fr 1fr;font-size:.94rem}
-      .pay-row span:nth-child(3) {text-align:left}
-      .pay-links button {margin:0}
-      .intro .pay-links {margin:.6rem 0;gap:.35rem}
-      .intro .pay-links a {font-size:.8rem;padding:.65rem .55rem}
-      .site-header .currency select#currency {width:5.6rem;padding-inline:.7rem 1.5rem;text-overflow:clip;color:transparent}
-      .site-header .currency select#currency option {color:var(--ink)}
-      .site-header .currency::before {content:attr(data-code);position:absolute;left:.8rem;top:50%;transform:translateY(-50%);font-size:.86rem;font-weight:650;pointer-events:none;z-index:1}
-      .site-header .currency:not([data-code]) select#currency {color:var(--ink)}
-      .intro .privacy-line {margin-top:.4rem;font-size:.78rem}
-    }
-    @media print {
-      body.print-comparison :is(header,footer,main > :not(#scenarios),#scenarios .pay-links,#scenarios .privacy-line) {display:none!important}
-      body.print-comparison #scenarios::before {content:"SalaryTrio.com  /  Estimated pay comparison";display:block;margin-bottom:1rem}
-      .pay-row {break-inside:avoid}
-    }
+__SALARYTRIO_HOME_CSS__
   </style>
 </head>
 <body>
@@ -697,30 +73,31 @@
     </div>
     <label class="currency">
       <span class="sr-only">Currency</span>
-      <select id="currency" name="currency" autocomplete="off">
+      <select id="currency" name="currency" autocomplete="off" aria-label="Currency">
         __SALARYTRIO_CURRENCY_OPTIONS__
       </select>
     </label>
   </header>
 
-  <main class="shell">
-    <div class="stage">
-      <div class="intro">
-        <h1><span>Salary</span> <span>calculator</span></h1>
-        <p>Edit any gross amount to see your take-home pay. Compare a raise or a new offer below.</p>
-        <div class="pay-links"><a href="#take-home">Take-home <strong id="net-preview"></strong></a><a href="#scenarios">Compare pay</a></div>
-        <p class="privacy-line">Calculated in your browser · <a href="#tax-method">Tax assumptions</a></p>
+  <main class="shell home">
+    <div class="home-intro">
+      <div>
+        <h1>Salary calculator</h1>
+        <p>Convert your pay and see how much you keep after taxes.</p>
       </div>
+      <div class="cal-actions">
+        <button class="quiet" id="reset" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1.8 7M3 4v6h6"/></svg><span>Reset</span></button>
+        <button class="action" id="copy-link" type="button" title="Copy your pay and work schedule. Offers and tax settings stay private."><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 15 6-6m-5 0 2.7-2.7a4.95 4.95 0 1 1 7 7L17 16m-3-1-2.7 2.7a4.95 4.95 0 0 1-7-7L7 8"/></svg><span>Copy link</span></button>
+      </div>
+    </div>
 
-      <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
-        <div class="cal-header">
-          <h2 id="calculator-title">Gross pay</h2>
-          <div class="cal-actions">
-            <button class="copy-link" id="copy-link" type="button">Copy link</button>
-            <button class="reset" id="reset" type="button">Reset</button>
-          </div>
+    <div class="pay-stage">
+      <form class="pay-inputs surface" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
+        <div class="pay-heading">
+          <h2 id="calculator-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9V7H5a2 2 0 0 1 0-4h12v4M3 5v13a3 3 0 0 0 3 3h14v-5m1-6h-5a3 3 0 1 0 0 6h5zM16.5 13h.2"/></svg>Gross pay</h2>
+          <span class="edit-hint">Edit any amount</span>
+          <a class="take-home-jump" href="#take-home">View take-home <span aria-hidden="true">↓</span></a>
         </div>
-
         <div class="rates">
           <label class="rate" data-source>
             <span class="period">Hourly</span>
@@ -728,6 +105,7 @@
               <span aria-hidden="true" data-currency-symbol>$</span>
               <input id="hourly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 5" value="36.00" placeholder="—" spellcheck="false">
             </span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4M3 21l5-1L21 7a2.9 2.9 0 0 0-4-4L4 16z"/></svg>
           </label>
           <label class="rate">
             <span class="period">Monthly</span>
@@ -735,6 +113,7 @@
               <span aria-hidden="true" data-currency-symbol>$</span>
               <input id="monthly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 8" value="6,240.00" placeholder="—" spellcheck="false">
             </span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4M3 21l5-1L21 7a2.9 2.9 0 0 0-4-4L4 16z"/></svg>
           </label>
           <label class="rate">
             <span class="period">Yearly</span>
@@ -742,28 +121,29 @@
               <span aria-hidden="true" data-currency-symbol>$</span>
               <input id="yearly" type="text" inputmode="decimal" autocomplete="off" maxlength="52" style="--digits: 9" value="74,880.00" placeholder="—" spellcheck="false">
             </span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5 4 4M3 21l5-1L21 7a2.9 2.9 0 0 0-4-4L4 16z"/></svg>
           </label>
         </div>
-
-        <dl class="breakdown" aria-label="Additional pay periods">
-          <div>
-            <dt>Bi-weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="biweekly">2,880.00</span></dd>
+        <p id="feedback" role="alert"></p>
+        <details class="schedule" id="work-schedule">
+          <summary><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2.4"/></svg><span>Work schedule</span><span id="assumptions"><span id="hours-summary">40</span> hrs/week · <span id="weeks-summary">52</span> weeks</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="schedule-fields">
+            <label for="work-hours">Hours per week
+              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-weeks">Paid weeks per year
+              <input id="work-weeks" type="number" inputmode="numeric" value="52" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-holidays">Holidays per year (days)
+              <input id="work-holidays" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
+            </label>
+            <label for="work-vacation">Vacation days per year
+              <input id="work-vacation" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
+            </label>
           </div>
-          <div>
-            <dt>Semi-monthly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="semimonthly">3,120.00</span></dd>
-          </div>
-          <div>
-            <dt>Weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="weekly">1,440.00</span></dd>
-          </div>
-          <div>
-            <dt>Daily (5d)</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="daily">288.00</span></dd>
-          </div>
-        </dl>
-
+          <p id="schedule-feedback" role="status"></p>
+          <p>Time off uses a five-day workweek. It affects the adjusted amounts below. The tax estimate uses your full gross pay.</p>
+        </details>
         <div class="adjusted" id="adjusted-panel" hidden>
           <p class="adjusted-head" id="adjusted-heading">Adjusted for time off</p>
           <dl class="adjusted-grid">
@@ -781,96 +161,137 @@
             </div>
           </dl>
         </div>
-
-        <p id="feedback" role="alert"></p>
-        <div class="cal-footer" id="assumptions">
-          <span class="info" aria-hidden="true">i</span>
-          <p>Based on <strong><span id="hours-summary">40</span> hours/week</strong> and <strong><span id="weeks-summary">52</span> paid weeks/year</strong> (5 workdays/week).</p>
+        <div class="pay-heading tax-heading">
+          <h2><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>Tax settings</h2>
+          <a href="#tax-method" id="tax-help">Assumptions <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 16v-5m0-4v.3"/></svg></a>
         </div>
-        <details class="schedule" id="work-schedule">
-          <summary>Adjust work schedule &amp; time off</summary>
-          <div class="schedule-fields">
-            <label for="work-hours">Hours per week
-              <input id="work-hours" type="number" inputmode="decimal" value="40" min="0.01" max="168" step="any" required aria-describedby="schedule-feedback">
-            </label>
-            <label for="work-weeks">Paid weeks per year
-              <input id="work-weeks" type="number" inputmode="numeric" value="52" min="1" max="52" step="1" required aria-describedby="schedule-feedback">
-            </label>
-            <label for="work-holidays">Holidays per year (days)
-              <input id="work-holidays" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
-            </label>
-            <label for="work-vacation">Vacation days per year
-              <input id="work-vacation" type="number" inputmode="numeric" value="0" min="0" max="259" step="1" required aria-describedby="schedule-feedback">
-            </label>
-          </div>
-          <p id="schedule-feedback" role="status"></p>
-        </details>
+        <div class="tax-controls">
+          <label for="tax-regime">Tax schedule
+            <span class="tax-picker">
+              <span class="tax-choice" aria-hidden="true"></span>
+              <select id="tax-regime">
+                <option value="8" selected>US Federal 2027 (Single) + FICA</option>
+                <option value="1">US Federal 2026 (Single) + FICA</option>
+                <option value="2">UK 2026/27 PAYE + National Insurance</option>
+                <option value="3">Canada 2026 Federal + CPP / EI</option>
+                <option value="4">Australia 2026–27 Resident + Medicare</option>
+                <option value="5">Eurozone / Germany rough benchmark</option>
+                <option value="6">India (New Regime FY 26–27)</option>
+                <option value="7">Japan, approximate (National + Resident + Social)</option>
+                <option value="0">Custom flat tax rate (%)</option>
+              </select>
+            </span>
+          </label>
+          <label for="tax-extra"><span id="tax-extra-label">State / local (%)</span>
+            <input id="tax-extra" aria-describedby="tax-input-error" type="number" step="0.1" min="0" max="80" value="4">
+          </label>
+        </div>
+        <p id="tax-input-error" role="alert"></p>
         <p id="results-announcement" class="sr-only" role="status" aria-atomic="true"></p>
         <noscript><p>Enable JavaScript to calculate new amounts.</p></noscript>
       </form>
 
-      <section id="take-home" class="tax-card" aria-labelledby="tax-title">
-        <div class="tax-header">
-          <h2 id="tax-title">Estimated take-home pay</h2>
-          <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 21.48%</span>
+      <section id="take-home" class="take-home" aria-labelledby="tax-title" tabindex="-1">
+        <div class="pay-heading">
+          <h2 id="tax-title">Take-home pay</h2>
+          <div class="frequency" role="group" aria-label="Take-home pay period">
+            <button type="button" id="by-month" aria-pressed="true">Monthly</button>
+            <button type="button" id="by-year" aria-pressed="false">Yearly</button>
+          </div>
         </div>
-        <div class="tax-controls">
-          <label for="tax-regime">Tax schedule
-            <select id="tax-regime">
-              <option value="8" selected>US Federal 2027 (Single) + FICA</option>
-              <option value="1">US Federal 2026 (Single) + FICA</option>
-              <option value="2">UK 2026/27 PAYE + National Insurance</option>
-              <option value="3">Canada 2026 Federal + CPP / EI</option>
-              <option value="4">Australia 2026–27 Resident + Medicare</option>
-              <option value="5">Eurozone / Germany rough benchmark</option>
-              <option value="6">India (New Regime FY 26–27)</option>
-              <option value="7">Japan, approximate (National + Resident + Social)</option>
-              <option value="0">Custom flat tax rate (%)</option>
-            </select>
-          </label>
-          <label for="tax-extra"><span id="tax-extra-label">State / local (%)</span>
-            <input id="tax-extra" type="number" step="0.1" min="0" max="80" value="4">
-          </label>
+        <div class="take-overview" id="net-preview">
+          <div class="take-figure">
+            <strong id="headline-net">$4,899.45</strong>
+            <p id="headline-detail">of $6,240.00 gross per month</p>
+          </div>
+          <div class="donut" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" stroke-width="12" aria-hidden="true">
+              <circle cx="60" cy="60" r="51" stroke="currentColor"/>
+              <g transform="rotate(-90 60 60)">
+                <circle cx="60" cy="60" r="51" pathLength="100" stroke="var(--kept)" stroke-dasharray="77.6 100"/>
+                <circle cx="60" cy="60" r="51" pathLength="100" stroke="var(--income)" stroke-dashoffset="-78.5" stroke-dasharray="12.9 100"/>
+                <circle cx="60" cy="60" r="51" pathLength="100" stroke="var(--social)" stroke-dashoffset="-92.35" stroke-dasharray="6.75 100"/>
+              </g>
+            </svg>
+            <div><strong id="share-pct">78.5%</strong><span id="share-label">You keep</span></div>
+          </div>
         </div>
-        <dl class="tax-net-grid">
-          <div>
-            <dt>Net yearly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-yearly">58,793.38</span></dd>
-          </div>
-          <div>
-            <dt>Net monthly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-monthly">4,899.45</span></dd>
-          </div>
-          <div>
-            <dt>Net bi-weekly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-biweekly">2,261.28</span></dd>
-          </div>
-          <div>
-            <dt>Net hourly</dt>
-            <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">28.27</span></dd>
-          </div>
-        </dl>
-        <div class="pay-bar" aria-hidden="true" hidden><i></i><i></i></div>
+        <div class="composition" role="group" aria-label="Highlight a portion of gross pay">
+          <button type="button" data-slice="0" aria-pressed="true"><span>Take-home pay</span><small>78.52%</small><strong>$4,899.45</strong></button>
+          <button type="button" data-slice="1" aria-pressed="false"><span>Income tax</span><small>13.83%</small><strong id="tax-income-summary">$863.19</strong></button>
+          <button type="button" data-slice="2" aria-pressed="false"><span>Social / FICA</span><small>7.65%</small><strong id="tax-social-summary">$477.36</strong></button>
+        </div>
+        <p id="tax-cap" hidden>Estimated deductions exceed gross pay. Take-home pay is shown as zero and the percentage breakdown is unavailable.</p>
         <div class="tax-meta">
-          <span id="tax-income-summary">Income tax: $10,358.30</span>
-          <span id="tax-social-summary">Social / FICA: $5,728.32</span>
-          <span id="tax-marginal-summary">Marginal: 33.65%</span>
+          <span>Effective rate <strong id="tax-rate-pill">21.48%</strong></span>
+          <span>Marginal rate <strong id="tax-marginal-summary">33.65%</strong></span>
         </div>
-        <p class="tax-note">Green shows take-home pay. Gold shows income tax and gray shows social contributions. <a href="#tax-method">See what each schedule includes and leaves out.</a></p>
+        <a class="scenario-link" href="#scenarios"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-9m-7 0h7v7"/></svg>Compare a raise or job offer <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       </section>
     </div>
-
-    <section class="notes" id="scenarios" aria-labelledby="scenario-title">
-      <h2 id="scenario-title">How much of a raise would you keep?</h2>
-      <p class="notes-lede">Compare annual salaries using the same tax settings. These estimates use your regular schedule before any unpaid time off.</p>
-      <div class="pay-links">
-        <label for="offer">Other annual offer</label>
-        <input type="text" id="offer" inputmode="decimal" placeholder="Optional" maxlength="22" autocomplete="off">
-        <button id="report" type="button" disabled>Print or save PDF</button>
+    <div class="verification">
+      <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>Calculated in your browser</span>
+      <a href="#method"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5v6Q4 18 12 22q8-4 8.5-11V5zM8 12l2.5 2.5 5-5"/></svg>Tax rates checked <time datetime="2026-11-23">Nov 23, 2026</time></a>
+      <a class="method-link" href="#tax-method">Sources &amp; methodology <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+    </div>
+    <section class="surface period-section" id="pay-periods" aria-labelledby="period-heading">
+      <div class="pay-heading">
+        <h2 id="period-heading"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4m-8 7h2m4 0h2m-8 3h2"/></svg>Pay by period</h2>
+        <button type="button" class="quiet" id="save-periods" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download CSV</button>
       </div>
-      <p id="scenario-basis"></p>
+      <div class="period-grid">
+        <div class="period" data-key="hourly">
+          <h3>Hourly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="gross-hourly">36.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-hourly">28.27</span></b></span>
+        </div>
+        <div class="period" data-key="daily">
+          <h3>Daily</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="daily">288.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-daily">226.13</span></b></span>
+        </div>
+        <div class="period" data-key="weekly">
+          <h3>Weekly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="weekly">1,440.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-weekly">1,130.64</span></b></span>
+        </div>
+        <div class="period" data-key="biweekly">
+          <h3>Biweekly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="biweekly">2,880.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-biweekly">2,261.28</span></b></span>
+        </div>
+        <div class="period" data-key="semimonthly">
+          <h3>Semi-monthly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="semimonthly">3,120.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-semimonthly">2,449.72</span></b></span>
+        </div>
+        <div class="period" data-key="monthly">
+          <h3>Monthly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="gross-monthly">6,240.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-monthly">4,899.45</span></b></span>
+        </div>
+        <div class="period" data-key="yearly">
+          <h3>Yearly</h3>
+          <span><span class="period-label">Gross</span><b><span data-currency-symbol>$</span><span id="gross-yearly">74,880.00</span></b></span>
+          <span><span class="period-label">Take-home</span><b><span data-currency-symbol>$</span><span id="net-yearly">58,793.38</span></b></span>
+        </div>
+      </div>
+      <p>Daily pay assumes five workdays per week. Biweekly means every two weeks, and semi-monthly means twice a month. Amounts are rounded separately.</p>
+    </section>
+    <section class="surface" id="scenarios" aria-labelledby="scenario-title">
+      <div class="pay-heading">
+        <h2 id="scenario-title"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-9m-7 0h7v7"/></svg>Compare your pay</h2>
+        <button id="report" class="quiet" type="button" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h1"/></svg>Print or save PDF</button>
+      </div>
+      <p class="notes-lede">See how a raise or a different offer would change your monthly take-home pay.</p>
+      <div class="offer-controls">
+        <label for="offer">Other annual offer</label>
+        <div><span aria-hidden="true" data-currency-symbol>$</span><input type="text" id="offer" inputmode="decimal" placeholder="Optional" maxlength="52" autocomplete="off"></div>
+        <a href="/compare-job-offers">Compare bonus and time off <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+      </div>
       <div id="scenario-data" aria-live="polite"></div>
-      <p class="privacy-line">Offer amounts stay in this tab and are excluded from shared links. <a href="/compare-job-offers">Compare job offers</a> · <a href="/w4-calculator">Check W-4 withholding</a></p>
+      <p id="scenario-basis"></p>
+      <p class="privacy-line">These estimates use the same tax settings and regular schedule, before unpaid time off. Shared links exclude your other offer and tax settings.</p>
     </section>
 
     <section class="notes" id="more" aria-labelledby="more-title">
@@ -921,81 +342,99 @@
 
       <div class="schedule-notes">
         <article class="schedule-note">
-          <h4>United States <span>Tax year 2027</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>A single filer with the $16,600 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $192,300; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
-            <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts" rel="noopener">IRS inflation adjustments for 2027</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/us-take-home-pay-calculator">US take-home pay calculator</a>, with 2026 and 2027, common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-8">
+            <summary>United States <span>Tax year 2027</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>A single filer with the $16,600 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $192,300; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
+              <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts" rel="noopener">IRS inflation adjustments for 2027</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/us-take-home-pay-calculator">US take-home pay calculator</a>, with 2026 and 2027, common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>United States <span>Tax year 2026</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>A single filer with the $16,100 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $184,500; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
-            <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill" rel="noopener">IRS inflation adjustments for 2026</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/us-take-home-pay-calculator">US take-home pay calculator</a>, with common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-1">
+            <summary>United States <span>Tax year 2026</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>A single filer with the $16,100 standard deduction; the seven federal brackets from 10% to 37%; Social Security at 6.2% on pay up to $184,500; Medicare at 1.45%, plus 0.9% on pay above $200,000. State and local tax is the flat percentage of gross pay you enter (4% to start).</dd></div>
+              <div><dt>Leaves out</dt><dd>Other filing statuses, dependants and tax credits, 401(k) and health-plan deductions, and real state brackets.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill" rel="noopener">IRS inflation adjustments for 2026</a>; <a href="https://www.ssa.gov/oact/cola/cbb.html" rel="noopener">SSA contribution and benefit base</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/us-take-home-pay-calculator">US take-home pay calculator</a>, with common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>United Kingdom <span>2026 to 2027</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>The £12,570 Personal Allowance, reduced by £1 for every £2 earned above £100,000; income tax at 20%, 40% and 45% for England, Wales and Northern Ireland; employee Class 1 National Insurance at 8% between £12,570 and £50,270 a year and 2% above.</dd></div>
-            <div><dt>Leaves out</dt><dd>Scottish income tax bands, pension contributions, student loan repayments and benefits in kind.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.gov.uk/income-tax-rates" rel="noopener">GOV.UK Income Tax rates</a>; <a href="https://www.gov.uk/national-insurance/how-much-you-pay" rel="noopener">GOV.UK National Insurance rates</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/uk-take-home-pay-calculator">UK take-home pay calculator</a>, with common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-2">
+            <summary>United Kingdom <span>2026 to 2027</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>The £12,570 Personal Allowance, reduced by £1 for every £2 earned above £100,000; income tax at 20%, 40% and 45% for England, Wales and Northern Ireland; employee Class 1 National Insurance at 8% between £12,570 and £50,270 a year and 2% above.</dd></div>
+              <div><dt>Leaves out</dt><dd>Scottish income tax bands, pension contributions, student loan repayments and benefits in kind.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.gov.uk/income-tax-rates" rel="noopener">GOV.UK Income Tax rates</a>; <a href="https://www.gov.uk/national-insurance/how-much-you-pay" rel="noopener">GOV.UK National Insurance rates</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/uk-take-home-pay-calculator">UK take-home pay calculator</a>, with common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>Canada <span>Tax year 2026</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>Federal brackets from 14% to 33%; the basic personal amount, Canada employment amount, and CPP and EI credits; employee CPP, second-tier CPP2 and EI contributions. Provincial tax is the flat percentage of taxable income you enter (7% to start).</dd></div>
-            <div><dt>Leaves out</dt><dd>Real provincial and territorial brackets and credits, Quebec’s QPP, QPIP and federal abatement, and RRSP deductions.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets.html" rel="noopener">CRA tax rates and income brackets</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/canada-take-home-pay-calculator">Canada take-home pay calculator</a>, with common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-3">
+            <summary>Canada <span>Tax year 2026</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>Federal brackets from 14% to 33%; the basic personal amount, Canada employment amount, and CPP and EI credits; employee CPP, second-tier CPP2 and EI contributions. Provincial tax is the flat percentage of taxable income you enter (7% to start).</dd></div>
+              <div><dt>Leaves out</dt><dd>Real provincial and territorial brackets and credits, Quebec’s QPP, QPIP and federal abatement, and RRSP deductions.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets.html" rel="noopener">CRA tax rates and income brackets</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/canada-take-home-pay-calculator">Canada take-home pay calculator</a>, with common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>Australia <span>2026–27</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>Resident rates of 0%, 15%, 30%, 37% and 45%; the 2% Medicare levy, phased in above $28,011 (the 2025–26 low-income threshold, the latest published).</dd></div>
-            <div><dt>Leaves out</dt><dd>The low income tax offset, study loan repayments, the Medicare levy surcharge, and superannuation.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents" rel="noopener">ATO resident tax rates</a>; <a href="https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners" rel="noopener">ATO Medicare levy reduction</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/australia-take-home-pay-calculator">Australia take-home pay calculator</a>, with common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-4">
+            <summary>Australia <span>2026–27</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>Resident rates of 0%, 15%, 30%, 37% and 45%; the 2% Medicare levy, phased in above $28,011 (the 2025–26 low-income threshold, the latest published).</dd></div>
+              <div><dt>Leaves out</dt><dd>The low income tax offset, study loan repayments, the Medicare levy surcharge, and superannuation.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents" rel="noopener">ATO resident tax rates</a>; <a href="https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners" rel="noopener">ATO Medicare levy reduction</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/australia-take-home-pay-calculator">Australia take-home pay calculator</a>, with common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>India <span>FY 2026–27, new regime</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>The ₹75,000 standard deduction; slab rates from 0% to 30%; the section 87A rebate, so taxable income up to ₹12 lakh pays no tax, with marginal relief just above it; 4% health and education cess.</dd></div>
-            <div><dt>Leaves out</dt><dd>The old regime and its deductions, the surcharge on income above ₹50 lakh, and provident fund contributions.</dd></div>
-            <div><dt>Source</dt><dd><a href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1" rel="noopener">Income Tax Department guidance for salaried individuals</a></dd></div>
-            <div><dt>Full page</dt><dd><a href="/india-take-home-pay-calculator">India take-home salary calculator</a>, with common salaries and a worked example</dd></div>
-          </dl>
+          <details id="schedule-6">
+            <summary>India <span>FY 2026–27, new regime</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>The ₹75,000 standard deduction; slab rates from 0% to 30%; the section 87A rebate, so taxable income up to ₹12 lakh pays no tax, with marginal relief just above it; 4% health and education cess.</dd></div>
+              <div><dt>Leaves out</dt><dd>The old regime and its deductions, the surcharge on income above ₹50 lakh, and provident fund contributions.</dd></div>
+              <div><dt>Source</dt><dd><a href="https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1" rel="noopener">Income Tax Department guidance for salaried individuals</a></dd></div>
+              <div><dt>Full page</dt><dd><a href="/india-take-home-pay-calculator">India take-home salary calculator</a>, with common salaries and a worked example</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>Eurozone / Germany <span>Rough benchmark</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>A simplified approximation loosely based on Germany: about 20% social contributions on pay up to €96,600, a €12,096 allowance, then bands of 18%, 30%, 42% and 45%. The church tax box adds a percentage of the income tax, not of gross pay.</dd></div>
-            <div><dt>Leaves out</dt><dd>Germany’s actual tax formula, tax classes and solidarity surcharge, and the rules of every other euro country. Treat the result as a ballpark only.</dd></div>
-            <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
-          </dl>
+          <details id="schedule-5">
+            <summary>Eurozone / Germany <span>Rough benchmark</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>A simplified approximation loosely based on Germany: about 20% social contributions on pay up to €96,600, a €12,096 allowance, then bands of 18%, 30%, 42% and 45%. The church tax box adds a percentage of the income tax, not of gross pay.</dd></div>
+              <div><dt>Leaves out</dt><dd>Germany’s actual tax formula, tax classes and solidarity surcharge, and the rules of every other euro country. Treat the result as a ballpark only.</dd></div>
+              <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>Japan <span>Approximation</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>About 14.5% social insurance on pay up to ¥16 million; an employment income deduction of 20% of pay plus ¥440,000, capped at ¥1.95 million; a ¥480,000 basic deduction; national income tax from 5% to 45% plus 10% resident tax.</dd></div>
-            <div><dt>Leaves out</dt><dd>The exact deduction tables, spouse and dependant deductions, and the reconstruction surtax. Treat the result as a ballpark only.</dd></div>
-            <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
-          </dl>
+          <details id="schedule-7">
+            <summary>Japan <span>Approximation</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>About 14.5% social insurance on pay up to ¥16 million; an employment income deduction of 20% of pay plus ¥440,000, capped at ¥1.95 million; a ¥480,000 basic deduction; national income tax from 5% to 45% plus 10% resident tax.</dd></div>
+              <div><dt>Leaves out</dt><dd>The exact deduction tables, spouse and dependant deductions, and the reconstruction surtax. Treat the result as a ballpark only.</dd></div>
+              <div><dt>Source</dt><dd>Not taken from an official schedule.</dd></div>
+            </dl>
+          </details>
         </article>
         <article class="schedule-note">
-          <h4>Custom flat rate <span>Any country</span></h4>
-          <dl>
-            <div><dt>Includes</dt><dd>One percentage of gross pay, which you enter (25% to start). Use it for a country without a schedule here, or with the effective rate from your own payslip.</dd></div>
-            <div><dt>Leaves out</dt><dd>Everything else: no brackets, allowances or caps.</dd></div>
-          </dl>
+          <details id="schedule-0">
+            <summary>Custom flat rate <span>Any country</span></summary>
+            <dl>
+              <div><dt>Includes</dt><dd>One percentage of gross pay, which you enter (25% to start). Use it for a country without a schedule here, or with the effective rate from your own payslip.</dd></div>
+              <div><dt>Leaves out</dt><dd>Everything else: no brackets, allowances or caps.</dd></div>
+            </dl>
+          </details>
         </article>
       </div>
     </section>
@@ -1064,6 +503,8 @@
   </footer>
 
   <script>
+__SALARYTRIO_PAY_BREAKDOWN__
+
     const periods = ['hourly', 'monthly', 'yearly'];
     const fields = periods.map((period) => document.getElementById(period));
     const secondary = [
@@ -1166,7 +607,8 @@
         const code = option.getAttribute('value');
         const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: code });
         const symbol = formatter.formatToParts(0).find((part) => part.type === 'currency')?.value ?? code;
-        return { code, symbol, precision: Number(option.getAttribute('data-precision')) };
+        const prefix = /[A-Z]$/.test(symbol) ? symbol + '\u202f' : symbol;
+        return { code, symbol, prefix, precision: Number(option.getAttribute('data-precision')) };
       }
 
       function syncRegimeForCurrency(code) {
@@ -1182,6 +624,9 @@
       }
 
       function updateTaxLabel() {
+        document.querySelector('.tax-choice').textContent = taxRegimeEl.selectedOptions[0].textContent;
+        const method = document.getElementById('schedule-' + taxRegimeEl.value);
+        if (method) document.getElementById('tax-help').href = '#' + method.id;
         taxExtraLabel.textContent = REGIME_EXTRA_LABEL[Number(taxRegimeEl.value)] ?? DEFAULT_EXTRA_LABEL;
       }
 
@@ -1271,8 +716,117 @@
       const report = document.getElementById('report');
       const basis = document.getElementById('scenario-basis');
       const grid = document.getElementById('scenario-data');
-      const preview = document.getElementById('net-preview');
-      const bar = document.querySelector('.pay-bar');
+      const byMonth = document.getElementById('by-month');
+      const byYear = document.getElementById('by-year');
+      const titleNet = document.getElementById('headline-net');
+      const titleDetail = document.getElementById('headline-detail');
+      const segments = [...document.querySelectorAll('.donut g circle')];
+      const labels = [...document.querySelectorAll('.composition button')];
+      const center = document.getElementById('share-pct');
+      const centerText = document.getElementById('share-label');
+      const capNotice = document.getElementById('tax-cap');
+      const taxError = document.getElementById('tax-input-error');
+      const periodDownload = document.getElementById('save-periods');
+      let yearly = false;
+      let selectedShare = 0;
+      let pay = null;
+
+      function highlight(index) {
+        const amount = labels[index].querySelector('small').textContent;
+        center.textContent = amount === '—' ? '—' : (Math.round(parseFloat(amount) * 10) / 10).toFixed(1) + '%';
+        centerText.textContent = ['You keep', 'Income tax', 'Social'][index];
+        for (let i = 0; i < segments.length; i++) {
+          segments[i].classList.toggle('highlight', i === index);
+          labels[i].classList.toggle('highlight', i === index);
+        }
+      }
+
+      function selectShare(index) {
+        selectedShare = index;
+        labels.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+        highlight(index);
+      }
+
+      labels.forEach((button, index) => {
+        for (const target of [button, segments[index]]) {
+          target.addEventListener('click', () => selectShare(index));
+          target.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'mouse') highlight(index);
+          });
+          target.addEventListener('pointerleave', () => highlight(selectedShare));
+        }
+        button.addEventListener('focus', () => highlight(index));
+        button.addEventListener('blur', () => highlight(selectedShare));
+      });
+
+      function drawBreakdown() {
+        byMonth.setAttribute('aria-pressed', String(!yearly));
+        byYear.setAttribute('aria-pressed', String(yearly));
+        const view = pay && payBreakdown({ ...pay, yearly });
+        const unit = currency.prefix;
+        labels[2].querySelector('span').textContent = ['1', '8'].includes(taxRegimeEl.value) ? 'Social / FICA' : 'Social';
+        capNotice.hidden = !view?.capped;
+        titleNet.textContent = view ? unit + view.shares[0].cash : '—';
+        titleNet.classList.toggle('compact', titleNet.textContent.length > 11);
+        titleNet.classList.toggle('long-value', titleNet.textContent.length > 14);
+        titleDetail.textContent = view
+          ? 'of ' + unit + view.gross + (yearly ? ' gross per year' : ' gross per month')
+          : 'Enter valid pay and tax settings';
+        let start = 0;
+        const split = view && view.shares.filter(share => share.ratio > 0).length > 1;
+        for (let i = 0; i < labels.length; i++) {
+          const share = view?.shares[i];
+          labels[i].querySelector('small').textContent = share?.label ?? '—';
+          labels[i].querySelector('strong').textContent = share ? unit + share.cash : '—';
+          const length = (share?.ratio || 0) * 100;
+          const gap = split ? Math.min(1.1, length / 5) : 0;
+          segments[i].setAttribute('stroke-dasharray', (length - gap) + ' 100');
+          segments[i].setAttribute('stroke-dashoffset', String(-start - gap / 2));
+          start += length;
+        }
+        highlight(selectedShare);
+        for (const key of ['weekly', 'daily', 'semimonthly']) {
+          document.getElementById('net-' + key).textContent = view?.[key] ?? '—';
+        }
+        periodDownload.disabled = !view;
+      }
+
+      byMonth.addEventListener('click', () => { yearly = false; drawBreakdown(); });
+      byYear.addEventListener('click', () => { yearly = true; drawBreakdown(); });
+
+      // Only export calculated amounts, never raw form input or the competing offer.
+      periodDownload.addEventListener('click', () => {
+        if (!pay) return;
+        const csv = ['Period,Currency,Gross,Take-home'];
+        for (const cell of document.querySelectorAll('.period-grid .period')) {
+          const values = [...cell.querySelectorAll('b span[id]')].map(el => el.textContent.replaceAll(',', ''));
+          csv.push([cell.querySelector('h3').textContent, currency.code, ...values].join(','));
+        }
+        const link = document.createElement('a');
+        link.download = 'salarytrio-' + currency.code + '.csv';
+        link.href = URL.createObjectURL(new Blob([csv.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      });
+
+      function saveGross(status) {
+        const valid = status === 1;
+        annualGross = valid ? readResult(2) : null;
+        for (const [i, period] of periods.entries()) {
+          document.getElementById('gross-' + period).textContent = valid ? readResult(i) : '—';
+        }
+      }
+
+      function showTaxBreakdown() {
+        pay = {
+          gross: minorUnits(annualGross), net: minorUnits(readResult(2)),
+          income: minorUnits(readResult(4)), social: minorUnits(readResult(5)),
+          precision: currency.precision, weeks: paidWeeks,
+        };
+        document.getElementById('tax-rate-pill').textContent = readResult(7) + '%';
+        document.getElementById('tax-marginal-summary').textContent = readResult(8) + '%';
+        drawBreakdown();
+      }
       let annualGross;
       offer.addEventListener('input', () => update(source, false, undefined, false));
       report.addEventListener('click', () => {
@@ -1291,24 +845,16 @@
         return places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits;
       }
       function comparePay(regime, extraBp) {
-        const symbol = currency.symbol;
+        const symbol = currency.prefix;
         const monthly = readResult(1);
-        const net = minorUnits(readResult(2));
-        const tax = minorUnits(readResult(4));
-        const total = net + tax + minorUnits(readResult(5));
-        preview.textContent = symbol + monthly + '/mo';
-        bar.hidden = total <= 0n || net < 0n;
-        if (!bar.hidden) {
-          bar.children[0].style.width = Number(net) / Number(total) * 100 + '%';
-          bar.children[1].style.width = Number(tax) / Number(total) * 100 + '%';
-        }
         basis.textContent = [currency.code, taxRegimeEl.selectedOptions[0].textContent,
           document.getElementById('tax-extra-label').textContent.replace(' (%)', '') + ' ' + extraBp / 100 + '%',
           hoursInput.value + ' hours/week', paidWeeks + ' weeks/year'].join(' · ');
         grid.replaceChildren();
         function row(label, gross, takeHome) {
           const delta = minorUnits(takeHome) - minorUnits(monthly);
-          const change = (delta < 0n ? '−' : delta > 0n ? '+' : '') + symbol + decimal(delta < 0n ? -delta : delta);
+          const amount = decimal(delta < 0n ? -delta : delta).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          const change = (delta < 0n ? '−' : delta > 0n ? '+' : '') + symbol + amount;
           const line = document.createElement('div');
           line.className = 'pay-row';
           const title = document.createElement('strong');
@@ -1321,6 +867,7 @@
             cell.append(caption, amount);
             line.append(cell);
           }
+          if (delta !== 0n) line.lastElementChild.className = delta > 0n ? 'increase' : 'decrease';
           grid.append(line);
         }
         row('Current pay', annualGross, monthly);
@@ -1344,22 +891,25 @@
         const valid = !raw || scenario('Other offer', normalizeLocaleDecimal(stripCurrency(raw, currency)));
         offer.setAttribute('aria-invalid', String(!valid));
         report.disabled = !valid;
-        if (!valid) grid.append('Enter a valid annual amount in ' + currency.code + '.');
+        if (!valid) {
+          const error = document.createElement('span');
+          error.className = 'invalid-offer';
+          error.textContent = 'Enter a valid annual amount in ' + currency.code + '.';
+          grid.append(error);
+        }
       }
 
       function clearTax() {
         grid.replaceChildren();
-        bar.hidden = true;
+        pay = null;
+        drawBreakdown();
         report.disabled = true;
         basis.textContent = 'Check your pay, schedule and tax settings to compare offers.';
-        preview.textContent = '';
         for (const id of ['net-yearly', 'net-monthly', 'net-biweekly', 'net-hourly']) {
           document.getElementById(id).textContent = '—';
         }
-        document.getElementById('tax-income-summary').textContent = 'Income tax: —';
-        document.getElementById('tax-social-summary').textContent = 'Social / FICA: —';
-        document.getElementById('tax-rate-pill').textContent = 'Effective: —';
-        document.getElementById('tax-marginal-summary').textContent = 'Marginal: —';
+        document.getElementById('tax-rate-pill').textContent = '—';
+        document.getElementById('tax-marginal-summary').textContent = '—';
       }
 
       function updateTax(period, baseStatus) {
@@ -1368,8 +918,9 @@
           return;
         }
         const bytes = encoder.encode(amountText(period));
-        const extra = Number(taxExtraEl.value);
-        const extraValid = taxExtraEl.value.trim() === '' || (Number.isFinite(extra) && extra >= 0 && extra <= 80);
+        const extra = taxExtraEl.valueAsNumber;
+        const extraValid = !taxExtraEl.validity.badInput && Number.isFinite(extra) && extra >= 0 && extra <= 80;
+        taxError.textContent = extraValid ? '' : 'Enter a tax rate between 0% and 80%.';
         if (extraValid) taxExtraEl.removeAttribute('aria-invalid');
         else taxExtraEl.setAttribute('aria-invalid', 'true');
         if (bytes.length > input.length || !extraValid) {
@@ -1378,26 +929,22 @@
         }
         input.set(bytes);
         const regime = Number(taxRegimeEl.value);
-        const extraBp = Math.round((extra || 0) * 100);
+        const extraBp = Math.round(extra * 100);
         const st = engine.calc_tax(bytes.length, period, currency.precision, hoursHundredths, paidWeeks, regime, extraBp);
         if (st !== 1) {
           clearTax();
           return;
         }
-        const s = currency.symbol;
-        document.getElementById('net-hourly').textContent = readResult(0);
-        document.getElementById('net-monthly').textContent = readResult(1);
-        document.getElementById('net-yearly').textContent = readResult(2);
-        document.getElementById('net-biweekly').textContent = readResult(3);
-        document.getElementById('tax-income-summary').textContent = `Income tax: ${s}${readResult(4)}`;
-        document.getElementById('tax-social-summary').textContent = `Social / FICA: ${s}${readResult(5)}`;
-        document.getElementById('tax-rate-pill').textContent = `Effective: ${readResult(7)}%`;
-        document.getElementById('tax-marginal-summary').textContent = `Marginal: ${readResult(8)}%`;
+        for (const [i, name] of ['hourly', 'monthly', 'yearly', 'biweekly'].entries()) {
+          document.getElementById('net-' + name).textContent = readResult(i);
+        }
+        showTaxBreakdown();
         comparePay(regime, extraBp);
       }
 
       function buildShareUrl() {
         const url = new URL(location.href);
+        url.hash = '';
         url.search = '';
         const raw = amountText(source).replaceAll(',', '');
         url.searchParams.set('currency', currency.code);
@@ -1422,6 +969,7 @@
       function update(period, announce = true, previousCurrency, userEdit = true) {
         source = period;
         const status = calculate(period, previousCurrency);
+        copyLinkBtn.disabled = status !== 1 || !scheduleValid;
         const results = [];
 
         for (const [index, field] of fields.entries()) {
@@ -1444,7 +992,7 @@
         for (const [periodIndex, node] of secondary) {
           node.textContent = status === 1 ? readResult(periodIndex) : '—';
         }
-        annualGross = status === 1 ? readResult(2) : null;
+        saveGross(status);
         updateAdjusted(period, status);
         updateTax(period, status);
 
@@ -1452,6 +1000,7 @@
         const amountHint = precision === 0 ? 'a whole amount' : `an amount with up to ${precision} decimal places`;
         feedback.textContent = status === -1 ? `Enter ${amountHint} in ${currency.code}.` : '';
         clearTimeout(announcementTimer);
+        if (pay && announce) results.push('Take-home pay ' + titleNet.textContent + (yearly ? ' per year' : ' per month'));
         if (announce) {
           announcementTimer = setTimeout(() => {
             announcement.textContent = results.join(', ') || (previousCurrency ? `Currency set to ${currency.code}.` : '');
@@ -1469,7 +1018,7 @@
           if (status >= 0) field.value = status === 1 ? readResult(period) : '';
           resizeAmount(field, currency.symbol.length);
           if (status === 1) {
-            annualGross = readResult(2);
+            saveGross(status);
             updateAdjusted(period, status);
             updateTax(period, status);
           }
@@ -1488,7 +1037,7 @@
 
       function showCurrency() {
         currencySelect.closest('.currency').dataset.code = currency.code;
-        for (const symbol of symbols) symbol.textContent = currency.symbol;
+        for (const symbol of symbols) symbol.textContent = currency.prefix;
       }
 
       function readSchedule() {
@@ -1581,10 +1130,10 @@
       taxRegimeEl.addEventListener('change', () => {
         taxExtraEl.value = REGIME_DEFAULT_EXTRA[Number(taxRegimeEl.value)] ?? '0';
         updateTaxLabel();
-        update(source, false, undefined, false);
+        update(source, true, undefined, false);
       });
       taxExtraEl.addEventListener('input', () => {
-        update(source, false, undefined, false);
+        update(source, true, undefined, false);
       });
       for (const inputEl of [hoursInput, weeksInput, holidaysInput, vacationInput]) {
         inputEl.addEventListener('input', () => {
@@ -1599,6 +1148,9 @@
         vacationInput.value = '0';
         readSchedule();
         offer.value = '';
+        yearly = false;
+        selectShare(0);
+        document.getElementById('work-schedule').open = false;
         resetAmounts(true);
       });
       copyLinkBtn.addEventListener('click', async () => {
@@ -1614,16 +1166,25 @@
           document.execCommand('copy');
           tmp.remove();
         }
-        copyLinkBtn.textContent = 'Copied';
+        copyLinkBtn.querySelector('span').textContent = 'Copied';
         copyLinkBtn.setAttribute('data-copied', '');
-        announcement.textContent = 'Shareable calculator link copied.';
+        announcement.textContent = 'Copied pay and schedule. Tax settings and other offers are excluded.';
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
-          copyLinkBtn.textContent = 'Copy link';
+          copyLinkBtn.querySelector('span').textContent = 'Copy link';
           copyLinkBtn.removeAttribute('data-copied');
         }, 1800);
       });
 
+      function openMethod() {
+        const method = document.getElementById(location.hash.slice(1));
+        if (method?.matches('.schedule-note details')) method.open = true;
+      }
+      document.getElementById('tax-help').addEventListener('click', () => {
+        document.getElementById('schedule-' + taxRegimeEl.value).open = true;
+      });
+      window.addEventListener('hashchange', openMethod);
+      openMethod();
       syncRegimeForCurrency(currency.code);
       showCurrency();
       readSchedule();
@@ -1642,6 +1203,9 @@
         reset.disabled = true;
         copyLinkBtn.disabled = true;
         currencySelect.disabled = true;
+        document.getElementById('offer').disabled = true;
+        taxRegimeEl.disabled = true;
+        taxExtraEl.disabled = true;
         hoursInput.disabled = true;
         weeksInput.disabled = true;
         holidaysInput.disabled = true;

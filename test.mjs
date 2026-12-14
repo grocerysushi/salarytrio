@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { payBreakdown } from './src/pay-breakdown.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const dist = join(root, 'dist');
@@ -335,8 +336,13 @@ for (const [, file] of pages) {
 
 // 9. Google Analytics: on every page but the embed, exactly once, with EEA/UK/CH storage
 // denied by default and shared amounts stripped from the page and referrer addresses.
-// The privacy notice must describe it.
-{
+// The privacy notice must describe it. Preview traffic is excluded altogether.
+if (process.env.VERCEL_ENV === 'preview') {
+  for (const file of readdirSync(dist).filter(file => file.endsWith('.html'))) {
+    const html = readFileSync(join(dist, file), 'utf8');
+    assert.doesNotMatch(html, /<script[^>]*src="https:\/\/(www\.googletagmanager|pagead2\.googlesyndication|fundingchoicesmessages\.google)\.com/, file + ' contains tracking in preview');
+  }
+} else {
   const tagged = ['index.html', 'compare-job-offers.html', 'pay-raise-calculator.html', 'overtime-calculator.html',
     'freelance-rate-calculator.html', 'work-hours-by-country.html', 'privacy.html', '404.html', 'about.html', 'contact.html'];
   let id = null;
@@ -1249,4 +1255,68 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.ok(!/No change has been enacted/.test(page.slice(page.indexOf('states-title'), page.indexOf('canada-title')).replace(/<p>[^<]*<\/p>/, '')), 'unchanged states are not listed as changes');
 }
 
-console.log('All tests passed (6 clean tools + progressive tax engine + zero SEO bloat).');
+// 14. The chart and pay-period table must agree with the same integer Wasm
+// amounts as the original calculator, including the initial server-rendered values.
+{
+  const units = text => BigInt(text.replace(/[,.]/g, ''));
+  const result = tax('36.00', 8, 400, 0);
+  assert.equal(result.status, 1);
+  const base = {
+    gross: 7488000n, net: units(result.net), income: units(result.income),
+    social: units(result.social), precision: 2, weeks: 52,
+  };
+  const monthly = payBreakdown(base);
+  const annual = payBreakdown({ ...base, yearly: true });
+  assert.equal(monthly.gross, '6,240.00');
+  assert.equal(annual.gross, '74,880.00');
+  assert.equal(monthly.shares[0].cash, result.monthly);
+  assert.deepEqual(annual.shares.map(s => s.cash), [result.net, result.income, result.social]);
+  assert.deepEqual(monthly.shares.map(s => s.label), ['78.52%', '13.83%', '7.65%']);
+  assert.deepEqual(monthly.shares.map(s => s.ratio), annual.shares.map(s => s.ratio));
+  assert.ok(Math.abs(annual.shares.reduce((total, s) => total + s.ratio, 0) - 1) < 1e-12);
+  const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  const expected = {
+    hourly: readSlot(0), daily: monthly.daily, weekly: monthly.weekly, biweekly: readSlot(3),
+    semimonthly: monthly.semimonthly, monthly: result.monthly, yearly: result.net,
+  };
+  for (const [period, value] of Object.entries(expected)) {
+    assert.ok(home.includes('id="net-' + period + '">' + value + '</span>'), period + ' initial net pay');
+  }
+  for (const { cash, label } of monthly.shares) {
+    assert.ok(home.includes('<small>' + label + '</small>'));
+    assert.ok(home.includes('>$' + cash + '</strong>'));
+  }
+  // A half unit rounds up. Never depend on floating point currency conversion.
+  const fixed = { gross: 12006n, net: 12006n, income: 0n, social: 0n, weeks: 48 };
+  assert.equal(payBreakdown({ ...fixed, precision: 0 }).gross, '1,001');
+  assert.equal(payBreakdown({ ...fixed, precision: 3 }).gross, '1.001');
+  assert.equal(payBreakdown({ ...fixed, precision: 3, yearly: true }).weekly, '0.250');
+  assert.equal(payBreakdown({ ...fixed, precision: 3 }).daily, '0.050');
+  const huge = 1234567890123456789n;
+  assert.equal(payBreakdown({ ...fixed, precision: 2, gross: huge, net: huge }).gross, '1,028,806,575,102,880.66');
+  const zero = payBreakdown({ ...fixed, precision: 2, gross: 0n, net: 0n });
+  assert.ok(!zero.capped && zero.shares.every(s => s.label === '—' && s.ratio === 0));
+  const capped = payBreakdown({ ...base, net: 0n, income: base.gross });
+  assert.ok(capped.capped && capped.shares.every(s => s.label === '—' && s.ratio === 0));
+}
+
+// 15. Validate the assembled pages, where the templates, shared menu and
+// calculator code actually meet. No network or browser is needed.
+{
+  for (const file of readdirSync(dist).filter(file => file.endsWith('.html'))) {
+    const html = readFileSync(join(dist, file), 'utf8');
+    for (const [, source] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      assert.doesNotThrow(() => new Function(source), file + ' inline script syntax');
+    }
+    const body = html.split('<body')[1].replace(/<script\b[\s\S]*?<\/script>/g, '');
+    const ids = [...body.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(ids.length, new Set(ids).size, file + ' duplicate element ID');
+    if (file === 'embed.html') continue;
+    assert.ok(ids.includes('main-navigation'), file + ' main navigation');
+    if (body.includes('class="stage tool-stage"')) {
+      assert.ok(ids.includes('pay-inputs') && ids.includes('pay-results'), file + ' mobile jump targets');
+    }
+  }
+}
+
+console.log('All tests passed (calculators, tax engine, pay breakdown, page templates and search metadata).');

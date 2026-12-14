@@ -150,6 +150,8 @@ const analyticsSnippet = `  <script async src="https://www.googletagmanager.com/
 function withAnalytics(file, html) {
   if (!file.endsWith('.html') || file === 'embed.html') return html;
   html = withSiteChrome(file, html);
+  // A design preview must not send test visits to the production analytics property.
+  if (process.env.VERCEL_ENV === 'preview') return html;
   if (html.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   return html.replace('</head>', `${analyticsSnippet}</head>`);
 }
@@ -160,6 +162,7 @@ function withAnalytics(file, html) {
 // source; the build swaps them, keeping any currency picker and the footer's note.
 const { countries, TAX_CHECKED } = await import(pathToFileURL(join(root, 'src', 'take-home-countries.mjs')).href);
 const siteCss = readFileSync(join(root, 'src', 'site.css'), 'utf8');
+const toolCss = readFileSync(join(root, 'src', 'tool.css'), 'utf8');
 const { states, STATES_CHECKED } = await import(pathToFileURL(join(root, 'src', 'us-states.mjs')).href);
 const STATES_HUB = '/state-paycheck-calculators';
 // "all 50 states and DC" once every jurisdiction is in; "24 states" before that.
@@ -373,7 +376,7 @@ const toolLinks = [
   ['/pay-raise-calculator', 'Pay raise calculator', 'Percentage or flat increase'],
   ['/overtime-calculator', 'Overtime calculator', 'Time-and-a-half and double time'],
   ['/freelance-rate-calculator', 'Freelance rate calculator', 'Salary to contractor rate'],
-  ['/work-hours-by-country', 'Work hours by country', '30-country reference table'],
+  ['/work-hours-by-country', 'Work hours by country', 'Full-time schedules and leave'],
 ];
 const countryLinks = countries.map((c) => [
   `/${c.slug}`,
@@ -381,15 +384,62 @@ const countryLinks = countries.map((c) => [
   c.slug === 'us-take-home-pay-calculator' ? `United States, ${c.taxYear}` : `Take-home pay, ${c.taxYear}`,
 ])
   .concat([[STATES_HUB, 'US states', `Paycheck calculators for ${statesPhrase}`]]);
+// Keep destinations in one catalogue for both navigation and the footer.
+const guidePaths = new Set(['/hourly-to-salary', '/2027-paycheck-changes', '/2027-tax-brackets',
+  '/cost-of-living-adjusted-take-home-pay', '/work-visas-by-country', '/work-hours-by-country']);
+const taxPaths = new Set(['/w4-calculator', '/tax-refund-calculator', '/bonus-tax-calculator', '/self-employment-tax-calculator']);
+const payLinks = toolLinks.filter(([url]) => !guidePaths.has(url) && !taxPaths.has(url));
+const taxLinks = toolLinks.filter(([url]) => taxPaths.has(url));
+const guideLinks = toolLinks.filter(([url]) => guidePaths.has(url));
 const navScript = `<script>
-    // Close the header menus on outside click or Escape.
-    document.addEventListener('click', (e) => {
-      for (const menu of document.querySelectorAll('.nav-menu[open]')) if (!menu.contains(e.target)) menu.open = false;
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      for (const menu of document.querySelectorAll('.nav-menu[open]')) { menu.open = false; menu.querySelector('summary').focus(); }
-    });
+    (() => {
+      const header = document.querySelector('.site-header');
+      const mobileButton = header.querySelector('.mobile-menu');
+      const nav = header.querySelector('.site-nav');
+      const menus = [...nav.querySelectorAll('details')];
+      const mobile = matchMedia('(max-width: 63rem)');
+      function close(except) {
+        for (const menu of menus) if (menu !== except) menu.open = false;
+      }
+      function expand(open) {
+        mobileButton.setAttribute('aria-expanded', String(open));
+        nav.classList.toggle('expanded', open);
+        if (!open) close();
+      }
+      for (const menu of menus) {
+        menu.addEventListener('toggle', () => {
+          if (menu.open) close(menu);
+        });
+      }
+      mobileButton.addEventListener('click', () => expand(!nav.classList.contains('expanded')));
+      mobile.addEventListener('change', () => expand(false));
+      document.addEventListener('click', e => {
+        if (!nav.contains(e.target) && !mobileButton.contains(e.target)) expand(false);
+      });
+      header.addEventListener('focusout', e => {
+        if (e.relatedTarget && !header.contains(e.relatedTarget)) expand(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const menu = menus.find(item => item.open);
+        if (menu) {
+          menu.open = false;
+          menu.querySelector('summary').focus();
+        } else if (nav.classList.contains('expanded')) {
+          expand(false);
+          mobileButton.focus();
+        }
+      });
+      const picker = header.querySelector('select');
+      if (picker) {
+        const sync = () => header.querySelector('.currency').dataset.code = picker.value;
+        picker.addEventListener('change', sync);
+        document.addEventListener('reset', () => requestAnimationFrame(sync));
+        document.getElementById('reset')?.addEventListener('click', () => requestAnimationFrame(sync));
+        window.addEventListener('pageshow', sync);
+        sync();
+      }
+    })();
   </script>`;
 function pagePath(file) {
   const slug = file.replace(/\.html$/, '');
@@ -405,16 +455,20 @@ function withSiteChrome(file, html) {
   const path = pagePath(file);
   const header = html.match(/<header class="masthead shell">([\s\S]*?)<\/header>/);
   if (!header) throw new Error(`No masthead in ${file}`);
-  const actions = header[1].match(/<label class="currency">[\s\S]*?<\/label>/)?.[0] ?? '';
+  const actions = (header[1].match(/<label class="currency">[\s\S]*?<\/label>/)?.[0] ?? '')
+    .replace('<label class="currency">', '<label class="currency" data-code="USD">');
   const siteHeader = `<header class="site-header">
     <div class="site-header-inner shell">
       <a class="wordmark" href="/"><span class="mark" aria-hidden="true"></span>SalaryTrio</a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="/"${path === '/' ? ' aria-current="page"' : ''}>Salary converter</a>
-        ${menu('Take-home pay', countryLinks, path)}
-        ${menu('Tools', toolLinks, path)}
+      <button class="mobile-menu" type="button" aria-controls="main-navigation" aria-label="Navigation menu" aria-expanded="false"><span></span></button>
+      <nav class="site-nav" aria-label="Main" id="main-navigation">
+        <a href="/"${path === '/' ? ' aria-current="page"' : ''}>Salary calculator</a>
+        ${menu('Take-home pay', [countryLinks.at(-1), ...countryLinks.slice(0, -1)], path)}
+        ${menu('Pay tools', payLinks, path)}
+        ${menu('Tax tools', taxLinks, path)}
+        ${menu('Guides', guideLinks, path)}
       </nav>
-      ${actions}
+      ${actions || '<a class="nav-compare" href="/compare-job-offers">Compare offers <span aria-hidden="true">↗</span></a>'}
     </div>
   </header>`;
   const note = html.match(/<footer class="page-footer shell">[\s\S]*?<p>([\s\S]*?)<\/p>/)?.[1] ?? 'All calculations run in your browser.';
@@ -440,18 +494,24 @@ function withSiteChrome(file, html) {
   if (out.split('</head>').length !== 2) throw new Error(`Expected one </head> in ${file}`);
   const twitter = out.includes('name="twitter:card"') ? '' : '  <meta name="twitter:card" content="summary_large_image">\n';
   // The font stylesheet loads without blocking the first paint (system font until Inter arrives).
-  const fontCss = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap';
+  const fontCss = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..750&display=swap';
   const fonts = `  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link rel="preload" as="style" href="${fontCss}">\n  <link rel="stylesheet" href="${fontCss}" media="print" onload="this.media='all'">\n  <noscript><link rel="stylesheet" href="${fontCss}"></noscript>\n`;
-  return out.replace('</head>', `${twitter}${fonts}  <style>\n${siteCss}  </style>\n</head>`);
+  const styles = out.includes('class="stage tool-stage"') ? siteCss + toolCss : siteCss;
+  return out.replace('</head>', `${twitter}${fonts}  <style>\n${styles}  </style>\n</head>`);
 }
 
 // Every byte that ends up in dist/ feeds the service-worker cache name, so any
 // page change (not only an engine change) refreshes offline copies.
 const contentHash = createHash('sha256').update(wasm);
+const homeCss = readFileSync(join(root, 'src', 'home.css'), 'utf8');
+const payBreakdownScript = readFileSync(join(root, 'src', 'pay-breakdown.mjs'), 'utf8')
+  .replace('export function payBreakdown(', 'function payBreakdown(');
 
 for (const file of wasmPages) {
   const tpl = readFileSync(join(root, 'src', file), 'utf8');
   const html = withAnalytics(file, tpl
+    .replace('__SALARYTRIO_HOME_CSS__', () => homeCss)
+    .replace('__SALARYTRIO_PAY_BREAKDOWN__', () => payBreakdownScript)
     .replaceAll('__SALARYTRIO_INPUT_HELPERS__', () => inputHelpers)
     .replaceAll('__SALARYTRIO_WASM_BASE64__', () => wasmBase64)
     .replaceAll('__SALARYTRIO_CURRENCY_OPTIONS__', () => currencyOptionsHtml));

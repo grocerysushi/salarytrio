@@ -246,64 +246,69 @@
   </header>
 
   <main class="shell">
-    <div class="stage">
+    <div class="stage tool-stage">
       <div class="intro">
         <h1>Pay raise calculator</h1>
         <p>See how a percentage raise or flat increase changes your hourly, bi-weekly, monthly, and annual gross pay.</p>
       </div>
 
       <form class="panel" id="raise-form">
-        <div class="panel-head">
-          <h2>Calculate your raise</h2>
-          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
-        </div>
-        <div class="field-grid">
-          <label class="field">Current pay
-            <input id="current-pay" type="text" inputmode="decimal" value="65000">
-          </label>
-          <label class="field">Pay period
-            <select id="pay-period">
-              <option value="2" selected>Yearly</option>
-              <option value="1">Monthly</option>
-              <option value="0">Hourly</option>
-            </select>
-          </label>
-          <label class="field">Raise amount
-            <input id="raise-val" type="text" inputmode="decimal" value="5">
-          </label>
-          <label class="field">Raise type
-            <select id="raise-type">
-              <option value="0" selected>Percentage (%)</option>
-              <option value="1">Flat amount (same period)</option>
-            </select>
-          </label>
-          <label class="field">Hours per week
-            <input id="hours" type="number" step="any" min="0.01" max="168" value="40">
-          </label>
-          <label class="field">Paid weeks per year
-            <input id="weeks" type="number" step="1" min="1" max="52" value="52">
-          </label>
-        </div>
-
-        <div class="hero-out" aria-live="polite">
-          <div>
-            <div class="lbl">New annual gross salary</div>
-            <div class="delta" id="hero-delta">+$3,250.00/yr (+5.00%)</div>
+        <div class="entry-panel" id="pay-inputs" tabindex="-1">
+          <a class="result-jump" href="#pay-results">View estimate <span aria-hidden="true">↓</span></a>
+          <div class="panel-head">
+            <h2>Calculate your raise</h2>
+            <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
           </div>
-          <div class="val" id="hero-new">$68,250.00</div>
+          <div class="field-grid">
+            <label class="field">Current pay
+              <input id="current-pay" type="text" inputmode="decimal" value="65000">
+            </label>
+            <label class="field">Pay period
+              <select id="pay-period">
+                <option value="2" selected>Yearly</option>
+                <option value="1">Monthly</option>
+                <option value="0">Hourly</option>
+              </select>
+            </label>
+            <label class="field">Raise amount
+              <input id="raise-val" type="text" inputmode="decimal" value="5">
+            </label>
+            <label class="field">Raise type
+              <select id="raise-type">
+                <option value="0" selected>Percentage (%)</option>
+                <option value="1">Flat amount (same period)</option>
+              </select>
+            </label>
+            <label class="field">Hours per week
+              <input id="hours" type="number" step="any" min="0.01" max="168" value="40">
+            </label>
+            <label class="field">Paid weeks per year
+              <input id="weeks" type="number" step="1" min="1" max="52" value="52">
+            </label>
+          </div>
         </div>
+        <section class="summary-panel" id="pay-results" tabindex="-1" aria-label="Your estimate">
+          <div class="hero-out" aria-live="polite">
+            <div>
+              <div class="lbl">New annual gross salary</div>
+              <div class="delta" id="hero-delta">+$3,250.00/yr (+5.00%)</div>
+            </div>
+            <div class="val" id="hero-new">$68,250.00</div>
+          </div>
 
-        <table class="comp-table" aria-label="Before and after raise breakdown">
-          <thead>
-            <tr>
-              <th scope="col">Period</th>
-              <th scope="col">Before</th>
-              <th scope="col">After</th>
-              <th scope="col">Increase</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
+          <table class="comp-table" aria-label="Before and after raise breakdown">
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+                <th scope="col">Increase</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <a class="result-jump" href="#pay-inputs">Edit inputs <span aria-hidden="true">↑</span></a>
+        </section>
       </form>
     </div>
 

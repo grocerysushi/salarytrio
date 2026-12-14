@@ -241,54 +241,59 @@
   </header>
 
   <main class="shell">
-    <div class="stage">
+    <div class="stage tool-stage">
       <div class="intro">
         <h1>Freelance rate calculator</h1>
         <p>Convert a target W-2 salary into the billable hourly and day rate you need after unpaid time off, overhead, and non-billable hours.</p>
       </div>
 
       <form class="panel" id="fl-form">
-        <div class="panel-head">
-          <h2>Target salary to contractor rate</h2>
-          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
-        </div>
-        <div class="field-grid">
-          <label class="field">Target annual W-2 salary
-            <input id="target" type="text" inputmode="decimal" value="100000">
-          </label>
-          <label class="field">Annual overhead &amp; benefits
-            <input id="expenses" type="text" inputmode="decimal" value="15000">
-          </label>
-          <label class="field">Extra self-employment tax (%)
-            <input id="se-tax" type="number" step="0.05" min="0" max="50" value="7.65">
-          </label>
-          <label class="field">Unpaid weeks off / year
-            <input id="weeks-off" type="number" step="1" min="0" max="51" value="5">
-          </label>
-          <label class="field">Total work hours / week
-            <input id="hours" type="number" step="any" min="1" max="100" value="40">
-          </label>
-          <label class="field">Billable utilization (%)
-            <input id="util" type="number" step="1" min="10" max="100" value="75">
-          </label>
-        </div>
-
-        <div class="hero-out" aria-live="polite">
-          <div>
-            <div class="lbl">Minimum billable hourly rate</div>
-            <div class="delta" id="fl-summary">1,410 billable hrs/yr · 47 working weeks</div>
+        <div class="entry-panel" id="pay-inputs" tabindex="-1">
+          <a class="result-jump" href="#pay-results">View estimate <span aria-hidden="true">↓</span></a>
+          <div class="panel-head">
+            <h2>Target salary to contractor rate</h2>
+            <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
           </div>
-          <div class="val" id="hourly-rate">$86.99/hr</div>
+          <div class="field-grid">
+            <label class="field">Target annual W-2 salary
+              <input id="target" type="text" inputmode="decimal" value="100000">
+            </label>
+            <label class="field">Annual overhead &amp; benefits
+              <input id="expenses" type="text" inputmode="decimal" value="15000">
+            </label>
+            <label class="field">Extra self-employment tax (%)
+              <input id="se-tax" type="number" step="0.05" min="0" max="50" value="7.65">
+            </label>
+            <label class="field">Unpaid weeks off / year
+              <input id="weeks-off" type="number" step="1" min="0" max="51" value="5">
+            </label>
+            <label class="field">Total work hours / week
+              <input id="hours" type="number" step="any" min="1" max="100" value="40">
+            </label>
+            <label class="field">Billable utilization (%)
+              <input id="util" type="number" step="1" min="10" max="100" value="75">
+            </label>
+          </div>
         </div>
+        <section class="summary-panel" id="pay-results" tabindex="-1" aria-label="Your estimate">
+          <div class="hero-out" aria-live="polite">
+            <div>
+              <div class="lbl">Minimum billable hourly rate</div>
+              <div class="delta" id="fl-summary">1,410 billable hrs/yr · 47 working weeks</div>
+            </div>
+            <div class="val" id="hourly-rate">$86.99/hr</div>
+          </div>
 
-        <div class="cards" aria-live="polite">
-          <div class="card"><div class="k">Day rate (8h billable)</div><div class="v" id="day-rate">$695.92</div></div>
-          <div class="card"><div class="k">Weekly billing target</div><div class="v" id="week-rev">$2,609.57</div></div>
-          <div class="card"><div class="k">Monthly billing target</div><div class="v" id="month-rev">$10,220.83</div></div>
-          <div class="card"><div class="k">Annual revenue needed</div><div class="v" id="annual-rev">$122,650.00</div></div>
-          <div class="card"><div class="k">Equivalent W-2 hourly</div><div class="v" id="w2-hourly">$48.08</div></div>
-          <div class="card"><div class="k">Contractor multiplier</div><div class="v" id="multiplier">1.81×</div></div>
-        </div>
+          <div class="cards" aria-live="polite">
+            <div class="card"><div class="k">Day rate (8h billable)</div><div class="v" id="day-rate">$695.92</div></div>
+            <div class="card"><div class="k">Weekly billing target</div><div class="v" id="week-rev">$2,609.57</div></div>
+            <div class="card"><div class="k">Monthly billing target</div><div class="v" id="month-rev">$10,220.83</div></div>
+            <div class="card"><div class="k">Annual revenue needed</div><div class="v" id="annual-rev">$122,650.00</div></div>
+            <div class="card"><div class="k">Equivalent W-2 hourly</div><div class="v" id="w2-hourly">$48.08</div></div>
+            <div class="card"><div class="k">Contractor multiplier</div><div class="v" id="multiplier">1.81×</div></div>
+          </div>
+          <a class="result-jump" href="#pay-inputs">Edit inputs <span aria-hidden="true">↑</span></a>
+        </section>
       </form>
     </div>
 

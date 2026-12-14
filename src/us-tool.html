@@ -40,7 +40,7 @@ __SALARYTRIO_TOOL_STYLE__
   </header>
 
   <main class="shell">
-    <div class="stage">
+    <div class="stage tool-stage">
       <div class="intro">
         <h1>__SALARYTRIO_TOOL_H1__</h1>
         <p>__SALARYTRIO_TOOL_INTRO__</p>
@@ -53,13 +53,19 @@ __SALARYTRIO_TOOL_STYLE__
       </div>
 
       <form class="panel" id="tool-form">
-        <h2>__SALARYTRIO_TOOL_FORM_TITLE__</h2>
-        <div class="field-grid">
+        <div class="entry-panel" id="pay-inputs" tabindex="-1">
+          <a class="result-jump" href="#pay-results">View estimate <span aria-hidden="true">↓</span></a>
+          <h2>__SALARYTRIO_TOOL_FORM_TITLE__</h2>
+          <div class="field-grid">
 __SALARYTRIO_TOOL_FIELDS__
 __SALARYTRIO_TOOL_YEAR_FIELD__
+          </div>
+          <p class="status" id="tool-status" role="status"></p>
         </div>
+        <section class="summary-panel" id="pay-results" tabindex="-1" aria-label="Your estimate">
 __SALARYTRIO_TOOL_RESULTS__
-        <p class="status" id="tool-status" role="status"></p>
+          <a class="result-jump" href="#pay-inputs">Edit inputs <span aria-hidden="true">↑</span></a>
+        </section>
       </form>
     </div>
 

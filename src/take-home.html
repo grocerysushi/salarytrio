@@ -216,7 +216,7 @@ __SALARYTRIO_TH_JSONLD__
   </header>
 
   <main class="shell">
-    <div class="stage">
+    <div class="stage tool-stage">
       <div class="intro">
         <h1>__SALARYTRIO_TH_H1__</h1>
         <p>__SALARYTRIO_TH_INTRO__</p>
@@ -229,48 +229,53 @@ __SALARYTRIO_TH_JSONLD__
       </div>
 
       <form class="panel" id="th-form">
-        <h2>Your pay</h2>
-        <div class="field-grid">
-          <label class="field">Salary (__SALARYTRIO_TH_CURRENCY_CODE__)
-            <input id="th-amount" type="text" inputmode="decimal" value="__SALARYTRIO_TH_DEFAULT_AMOUNT__" autocomplete="off">
-          </label>
-          <label class="field">Paid
-            <select id="th-period">
-              <option value="2" selected>Per year</option>
-              <option value="1">Per month</option>
-              <option value="0">Per hour</option>
-            </select>
-          </label>
-          <label class="field">Hours per week
-            <input id="th-hours" type="number" step="any" min="0.01" max="168" value="__SALARYTRIO_TH_HOURS__">
-          </label>
-          <label class="field">Paid weeks per year
-            <input id="th-weeks" type="number" step="1" min="1" max="52" value="52">
-          </label>
+        <div class="entry-panel" id="pay-inputs" tabindex="-1">
+          <a class="result-jump" href="#pay-results">View estimate <span aria-hidden="true">↓</span></a>
+          <h2>Your pay</h2>
+          <div class="field-grid">
+            <label class="field">Salary (__SALARYTRIO_TH_CURRENCY_CODE__)
+              <input id="th-amount" type="text" inputmode="decimal" value="__SALARYTRIO_TH_DEFAULT_AMOUNT__" autocomplete="off">
+            </label>
+            <label class="field">Paid
+              <select id="th-period">
+                <option value="2" selected>Per year</option>
+                <option value="1">Per month</option>
+                <option value="0">Per hour</option>
+              </select>
+            </label>
+            <label class="field">Hours per week
+              <input id="th-hours" type="number" step="any" min="0.01" max="168" value="__SALARYTRIO_TH_HOURS__">
+            </label>
+            <label class="field">Paid weeks per year
+              <input id="th-weeks" type="number" step="1" min="1" max="52" value="52">
+            </label>
 __SALARYTRIO_TH_YEAR_FIELD__
 __SALARYTRIO_TH_EXTRA_FIELD__
-        </div>
-
-        <div class="hero-out" aria-live="polite">
-          <div>
-            <div class="lbl" id="th-net-label">__SALARYTRIO_TH_HERO_LABEL__</div>
-            <div class="sub" id="th-net-year">__SALARYTRIO_TH_HERO_SUB__</div>
           </div>
-          <div class="val" id="th-net-month">__SALARYTRIO_TH_HERO_VALUE__</div>
+          <p class="status" id="th-status" role="status"></p>
         </div>
+        <section class="summary-panel" id="pay-results" tabindex="-1" aria-label="Your estimate">
+          <div class="hero-out" aria-live="polite">
+            <div>
+              <div class="lbl" id="th-net-label">__SALARYTRIO_TH_HERO_LABEL__</div>
+              <div class="sub" id="th-net-year">__SALARYTRIO_TH_HERO_SUB__</div>
+            </div>
+            <div class="val" id="th-net-month">__SALARYTRIO_TH_HERO_VALUE__</div>
+          </div>
 
-        <table class="breakdown" aria-label="Yearly breakdown">
-          <tbody>
-            <tr><th scope="row">Gross pay</th><td id="th-gross">__SALARYTRIO_TH_GROSS__</td></tr>
-            <tr><th scope="row" id="th-tax-label">__SALARYTRIO_TH_TAX_LABEL__</th><td id="th-tax">__SALARYTRIO_TH_TAX__</td></tr>
+          <table class="breakdown" aria-label="Yearly breakdown">
+            <tbody>
+              <tr><th scope="row">Gross pay</th><td id="th-gross">__SALARYTRIO_TH_GROSS__</td></tr>
+              <tr><th scope="row" id="th-tax-label">__SALARYTRIO_TH_TAX_LABEL__</th><td id="th-tax">__SALARYTRIO_TH_TAX__</td></tr>
 __SALARYTRIO_TH_SOCIAL_ROW__
 __SALARYTRIO_TH_STATE_ROWS__
-            <tr class="net"><th scope="row" id="th-net-row-label">__SALARYTRIO_TH_NET_LABEL__</th><td id="th-net">__SALARYTRIO_TH_NET_YEAR__</td></tr>
-          </tbody>
-        </table>
-        <p class="rates"><span id="th-periodic">__SALARYTRIO_TH_PERIODIC__</span><span id="th-eff">Effective rate __SALARYTRIO_TH_EFF__%</span><span id="th-marg">Marginal rate __SALARYTRIO_TH_MARG__%</span></p>
-        <p class="year-note" id="th-year-note"__SALARYTRIO_TH_YEAR_NOTE_HIDDEN__>__SALARYTRIO_TH_YEAR_NOTE__</p>
-        <p class="status" id="th-status" role="status"></p>
+              <tr class="net"><th scope="row" id="th-net-row-label">__SALARYTRIO_TH_NET_LABEL__</th><td id="th-net">__SALARYTRIO_TH_NET_YEAR__</td></tr>
+            </tbody>
+          </table>
+          <p class="rates"><span id="th-periodic">__SALARYTRIO_TH_PERIODIC__</span><span id="th-eff">Effective rate __SALARYTRIO_TH_EFF__%</span><span id="th-marg">Marginal rate __SALARYTRIO_TH_MARG__%</span></p>
+          <p class="year-note" id="th-year-note"__SALARYTRIO_TH_YEAR_NOTE_HIDDEN__>__SALARYTRIO_TH_YEAR_NOTE__</p>
+          <a class="result-jump" href="#pay-inputs">Edit inputs <span aria-hidden="true">↑</span></a>
+        </section>
       </form>
     </div>
 

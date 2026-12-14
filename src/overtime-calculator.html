@@ -241,54 +241,59 @@
   </header>
 
   <main class="shell">
-    <div class="stage">
+    <div class="stage tool-stage">
       <div class="intro">
         <h1>Overtime calculator</h1>
         <p>Calculate time-and-a-half (1.5×), double-time (2×), and combined weekly, bi-weekly, monthly, and yearly gross pay.</p>
       </div>
 
       <form class="panel" id="ot-form">
-        <div class="panel-head">
-          <h2>Weekly regular &amp; overtime pay</h2>
-          <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
-        </div>
-        <div class="field-grid">
-          <label class="field">Base hourly rate
-            <input id="rate" type="text" inputmode="decimal" value="25">
-          </label>
-          <label class="field">Regular hours / week
-            <input id="reg-hrs" type="number" step="any" min="0" max="168" value="40">
-          </label>
-          <label class="field">Overtime hours / week
-            <input id="ot-hrs" type="number" step="any" min="0" max="168" value="8">
-          </label>
-          <label class="field">Overtime multiplier
-            <input id="ot-mult" type="number" step="0.1" min="1" max="10" value="1.5">
-          </label>
-          <label class="field">Double-time hours / week
-            <input id="dt-hrs" type="number" step="any" min="0" max="168" value="0">
-          </label>
-          <label class="field">Paid weeks / year
-            <input id="weeks" type="number" step="1" min="1" max="52" value="52">
-          </label>
-        </div>
-
-        <div class="hero-out" aria-live="polite">
-          <div>
-            <div class="lbl">Combined weekly gross pay</div>
-            <div class="delta" id="ot-summary">OT rate: $37.50/hr · Total hours: 48/wk</div>
+        <div class="entry-panel" id="pay-inputs" tabindex="-1">
+          <a class="result-jump" href="#pay-results">View estimate <span aria-hidden="true">↓</span></a>
+          <div class="panel-head">
+            <h2>Weekly regular &amp; overtime pay</h2>
+            <button class="print-btn" id="print-btn" type="button">Print / PDF</button>
           </div>
-          <div class="val" id="weekly-total">$1,300.00</div>
+          <div class="field-grid">
+            <label class="field">Base hourly rate
+              <input id="rate" type="text" inputmode="decimal" value="25">
+            </label>
+            <label class="field">Regular hours / week
+              <input id="reg-hrs" type="number" step="any" min="0" max="168" value="40">
+            </label>
+            <label class="field">Overtime hours / week
+              <input id="ot-hrs" type="number" step="any" min="0" max="168" value="8">
+            </label>
+            <label class="field">Overtime multiplier
+              <input id="ot-mult" type="number" step="0.1" min="1" max="10" value="1.5">
+            </label>
+            <label class="field">Double-time hours / week
+              <input id="dt-hrs" type="number" step="any" min="0" max="168" value="0">
+            </label>
+            <label class="field">Paid weeks / year
+              <input id="weeks" type="number" step="1" min="1" max="52" value="52">
+            </label>
+          </div>
         </div>
+        <section class="summary-panel" id="pay-results" tabindex="-1" aria-label="Your estimate">
+          <div class="hero-out" aria-live="polite">
+            <div>
+              <div class="lbl">Combined weekly gross pay</div>
+              <div class="delta" id="ot-summary">OT rate: $37.50/hr · Total hours: 48/wk</div>
+            </div>
+            <div class="val" id="weekly-total">$1,300.00</div>
+          </div>
 
-        <div class="cards" aria-live="polite">
-          <div class="card"><div class="k">Regular / week</div><div class="v" id="reg-pay">$1,000.00</div></div>
-          <div class="card"><div class="k">Overtime + DT / week</div><div class="v" id="ot-pay">$300.00</div></div>
-          <div class="card"><div class="k">Bi-weekly gross</div><div class="v" id="biweekly-pay">$2,600.00</div></div>
-          <div class="card"><div class="k">Monthly gross (avg)</div><div class="v" id="monthly-pay">$5,633.33</div></div>
-          <div class="card"><div class="k">Yearly gross</div><div class="v" id="yearly-pay">$67,600.00</div></div>
-          <div class="card"><div class="k">Blended hourly rate</div><div class="v" id="blended-rate">$27.08</div></div>
-        </div>
+          <div class="cards" aria-live="polite">
+            <div class="card"><div class="k">Regular / week</div><div class="v" id="reg-pay">$1,000.00</div></div>
+            <div class="card"><div class="k">Overtime + DT / week</div><div class="v" id="ot-pay">$300.00</div></div>
+            <div class="card"><div class="k">Bi-weekly gross</div><div class="v" id="biweekly-pay">$2,600.00</div></div>
+            <div class="card"><div class="k">Monthly gross (avg)</div><div class="v" id="monthly-pay">$5,633.33</div></div>
+            <div class="card"><div class="k">Yearly gross</div><div class="v" id="yearly-pay">$67,600.00</div></div>
+            <div class="card"><div class="k">Blended hourly rate</div><div class="v" id="blended-rate">$27.08</div></div>
+          </div>
+          <a class="result-jump" href="#pay-inputs">Edit inputs <span aria-hidden="true">↑</span></a>
+        </section>
       </form>
     </div>
 
