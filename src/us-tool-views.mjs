@@ -160,7 +160,9 @@ export function w4View({ status, perPay, periods, withheldPerPay, children, othe
     }
     step4b += hi;
   }
-  const after = withhold(0n, step4c) - netTax;
+  const proposed = withhold(0n, step4c);
+  const after = proposed - netTax;
+  const change = (current - proposed) / n;
   const labels = { single: 'Single or married filing separately', separate: 'Single or married filing separately', joint: 'Married filing jointly', head: 'Head of household' };
   return {
     'w4-hero-label': now >= 0n ? 'On track for a refund of' : 'On track to owe',
@@ -179,5 +181,7 @@ export function w4View({ status, perPay, periods, withheldPerPay, children, othe
     'w4-s4c': whole(step4c),
     'w4-after-label': after >= 0n ? 'Refund with this W-4' : 'Owed with this W-4',
     'w4-after': usd(after),
+    'w4-next': usd(proposed / n),
+    'w4-delta': change === 0n ? 'No change' : usd(change) + (change > 0n ? ' more' : ' less'),
   };
 }

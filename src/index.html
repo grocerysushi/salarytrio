@@ -643,6 +643,43 @@
       .calculator, .tax-card { background: #fff; color: #000; border: 1px solid #bbb; box-shadow: none; }
       .rate, .breakdown > div, .adjusted { background: #f8f8f5; color: #000; border: 1px solid #ccc; }
     }
+    .pay-links {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0}
+    .pay-links :is(a,button,input) {padding:.7rem .9rem;border:1px solid #baccc3;border-radius:12px;color:#103e34;background:white;font:600 .9rem var(--sans);text-decoration:none}
+    .pay-links :is(a,button):hover {background:#e5f4eb;cursor:pointer}
+    .pay-links input {width:10rem;max-width:100%}
+    .pay-links button {background:#103e34;color:white;margin-left:auto}
+    .pay-links button:hover {color:#103e34}
+    .pay-links button:disabled {opacity:.55}
+    .pay-bar:not([hidden]) {display:flex;height:9px;background:#475953;border-radius:10px;overflow:hidden;margin:1rem 0 .7rem}
+    .pay-bar i:first-child {background:#188361}
+    .pay-bar i:last-child {background:#daaa4e}
+    #take-home .tax-meta span::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#daaa4e;margin-right:.3rem}
+    #take-home .tax-meta span:nth-child(2)::before {background:#475953}
+    #take-home .tax-meta span:last-child::before {display:none}
+    .intro .privacy-line,#scenarios .privacy-line,#scenario-basis {font-size:.86rem;line-height:1.5;color:var(--muted)}
+    .privacy-line a {color:inherit;text-underline-offset:3px}
+    .pay-row {display:grid;grid-template-columns:1fr repeat(3,1.2fr);gap:.7rem;border-top:1px solid var(--rule);padding:1rem .8rem;align-items:center;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .pay-row span {text-align:right;font-weight:650}
+    .pay-row small {display:block;color:#495e55;font-weight:500;margin-bottom:.25rem}
+    .pay-row:first-child {background:#e5f3eb;color:#103e34;border-radius:12px;border:0}
+    #take-home,#scenarios {scroll-margin-top:6rem}
+    @media(max-width:650px){
+      .pay-row {grid-template-columns:1fr 1fr;font-size:.94rem}
+      .pay-row span:nth-child(3) {text-align:left}
+      .pay-links button {margin:0}
+      .intro .pay-links {margin:.6rem 0;gap:.35rem}
+      .intro .pay-links a {font-size:.8rem;padding:.65rem .55rem}
+      .site-header .currency select#currency {width:5.6rem;padding-inline:.7rem 1.5rem;text-overflow:clip;color:transparent}
+      .site-header .currency select#currency option {color:var(--ink)}
+      .site-header .currency::before {content:attr(data-code);position:absolute;left:.8rem;top:50%;transform:translateY(-50%);font-size:.86rem;font-weight:650;pointer-events:none;z-index:1}
+      .site-header .currency:not([data-code]) select#currency {color:var(--ink)}
+      .intro .privacy-line {margin-top:.4rem;font-size:.78rem}
+    }
+    @media print {
+      body.print-comparison :is(header,footer,main > :not(#scenarios),#scenarios .pay-links,#scenarios .privacy-line) {display:none!important}
+      body.print-comparison #scenarios::before {content:"SalaryTrio.com  /  Estimated pay comparison";display:block;margin-bottom:1rem}
+      .pay-row {break-inside:avoid}
+    }
   </style>
 </head>
 <body>
@@ -670,7 +707,9 @@
     <div class="stage">
       <div class="intro">
         <h1><span>Salary</span> <span>calculator</span></h1>
-        <p>Convert between hourly, monthly and yearly pay, adjust for your hours and time off, and see an estimate of what you take home after tax.</p>
+        <p>Edit any gross amount to see your take-home pay. Compare a raise or a new offer below.</p>
+        <div class="pay-links"><a href="#take-home">Take-home <strong id="net-preview"></strong></a><a href="#scenarios">Compare pay</a></div>
+        <p class="privacy-line">Calculated in your browser · <a href="#tax-method">Tax assumptions</a></p>
       </div>
 
       <form class="calculator" id="calculator" aria-labelledby="calculator-title" aria-describedby="assumptions">
@@ -770,7 +809,7 @@
         <noscript><p>Enable JavaScript to calculate new amounts.</p></noscript>
       </form>
 
-      <section class="tax-card" aria-labelledby="tax-title">
+      <section id="take-home" class="tax-card" aria-labelledby="tax-title">
         <div class="tax-header">
           <h2 id="tax-title">Estimated take-home pay</h2>
           <span id="tax-rate-pill" style="font:600 .8rem var(--mono);color:var(--muted)">Effective: 21.48%</span>
@@ -811,14 +850,28 @@
             <dd><span aria-hidden="true" data-currency-symbol>$</span><span id="net-hourly">28.27</span></dd>
           </div>
         </dl>
+        <div class="pay-bar" aria-hidden="true" hidden><i></i><i></i></div>
         <div class="tax-meta">
           <span id="tax-income-summary">Income tax: $10,358.30</span>
           <span id="tax-social-summary">Social / FICA: $5,728.32</span>
           <span id="tax-marginal-summary">Marginal: 33.65%</span>
         </div>
-        <p class="tax-note">An estimate for one common case. <a href="#tax-method">See what each schedule includes and leaves out.</a></p>
+        <p class="tax-note">Green shows take-home pay. Gold shows income tax and gray shows social contributions. <a href="#tax-method">See what each schedule includes and leaves out.</a></p>
       </section>
     </div>
+
+    <section class="notes" id="scenarios" aria-labelledby="scenario-title">
+      <h2 id="scenario-title">How much of a raise would you keep?</h2>
+      <p class="notes-lede">Compare annual salaries using the same tax settings. These estimates use your regular schedule before any unpaid time off.</p>
+      <div class="pay-links">
+        <label for="offer">Other annual offer</label>
+        <input type="text" id="offer" inputmode="decimal" placeholder="Optional" maxlength="22" autocomplete="off">
+        <button id="report" type="button" disabled>Print or save PDF</button>
+      </div>
+      <p id="scenario-basis"></p>
+      <div id="scenario-data" aria-live="polite"></div>
+      <p class="privacy-line">Offer amounts stay in this tab and are excluded from shared links. <a href="/compare-job-offers">Compare job offers</a> · <a href="/w4-calculator">Check W-4 withholding</a></p>
+    </section>
 
     <section class="notes" id="more" aria-labelledby="more-title">
       <h2 id="more-title">More pay calculators</h2>
@@ -1214,7 +1267,92 @@
       }
 
       // Never leave figures from a previous amount on screen when this one can't be taxed.
+      const offer = document.getElementById('offer');
+      const report = document.getElementById('report');
+      const basis = document.getElementById('scenario-basis');
+      const grid = document.getElementById('scenario-data');
+      const preview = document.getElementById('net-preview');
+      const bar = document.querySelector('.pay-bar');
+      let annualGross;
+      offer.addEventListener('input', () => update(source, false, undefined, false));
+      report.addEventListener('click', () => {
+        document.body.classList.add('print-comparison');
+        window.print();
+      });
+      window.addEventListener('afterprint', () => document.body.classList.remove('print-comparison'));
+
+      // Only use formatted engine results here, never unchecked user strings.
+      function minorUnits(value) {
+        return BigInt(value.replace(/[,.]/g, ''));
+      }
+      function decimal(units) {
+        const places = currency.precision;
+        const digits = units.toString().padStart(places + 1, '0');
+        return places ? digits.slice(0, -places) + '.' + digits.slice(-places) : digits;
+      }
+      function comparePay(regime, extraBp) {
+        const symbol = currency.symbol;
+        const monthly = readResult(1);
+        const net = minorUnits(readResult(2));
+        const tax = minorUnits(readResult(4));
+        const total = net + tax + minorUnits(readResult(5));
+        preview.textContent = symbol + monthly + '/mo';
+        bar.hidden = total <= 0n || net < 0n;
+        if (!bar.hidden) {
+          bar.children[0].style.width = Number(net) / Number(total) * 100 + '%';
+          bar.children[1].style.width = Number(tax) / Number(total) * 100 + '%';
+        }
+        basis.textContent = [currency.code, taxRegimeEl.selectedOptions[0].textContent,
+          document.getElementById('tax-extra-label').textContent.replace(' (%)', '') + ' ' + extraBp / 100 + '%',
+          hoursInput.value + ' hours/week', paidWeeks + ' weeks/year'].join(' · ');
+        grid.replaceChildren();
+        function row(label, gross, takeHome) {
+          const delta = minorUnits(takeHome) - minorUnits(monthly);
+          const change = (delta < 0n ? '−' : delta > 0n ? '+' : '') + symbol + decimal(delta < 0n ? -delta : delta);
+          const line = document.createElement('div');
+          line.className = 'pay-row';
+          const title = document.createElement('strong');
+          title.textContent = label;
+          line.append(title);
+          for (const [name, amount] of [['Annual gross', symbol + gross], ['Monthly net', symbol + takeHome], ['Monthly change', change]]) {
+            const cell = document.createElement('span');
+            const caption = document.createElement('small');
+            caption.textContent = name;
+            cell.append(caption, amount);
+            line.append(cell);
+          }
+          grid.append(line);
+        }
+        row('Current pay', annualGross, monthly);
+        // Each call replaces the Wasm result slots. Capture gross before computing tax.
+        function scenario(label, text) {
+          const bytes = encoder.encode(text);
+          if (bytes.length > input.length) return false;
+          input.set(bytes);
+          const args = [bytes.length, 2, currency.precision, hoursHundredths, paidWeeks];
+          if (engine.convert(...args) !== 1) return false;
+          const gross = readResult(2);
+          if (engine.calc_tax(...args, regime, extraBp) !== 1) return false;
+          row(label, gross, readResult(1));
+          return true;
+        }
+        for (const percent of [5, 10]) {
+          const raised = (minorUnits(annualGross) * BigInt(100 + percent) + 50n) / 100n;
+          if (!scenario(percent + '% raise', decimal(raised))) grid.append('Raise outside calculator range. ');
+        }
+        const raw = offer.value.trim();
+        const valid = !raw || scenario('Other offer', normalizeLocaleDecimal(stripCurrency(raw, currency)));
+        offer.setAttribute('aria-invalid', String(!valid));
+        report.disabled = !valid;
+        if (!valid) grid.append('Enter a valid annual amount in ' + currency.code + '.');
+      }
+
       function clearTax() {
+        grid.replaceChildren();
+        bar.hidden = true;
+        report.disabled = true;
+        basis.textContent = 'Check your pay, schedule and tax settings to compare offers.';
+        preview.textContent = '';
         for (const id of ['net-yearly', 'net-monthly', 'net-biweekly', 'net-hourly']) {
           document.getElementById(id).textContent = '—';
         }
@@ -1255,6 +1393,7 @@
         document.getElementById('tax-social-summary').textContent = `Social / FICA: ${s}${readResult(5)}`;
         document.getElementById('tax-rate-pill').textContent = `Effective: ${readResult(7)}%`;
         document.getElementById('tax-marginal-summary').textContent = `Marginal: ${readResult(8)}%`;
+        comparePay(regime, extraBp);
       }
 
       function buildShareUrl() {
@@ -1305,6 +1444,7 @@
         for (const [periodIndex, node] of secondary) {
           node.textContent = status === 1 ? readResult(periodIndex) : '—';
         }
+        annualGross = status === 1 ? readResult(2) : null;
         updateAdjusted(period, status);
         updateTax(period, status);
 
@@ -1329,6 +1469,7 @@
           if (status >= 0) field.value = status === 1 ? readResult(period) : '';
           resizeAmount(field, currency.symbol.length);
           if (status === 1) {
+            annualGross = readResult(2);
             updateAdjusted(period, status);
             updateTax(period, status);
           }
@@ -1346,6 +1487,7 @@
       }
 
       function showCurrency() {
+        currencySelect.closest('.currency').dataset.code = currency.code;
         for (const symbol of symbols) symbol.textContent = currency.symbol;
       }
 
@@ -1431,6 +1573,7 @@
       currencySelect.addEventListener('change', () => {
         const previous = currency;
         currency = readCurrency(currencySelect.selectedOptions[0]);
+        offer.value = '';
         syncRegimeForCurrency(currency.code);
         showCurrency();
         update(source, true, previous);
@@ -1455,6 +1598,7 @@
         holidaysInput.value = '0';
         vacationInput.value = '0';
         readSchedule();
+        offer.value = '';
         resetAmounts(true);
       });
       copyLinkBtn.addEventListener('click', async () => {

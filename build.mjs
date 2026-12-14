@@ -791,7 +791,7 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
     PERIODIC: escapeHtml(periodic),
     EFF: result.effective,
     MARG: result.marginal,
-    GUIDE: country.guide.trim(),
+    GUIDE: country.guide.trim() + (country.isState ? '\n      ' + stateRaiseExample(country) : ''),
     LEAVES_OUT: country.leavesOut.map((item) => `            <li>${escapeHtml(item)}</li>`).join('\n'),
     SOURCES: country.sources.map(([label, href]) => `            <li><a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(label)}</a></li>`).join('\n'),
     OTHER_COUNTRIES: others,
@@ -815,6 +815,21 @@ ${country.years.map((y, i) => `              <option value="${i}"${i === 0 ? ' s
   }
   writeFileSync(join(dist, `${country.slug}.html`), html);
   contentHash.update(country.slug).update(html);
+}
+
+// Use the same state model and filing assumptions as the examples table.
+function stateRaiseExample(page) {
+  const before = takeHome(page, '75000', 4000);
+  const after = takeHome(page, '80000', 4000);
+  const cents = text => Math.round(Number(text.replaceAll(',', '')) * 100);
+  const gain = cents(after.year) - cents(before.year);
+  const stateChange = cents(after.stateTotal) - cents(before.stateTotal);
+  const dollars = n => (n / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const stateDetail = stateChange === 0
+    ? 'Estimated state deductions stay the same.'
+    : 'Estimated annual state deductions ' + (stateChange > 0 ? 'rise' : 'fall') + ' by ' + dollars(Math.abs(stateChange)) + '.';
+  return `<h3>What a $5,000 raise means in ${escapeHtml(page.stateData.name)}</h3>
+      <p>For a single filer in ${page.years[0].year} using the default settings, going from $75,000 to $80,000 raises estimated annual take-home pay from $${before.year} to $${after.year}. That leaves ${dollars(gain)} more per year, or about ${dollars(gain / 12)} more per month. ${stateDetail}</p>`;
 }
 
 // States hub: every state page, ranked by take-home on $75,000, computed with the same

@@ -814,6 +814,11 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
     const after = Number(v['w4-after'].replace(/[$,]/g, ''));
     assert.ok(after < 50, `W-4 recommendation should land near zero: ${JSON.stringify(c, (k, x) => (typeof x === 'bigint' ? String(x) : x))} -> ${v['w4-after']}`);
   }
+  const example = withholding => w4View({ ...base, perPay: D(2500), withheldPerPay: withholding });
+  assert.equal(example(D(230))['w4-next'], '$213.54');
+  assert.equal(example(D(230))['w4-delta'], '$16.46 more');
+  assert.equal(example(D(200))['w4-delta'], '$13.54 less');
+  assert.equal(example(21354n)['w4-delta'], 'No change');
   // Under-withheld: Step 4(c) covers the gap. $9,000 every two weeks with $500 withheld owes
   // federalReturn's tax less $13,000.
   const under = w4View({ ...base, perPay: D(9000), withheldPerPay: D(500) });
@@ -1099,6 +1104,14 @@ for (const file of readdirSync(dist).filter((f) => f.endsWith('.html'))) {
   assert.ok(mn.includes('Is this a Minnesota salary calculator?') && mn.includes('MN paycheck calculator'), 'MN salary FAQ');
   assert.ok(mn.includes('has not published its 2027 brackets'), 'MN FAQ keeps the unpublished-brackets caveat');
   const w4 = readFileSync(join(dist, 'w4-calculator.html'), 'utf8');
+  assert.ok(w4.includes('id="w4-next">$213.54') && w4.includes('id="w4-delta">$16.46 more'), 'W-4 comparison rendered');
+  const stateExamples = readdirSync(dist).filter(name => name.endsWith('-paycheck-calculator.html'));
+  assert.equal(stateExamples.length, 51);
+  for (const name of stateExamples) {
+    const page = readFileSync(join(dist, name), 'utf8');
+    assert.match(page, /What a \$5,000 raise means in /, name);
+    assert.doesNotMatch(page, /\$NaN more per month/);
+  }
   const w4Graph = JSON.parse(w4.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(w4Graph['@context'], 'https://schema.org');
   const w4Faq = w4Graph['@graph'].find((x) => x['@type'] === 'FAQPage');

@@ -670,6 +670,8 @@ ${row('Step 1(c) filing status', 'w4-s1')}
 ${row('Step 3 dependents', 'w4-s3')}
 ${row('Step 4(b) deductions', 'w4-s4b')}
 ${row('Step 4(c) extra withholding per paycheck', 'w4-s4c')}
+${row('New federal withholding per check', 'w4-next')}
+${row('Take-home change per check', 'w4-delta')}
             <tr class="net"><th scope="row" id="w4-after-label">__V_w4-after-label__</th><td id="w4-after">__V_w4-after__</td></tr>
               </tbody>
             </table>
@@ -709,6 +711,7 @@ ${row('Step 4(c) extra withholding per paycheck', 'w4-s4c')}
         <li><strong>Step 4(c), extra withholding:</strong> a fixed extra amount from every paycheck, the simplest way to avoid a bill.</li>
       </ul>
       <h3>Examples, 2027</h3>
+      <p>The paycheck comparison holds gross pay and other deductions fixed. It compares the new federal withholding with the amount you entered, or standard withholding if you left it at zero. A larger paycheck can mean a smaller refund.</p>
       <p>Someone single paid $2,500 every two weeks with $230 withheld is on track for a refund of ${v['w4-hero']}; a new W-4 with no extras would bring it to about ${v['w4-after']}.</p>
       <p>A married couple paid $3,500 every two weeks with two children and $120 withheld: ${fam['w4-hero-label'].toLowerCase()} ${fam['w4-hero']}. Claiming ${fam['w4-s3']} in Step 3 ${fam['w4-s4c'] !== '$0' ? 'and ' + fam['w4-s4c'] + ' extra in Step 4(c) ' : ''}brings the year to within a few dollars of zero (${fam['w4-after']} ${fam['w4-after-label'].startsWith('Owed') ? 'owed' : 'refunded'}).</p>
       <p>A server paid $1,800 every two weeks who expects $12,000 of tips can enter ${tips['w4-s4b']} in Step 4(b) for the tips deduction, so less is withheld from each paycheck: the year comes out at about ${tips['w4-after']}.</p>
